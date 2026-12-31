@@ -1,0 +1,40 @@
+name: Temporary quality autofix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+      - "pyproject.toml"
+      - ".pre-commit-config.yaml"
+
+permissions:
+  contents: write
+
+jobs:
+  autofix:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Apply safe Ruff fixes and formatting
+        run: |
+          uvx --from ruff==0.17.4 ruff check --fix .
+          uvx --from ruff==0.17.4 ruff format .
+      - name: Fix end-of-file newlines
+        run: uvx --from prek==0.6.2 prek run end-of-file-fixer --all-files
+      - name: Commit formatting and safe lint fixes
+        run: |
+          if git diff --quiet; then
+            echo "No automatic fixes were needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "Apply automatic quality fixes [skip ci]"
+          git push
