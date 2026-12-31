@@ -67,7 +67,7 @@ def test_flac_conversion_preserves_cover_art_and_deletes_source_after_validation
             }
         return SimpleNamespace(stdout=json.dumps(data))
 
-    monkeypatch.setattr("apit.store.audio_conversion.subprocess.run", fake_run)
+    monkeypatch.setattr("apit.store.audio_conversion.run_hidden", fake_run)
     results = convert_flac_to_alac([source], ffmpeg="ffmpeg", ffprobe="ffprobe")
     assert len(results) == 1
     assert results[0].output == tmp_path / "01 - Track.m4a"
@@ -113,7 +113,7 @@ def test_flac_conversion_without_cover_art_deletes_source_after_validation(
         }
         return SimpleNamespace(stdout=json.dumps(data))
 
-    monkeypatch.setattr("apit.store.audio_conversion.subprocess.run", fake_run)
+    monkeypatch.setattr("apit.store.audio_conversion.run_hidden", fake_run)
     results = convert_flac_to_alac([source], ffmpeg="ffmpeg", ffprobe="ffprobe")
     assert len(results) == 1
     assert not source.exists()
@@ -188,7 +188,7 @@ def test_all_originals_are_retained_if_any_track_fails_validation(
             }
         return SimpleNamespace(stdout=json.dumps(data))
 
-    monkeypatch.setattr("apit.store.audio_conversion.subprocess.run", fake_run)
+    monkeypatch.setattr("apit.store.audio_conversion.run_hidden", fake_run)
     with pytest.raises(
         RuntimeError,
         match=(
@@ -309,7 +309,7 @@ def test_flac_conversion_to_aac_400_validates_codec_and_bitrate(tmp_path, monkey
         }
         return SimpleNamespace(stdout=json.dumps(data))
 
-    monkeypatch.setattr("apit.store.audio_conversion.subprocess.run", fake_run)
+    monkeypatch.setattr("apit.store.audio_conversion.run_hidden", fake_run)
     results = audio_conversion.convert_flac_to_alac(
         [source], ffmpeg="ffmpeg", ffprobe="ffprobe", conversion_quality="aac_400"
     )
@@ -348,7 +348,7 @@ def test_aac_conversion_codec_mismatch_retains_original_flac(tmp_path, monkeypat
         }
         return SimpleNamespace(stdout=json.dumps(data))
 
-    monkeypatch.setattr("apit.store.audio_conversion.subprocess.run", fake_run)
+    monkeypatch.setattr("apit.store.audio_conversion.run_hidden", fake_run)
     with pytest.raises(RuntimeError, match="did not validate as AAC"):
         audio_conversion.convert_flac_to_alac(
             [source], ffmpeg="ffmpeg", ffprobe="ffprobe", conversion_quality="aac_400"
