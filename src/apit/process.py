@@ -16,7 +16,7 @@ def run_hidden(*popenargs: Any, **kwargs: Any) -> subprocess.CompletedProcess:
     """
     if os.name == "nt":
         kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    return subprocess.run(*popenargs, **kwargs)
+    return subprocess.run(*popenargs, **kwargs)  # noqa: S603 - argument arrays are passed without a shell.
 
 
 def run_hidden_cancellable(
