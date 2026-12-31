@@ -36,7 +36,9 @@ def download_metadata(url: str) -> str:
     def fetch() -> tuple[bytes, str]:
         try:
             with urllib.request.urlopen(url, timeout=20) as response:  # noqa: S310
-                return response.read(), str(response.getheader("Content-Type") or "application/json")
+                return response.read(), str(
+                    response.getheader("Content-Type") or "application/json"
+                )
         except urllib.error.URLError as error:
             raise ApitStoreConnectionError(str(error)) from error
 

@@ -251,7 +251,9 @@ def pytest_sessionfinish(session, exitstatus):
         return
     reporter = session.config.pluginmanager.get_plugin("terminalreporter")
     if reporter is not None:
-        reporter.write_sep("!", "Unexpected skipped tests (the project requires zero skips)")
+        reporter.write_sep(
+            "!", "Unexpected skipped tests (the project requires zero skips)"
+        )
         for nodeid in _UNEXPECTED_SKIPS:
             reporter.write_line(nodeid)
     session.exitstatus = pytest.ExitCode.TESTS_FAILED

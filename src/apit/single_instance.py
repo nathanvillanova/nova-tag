@@ -36,12 +36,12 @@ class WindowsSingleInstance:
         ctypes.set_last_error(0)
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CreateMutexW.argtypes = [
-            ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_wchar_p,
         ]
         kernel32.CreateMutexW.restype = ctypes.c_void_p
-        kernel32.OpenEventW.argtypes = [
-            ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p
-        ]
+        kernel32.OpenEventW.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]
         kernel32.OpenEventW.restype = ctypes.c_void_p
         kernel32.SetEvent.argtypes = [ctypes.c_void_p]
         kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
@@ -50,7 +50,9 @@ class WindowsSingleInstance:
         kernel32.WaitForSingleObject.restype = ctypes.c_uint32
         mutex = kernel32.CreateMutexW(None, True, _MUTEX_NAME)
         if not mutex:
-            raise OSError(ctypes.get_last_error(), "Could not create Nova Tag's instance mutex.")
+            raise OSError(
+                ctypes.get_last_error(), "Could not create Nova Tag's instance mutex."
+            )
         if ctypes.get_last_error() == _ERROR_ALREADY_EXISTS:
             kernel32.CloseHandle(mutex)
             event = None
@@ -67,14 +69,19 @@ class WindowsSingleInstance:
             # discard the wake request if startup is unusually slow.
             return None
         kernel32.CreateEventW.argtypes = [
-            ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_wchar_p
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_wchar_p,
         ]
         kernel32.CreateEventW.restype = ctypes.c_void_p
         event = kernel32.CreateEventW(None, False, False, _EVENT_NAME)
         if not event:
             kernel32.ReleaseMutex(mutex)
             kernel32.CloseHandle(mutex)
-            raise OSError(ctypes.get_last_error(), "Could not create Nova Tag's wake event.")
+            raise OSError(
+                ctypes.get_last_error(), "Could not create Nova Tag's wake event."
+            )
         return cls(kernel32, mutex, event)
 
     def start_listener(

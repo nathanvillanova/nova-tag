@@ -105,15 +105,21 @@ def check_lidarr_connection(
         with opener(request, timeout=timeout) as response:
             payload = response.read(1024 * 1024 + 1)
         if len(payload) > 1024 * 1024:
-            return LidarrConnectionTest(False, "Lidarr returned an unexpectedly large response.")
+            return LidarrConnectionTest(
+                False, "Lidarr returned an unexpectedly large response."
+            )
         data = json.loads(payload.decode("utf-8"))
         if not isinstance(data, dict) or not isinstance(data.get("version"), str):
-            return LidarrConnectionTest(False, "Lidarr responded, but its status data was not recognised.")
+            return LidarrConnectionTest(
+                False, "Lidarr responded, but its status data was not recognised."
+            )
         return LidarrConnectionTest(
             True,
             "Connected to Lidarr successfully.",
             data.get("version"),
-            data.get("instanceName") if isinstance(data.get("instanceName"), str) else None,
+            data.get("instanceName")
+            if isinstance(data.get("instanceName"), str)
+            else None,
         )
     except HTTPError as error:
         if error.code in {401, 403}:
@@ -127,7 +133,9 @@ def check_lidarr_connection(
             "Nova Tag could not reach Lidarr. Check that Lidarr is running and listening on this PC.",
         )
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return LidarrConnectionTest(False, "Lidarr returned an invalid status response.")
+        return LidarrConnectionTest(
+            False, "Lidarr returned an invalid status response."
+        )
 
 
 LIDARR_MANAGED_NOTIFICATION_NAME = "Nova Tag (managed)"
@@ -174,7 +182,9 @@ def _api_request(
         return json.loads(raw.decode("utf-8"))
     except HTTPError as error:
         if error.code in {401, 403}:
-            raise RuntimeError("Lidarr rejected the API key during integration setup.") from None
+            raise RuntimeError(
+                "Lidarr rejected the API key during integration setup."
+            ) from None
         detail = ""
         try:
             detail = error.read(2048).decode("utf-8", errors="replace")
@@ -187,7 +197,9 @@ def _api_request(
     except (URLError, TimeoutError, OSError) as error:
         raise RuntimeError(f"Could not communicate with Lidarr: {error}") from None
     except (UnicodeDecodeError, json.JSONDecodeError):
-        raise RuntimeError("Lidarr returned an invalid JSON response during setup.") from None
+        raise RuntimeError(
+            "Lidarr returned an invalid JSON response during setup."
+        ) from None
 
 
 def _is_custom_script_resource(resource: dict) -> bool:
@@ -231,22 +243,27 @@ def ensure_lidarr_custom_script(
         connection, "GET", "/api/v1/notification", opener=opener
     )
     if not isinstance(schema, list) or not isinstance(notifications, list):
-        return LidarrScriptSetupResult(False, "Lidarr returned an unrecognised notification schema.")
+        return LidarrScriptSetupResult(
+            False, "Lidarr returned an unrecognised notification schema."
+        )
     template = next(
         (
-            item for item in schema
+            item
+            for item in schema
             if isinstance(item, dict) and _is_custom_script_resource(item)
         ),
         None,
     )
     if template is None:
         return LidarrScriptSetupResult(
-            False, "This Lidarr version did not advertise the Custom Script integration."
+            False,
+            "This Lidarr version did not advertise the Custom Script integration.",
         )
 
     existing = next(
         (
-            item for item in notifications
+            item
+            for item in notifications
             if isinstance(item, dict)
             and item.get("name") == LIDARR_MANAGED_NOTIFICATION_NAME
             and _is_custom_script_resource(item)
@@ -257,7 +274,8 @@ def ensure_lidarr_custom_script(
     resource["name"] = LIDARR_MANAGED_NOTIFICATION_NAME
     if not _set_notification_field(resource, "Path", path):
         return LidarrScriptSetupResult(
-            False, "Lidarr's Custom Script schema did not contain the expected Path field."
+            False,
+            "Lidarr's Custom Script schema did not contain the expected Path field.",
         )
     # Lidarr no longer supports custom-script arguments; keep the schema's field empty.
     _set_notification_field(resource, "Arguments", "")
@@ -267,7 +285,9 @@ def ensure_lidarr_custom_script(
     if existing is not None:
         notification_id = existing.get("id")
         if not isinstance(notification_id, int):
-            return LidarrScriptSetupResult(False, "The existing managed Lidarr entry has no valid ID.")
+            return LidarrScriptSetupResult(
+                False, "The existing managed Lidarr entry has no valid ID."
+            )
         resource["enable"] = True
         _api_request(
             connection,
@@ -363,7 +383,10 @@ def test_lidarr_custom_script(
         opener=opener,
     )
     if not isinstance(resource, dict):
-        return False, "Lidarr could not read back the managed Custom Script configuration."
+        return (
+            False,
+            "Lidarr could not read back the managed Custom Script configuration.",
+        )
     try:
         _api_request(
             connection,
@@ -391,7 +414,9 @@ def disable_lidarr_custom_script(
         opener=opener,
     )
     if not isinstance(resource, dict):
-        raise RuntimeError("Lidarr did not return the managed notification for safe disable.")
+        raise RuntimeError(
+            "Lidarr did not return the managed notification for safe disable."
+        )
     resource["enable"] = False
     _api_request(
         connection,
@@ -439,9 +464,8 @@ def get_lidarr_script_diagnostics(
             exception = str(record.get("exception") or "")
             combined = " ".join((logger, message, exception))
             folded_message = message.casefold()
-            is_launcher_process_output = (
-                logger.casefold() == "cmd.exe"
-                and any(marker in folded_message for marker in launcher_output_markers)
+            is_launcher_process_output = logger.casefold() == "cmd.exe" and any(
+                marker in folded_message for marker in launcher_output_markers
             )
             if (
                 not any(marker in combined.casefold() for marker in markers)
@@ -485,14 +509,16 @@ def remove_lidarr_custom_script(
             False, "Lidarr returned an unrecognised notification list."
         )
     managed = [
-        item for item in notifications
+        item
+        for item in notifications
         if isinstance(item, dict)
         and item.get("name") == LIDARR_MANAGED_NOTIFICATION_NAME
         and _is_custom_script_resource(item)
     ]
     if not managed:
         return LidarrScriptRemovalResult(
-            True, "No Nova Tag managed Lidarr connection was found; nothing needed removal."
+            True,
+            "No Nova Tag managed Lidarr connection was found; nothing needed removal.",
         )
     if len(managed) > 1:
         return LidarrScriptRemovalResult(
@@ -502,7 +528,8 @@ def remove_lidarr_custom_script(
     notification_id = managed[0].get("id")
     if not isinstance(notification_id, int):
         return LidarrScriptRemovalResult(
-            False, "The Nova Tag managed entry has no valid Lidarr ID; nothing was deleted."
+            False,
+            "The Nova Tag managed entry has no valid Lidarr ID; nothing was deleted.",
         )
     _api_request(
         connection,
@@ -511,6 +538,7 @@ def remove_lidarr_custom_script(
         opener=opener,
     )
     return LidarrScriptRemovalResult(
-        True, "Nova Tag's managed Lidarr connection was removed. Other Lidarr connections were left untouched.",
+        True,
+        "Nova Tag's managed Lidarr connection was removed. Other Lidarr connections were left untouched.",
         True,
     )

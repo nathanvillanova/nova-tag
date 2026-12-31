@@ -34,7 +34,9 @@ def prepare_lidarr_custom_script(
     """Copy the wake script to a space-free path readable by Lidarr LocalService."""
     platform_name = os.name if platform_name is None else platform_name
     if platform_name != "nt":
-        raise RuntimeError("Lidarr Custom Script preparation is supported on Windows only.")
+        raise RuntimeError(
+            "Lidarr Custom Script preparation is supported on Windows only."
+        )
 
     source = Path(source_path).resolve()
     target = Path(target_path).resolve()
@@ -48,6 +50,7 @@ def prepare_lidarr_custom_script(
 
     target.parent.mkdir(parents=True, exist_ok=True)
     import shutil
+
     shutil.copyfile(source, target)
 
     windows_directory = Path(os.environ.get("WINDIR", r"C:\Windows"))
@@ -102,7 +105,9 @@ def build_task_registration_script(
     # Values are base64 encoded so paths and arguments never become PowerShell syntax.
     import base64
 
-    encoded = [base64.b64encode(value.encode("utf-8")).decode("ascii") for value in values]
+    encoded = [
+        base64.b64encode(value.encode("utf-8")).decode("ascii") for value in values
+    ]
     return f"""
 $ErrorActionPreference = 'Stop'
 $exe = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{encoded[0]}'))
@@ -130,7 +135,9 @@ def install_lidarr_wake_task(
     """Register a visible, current-user task and allow LocalService to trigger only it."""
     platform_name = os.name if platform_name is None else platform_name
     if platform_name != "nt":
-        raise RuntimeError("Automatic Lidarr wake-up tasks are supported on Windows only.")
+        raise RuntimeError(
+            "Automatic Lidarr wake-up tasks are supported on Windows only."
+        )
     executable, arguments, working_directory = _task_action()
     script = build_task_registration_script(executable, arguments, working_directory)
     import base64

@@ -52,9 +52,7 @@ def test_inspect_local_album_reads_tags_and_duration(tmp_path, monkeypatch):
     ] == [("First", 1, 1, 181250), ("Second", 1, 2, 182000)]
 
 
-def test_inspect_local_album_rejects_reparse_entries(
-    tmp_path, monkeypatch
-):
+def test_inspect_local_album_rejects_reparse_entries(tmp_path, monkeypatch):
     linked = tmp_path / "01 - Linked Track.mp3"
     linked.touch()
     original_lstat = Path.lstat

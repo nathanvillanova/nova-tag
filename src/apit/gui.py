@@ -13,7 +13,6 @@ from apit.gui_logging import (
     cleanup_expired_logs,
     default_logs_directory,
     format_log_entry,
-
 )
 from pathlib import Path
 
@@ -383,7 +382,9 @@ def main(*, wake_on_start: bool = False) -> None:
     frame = ttk.Frame(root, padding=12)
     navigation = ttk.Frame(frame)
     navigation.pack(fill="x", pady=(0, 12))
-    ttk.Button(navigation, text="Home", command=lambda: show_view(home_frame)).pack(side="left")
+    ttk.Button(navigation, text="Home", command=lambda: show_view(home_frame)).pack(
+        side="left"
+    )
     ttk.Button(
         navigation,
         text="Lidarr integration",
@@ -473,13 +474,16 @@ def main(*, wake_on_start: bool = False) -> None:
     preview_button.pack(side="left")
     process_button = ttk.Button(controls, text="Process album")
     process_button.pack(side="left", padx=(8, 0))
+
     def request_processing_cancel() -> None:
         cancel_event = active_lidarr_cancel["event"]
         if cancel_event is None or cancel_event.is_set():
             return
         cancel_event.set()
         cancel_button.configure(state="disabled")
-        status_value.set("Cancellation requested; waiting for the current operation to stop…")
+        status_value.set(
+            "Cancellation requested; waiting for the current operation to stop…"
+        )
         append_log("Cancellation requested by the user.")
 
     cancel_button = ttk.Button(
@@ -530,7 +534,9 @@ def main(*, wake_on_start: bool = False) -> None:
             )
             return
         if running or lidarr_import_worker["active"]:
-            status_value.set("Another album is already being processed. It will run next in the Lidarr queue.")
+            status_value.set(
+                "Another album is already being processed. It will run next in the Lidarr queue."
+            )
             return
         running = True
         manual_cancel_event = threading.Event()
@@ -584,9 +590,7 @@ def main(*, wake_on_start: bool = False) -> None:
         for imported_album in order_imports_fifo(
             tuple(lidarr_pending_imports.values())
         ):
-            folder_key = str(
-                imported_album.track_paths[0].parent.resolve()
-            ).casefold()
+            folder_key = str(imported_album.track_paths[0].parent.resolve()).casefold()
             lidarr_pending_queue.put(folder_key)
         lidarr_auto_approved_folders.clear()
         lidarr_new_imports_waiting.clear()
@@ -603,7 +607,11 @@ def main(*, wake_on_start: bool = False) -> None:
 
     # The home screen makes the two supported operating modes explicit.
     home_frame = ttk.Frame(root, padding=28)
-    ttk.Label(home_frame, text="Nova Tag | Enhanced Apple Music Tagging", font=("Segoe UI", 22, "bold")).pack(anchor="w")
+    ttk.Label(
+        home_frame,
+        text="Nova Tag | Enhanced Apple Music Tagging",
+        font=("Segoe UI", 22, "bold"),
+    ).pack(anchor="w")
     ttk.Label(
         home_frame,
         text="Choose how you want to use Nova Tag.",
@@ -687,9 +695,7 @@ def main(*, wake_on_start: bool = False) -> None:
     )
     lidarr_frame.bind(
         "<Configure>",
-        lambda _event: lidarr_canvas.configure(
-            scrollregion=lidarr_canvas.bbox("all")
-        ),
+        lambda _event: lidarr_canvas.configure(scrollregion=lidarr_canvas.bbox("all")),
     )
     lidarr_canvas.bind(
         "<Configure>",
@@ -699,9 +705,7 @@ def main(*, wake_on_start: bool = False) -> None:
     )
     lidarr_canvas.bind(
         "<MouseWheel>",
-        lambda event: lidarr_canvas.yview_scroll(
-            int(-event.delta / 120), "units"
-        ),
+        lambda event: lidarr_canvas.yview_scroll(int(-event.delta / 120), "units"),
     )
     lidarr_navigation = ttk.Frame(lidarr_frame)
     lidarr_navigation.pack(fill="x", pady=(0, 10))
@@ -710,7 +714,9 @@ def main(*, wake_on_start: bool = False) -> None:
         text="← Home",
         command=lambda: show_view(home_frame),
     ).pack(side="left")
-    ttk.Label(lidarr_frame, text="Lidarr integration", font=("Segoe UI", 18, "bold")).pack(anchor="w")
+    ttk.Label(
+        lidarr_frame, text="Lidarr integration", font=("Segoe UI", 18, "bold")
+    ).pack(anchor="w")
     ttk.Label(
         lidarr_frame,
         text="Nova Tag can look for a local Lidarr installation and test its API connection.",
@@ -720,9 +726,13 @@ def main(*, wake_on_start: bool = False) -> None:
     lidarr_address = tk.StringVar(value="No Lidarr instance detected.")
     lidarr_version = tk.StringVar(value="")
     ttk.Label(lidarr_frame, text="Discovery").pack(anchor="w")
-    ttk.Label(lidarr_frame, textvariable=lidarr_address, wraplength=650).pack(anchor="w", pady=(4, 8))
+    ttk.Label(lidarr_frame, textvariable=lidarr_address, wraplength=650).pack(
+        anchor="w", pady=(4, 8)
+    )
     ttk.Label(lidarr_frame, text="Connection test").pack(anchor="w")
-    ttk.Label(lidarr_frame, textvariable=lidarr_status, wraplength=650).pack(anchor="w", pady=(4, 2))
+    ttk.Label(lidarr_frame, textvariable=lidarr_status, wraplength=650).pack(
+        anchor="w", pady=(4, 2)
+    )
     ttk.Label(lidarr_frame, textvariable=lidarr_version).pack(anchor="w", pady=(0, 4))
     lidarr_source_script_path = (
         Path(sys.executable).resolve().parent / "Lidarr Custom Script.bat"
@@ -753,7 +763,9 @@ def main(*, wake_on_start: bool = False) -> None:
         text="Detect Lidarr again",
         command=lambda: refresh_lidarr(),
     ).pack(side="left", padx=(8, 0))
-    ttk.Label(lidarr_frame, text="Connection and integration log").pack(anchor="w", pady=(4, 4))
+    ttk.Label(lidarr_frame, text="Connection and integration log").pack(
+        anchor="w", pady=(4, 4)
+    )
     lidarr_log_frame = ttk.Frame(lidarr_frame)
     lidarr_log_frame.pack(fill="both", expand=True, pady=(0, 8))
     lidarr_log = tk.Text(
@@ -794,19 +806,27 @@ def main(*, wake_on_start: bool = False) -> None:
             lidarr_status.set("Could not copy the Lidarr log. See the log for details.")
             append_lidarr_log(f"Clipboard copy failed: {error}")
 
-    append_lidarr_log("Lidarr integration diagnostics opened. API keys and other secrets are never written to this log.")
-    append_lidarr_log("Lidarr Custom Script stdout and stderr are retrieved from Lidarr's Debug and Error logs; Nova Tag does not create separate integration log files.")
-    append_lidarr_log("Lidarr records script stdout at Debug and stderr at Error; set Lidarr's General > Log Level to Debug to capture normal wake confirmations.")
+    append_lidarr_log(
+        "Lidarr integration diagnostics opened. API keys and other secrets are never written to this log."
+    )
+    append_lidarr_log(
+        "Lidarr Custom Script stdout and stderr are retrieved from Lidarr's Debug and Error logs; Nova Tag does not create separate integration log files."
+    )
+    append_lidarr_log(
+        "Lidarr records script stdout at Debug and stderr at Error; set Lidarr's General > Log Level to Debug to capture normal wake confirmations."
+    )
     if expired_log_count:
-        append_lidarr_log(f"Removed {expired_log_count} diagnostic backup log(s) older than 30 days.")
+        append_lidarr_log(
+            f"Removed {expired_log_count} diagnostic backup log(s) older than 30 days."
+        )
     if log_cleanup_error:
         append_lidarr_log(f"Could not complete 30-day log cleanup: {log_cleanup_error}")
 
     lidarr_log_actions = ttk.Frame(lidarr_frame)
     lidarr_log_actions.pack(fill="x", pady=(0, 8))
-    ttk.Button(
-        lidarr_log_actions, text="Copy log", command=copy_lidarr_log
-    ).pack(side="left")
+    ttk.Button(lidarr_log_actions, text="Copy log", command=copy_lidarr_log).pack(
+        side="left"
+    )
 
     active_lidarr = {"connection": None, "connected": False, "notification_id": None}
     lidarr_monitor_runtime = {
@@ -832,19 +852,20 @@ def main(*, wake_on_start: bool = False) -> None:
     # Deferred jobs survive a normal close/restart. They remain idle until the
     # user explicitly accepts the startup prompt or presses Resume.
     for restored_import in lidarr_pending_store.load():
-        restored_key = str(
-            restored_import.track_paths[0].parent.resolve()
-        ).casefold()
+        restored_key = str(restored_import.track_paths[0].parent.resolve()).casefold()
         lidarr_pending_imports[restored_key] = restored_import
         lidarr_pending_queue.put(restored_key)
+
     def save_pending_lidarr_queue() -> None:
         try:
             lidarr_pending_store.save(tuple(lidarr_pending_imports.values()))
         except OSError as error:
-            events.put((
-                "lidarr_import_log",
-                f"WARNING: Could not persist the deferred Lidarr queue: {error}",
-            ))
+            events.put(
+                (
+                    "lidarr_import_log",
+                    f"WARNING: Could not persist the deferred Lidarr queue: {error}",
+                )
+            )
 
     def refresh_pending_lidarr_view() -> None:
         pending_lidarr_list.delete(0, "end")
@@ -876,12 +897,8 @@ def main(*, wake_on_start: bool = False) -> None:
             and not lidarr_auto_approved_folders
             and not lidarr_import_worker["active"]
         )
-        pending_resume_button.configure(
-            state="normal" if can_resume else "disabled"
-        )
-        resume_lidarr_button.configure(
-            state="normal" if can_resume else "disabled"
-        )
+        pending_resume_button.configure(state="normal" if can_resume else "disabled")
+        resume_lidarr_button.configure(state="normal" if can_resume else "disabled")
 
     def start_lidarr_monitor(connection) -> None:
         current = lidarr_monitor_runtime.get("monitor")
@@ -944,7 +961,9 @@ def main(*, wake_on_start: bool = False) -> None:
                         events.put(("lidarr_log_monitor_recovered",))
                     last_log_error = None
                     if "no Custom Script process details" not in diagnostics:
-                        lines = [line for line in diagnostics.splitlines() if line.strip()]
+                        lines = [
+                            line for line in diagnostics.splitlines() if line.strip()
+                        ]
                         if first_log_poll:
                             known_log_lines.update(lines)
                             first_log_poll = False
@@ -1020,13 +1039,17 @@ def main(*, wake_on_start: bool = False) -> None:
                         interactive=True,
                         select_candidate_fn=select_edition,
                         output_fn=lambda line: events.put(("lidarr_import_log", line)),
-                        progress_fn=lambda line: events.put(("lidarr_import_progress", line)),
+                        progress_fn=lambda line: events.put(
+                            ("lidarr_import_progress", line)
+                        ),
                         cancel_event=cancel_event,
                         skip_quiet_period=skip_quiet_period,
                         ready_callback=(
-                            lambda: monitor.mark_import_ready(imported_album)
-                            if monitor is not None
-                            else None
+                            lambda: (
+                                monitor.mark_import_ready(imported_album)
+                                if monitor is not None
+                                else None
+                            )
                         ),
                         confirm_missing_musicbrainz_fn=confirm_missing_musicbrainz,
                         conversion_quality=selected_conversion_quality,
@@ -1054,16 +1077,20 @@ def main(*, wake_on_start: bool = False) -> None:
                             # diagnostic traceback is shown below; never auto-retry.
                             monitor.acknowledge_import(imported_album)
                         except Exception as acknowledge_error:
-                            events.put((
-                                "lidarr_import_log",
-                                f"Could not record the failed import outcome: {acknowledge_error}",
-                            ))
-                    events.put((
-                        "lidarr_import_finished",
-                        imported_album,
-                        None,
-                        error_text,
-                    ))
+                            events.put(
+                                (
+                                    "lidarr_import_log",
+                                    f"Could not record the failed import outcome: {acknowledge_error}",
+                                )
+                            )
+                    events.put(
+                        (
+                            "lidarr_import_finished",
+                            imported_album,
+                            None,
+                            error_text,
+                        )
+                    )
                 else:
                     events.put(("lidarr_import_finished", imported_album, result, None))
                 finally:
@@ -1088,12 +1115,14 @@ def main(*, wake_on_start: bool = False) -> None:
             if not imported_album.track_paths:
                 continue
             folder_key = str(imported_album.track_paths[0].parent.resolve()).casefold()
-            events.put((
-                "lidarr_import_log",
-                f"Detected Lidarr import for album ID {imported_album.album_id}: "
-                f"{len(imported_album.track_paths)} audio file(s) across "
-                f"{len(imported_album.event_ids)} import event(s).",
-            ))
+            events.put(
+                (
+                    "lidarr_import_log",
+                    f"Detected Lidarr import for album ID {imported_album.album_id}: "
+                    f"{len(imported_album.track_paths)} audio file(s) across "
+                    f"{len(imported_album.event_ids)} import event(s).",
+                )
+            )
             existing = lidarr_pending_imports.get(folder_key)
             if existing is None:
                 lidarr_pending_imports[folder_key] = imported_album
@@ -1101,13 +1130,15 @@ def main(*, wake_on_start: bool = False) -> None:
                 new_folder_keys.add(folder_key)
                 added = True
             else:
-                merged_paths = tuple(sorted(
-                    set(existing.track_paths) | set(imported_album.track_paths),
-                    key=lambda path: str(path).casefold(),
-                ))
-                merged_ids = tuple(sorted(
-                    set(existing.event_ids) | set(imported_album.event_ids)
-                ))
+                merged_paths = tuple(
+                    sorted(
+                        set(existing.track_paths) | set(imported_album.track_paths),
+                        key=lambda path: str(path).casefold(),
+                    )
+                )
+                merged_ids = tuple(
+                    sorted(set(existing.event_ids) | set(imported_album.event_ids))
+                )
                 latest_date = max(
                     existing.latest_event_date,
                     imported_album.latest_event_date,
@@ -1206,7 +1237,9 @@ def main(*, wake_on_start: bool = False) -> None:
     def start_lidarr_removal() -> None:
         connection = active_lidarr["connection"]
         if connection is None or not active_lidarr["connected"]:
-            lidarr_status.set("Connect to Lidarr successfully before removing the integration.")
+            lidarr_status.set(
+                "Connect to Lidarr successfully before removing the integration."
+            )
             return
         if not messagebox.askyesno(
             "Remove Nova Tag integration",
@@ -1218,7 +1251,9 @@ def main(*, wake_on_start: bool = False) -> None:
         lidarr_remove_button.configure(state="disabled")
         lidarr_setup_button.configure(state="disabled")
         lidarr_status.set("Removing Nova Tag's managed Lidarr connection…")
-        append_lidarr_log("User requested removal of the Nova Tag managed Lidarr connection.")
+        append_lidarr_log(
+            "User requested removal of the Nova Tag managed Lidarr connection."
+        )
 
         def worker() -> None:
             try:
@@ -1239,14 +1274,22 @@ def main(*, wake_on_start: bool = False) -> None:
     def start_lidarr_setup() -> None:
         connection = active_lidarr["connection"]
         if connection is None or not active_lidarr["connected"]:
-            lidarr_status.set("Test the Lidarr connection successfully before installing the integration.")
+            lidarr_status.set(
+                "Test the Lidarr connection successfully before installing the integration."
+            )
             return
         if not lidarr_source_script_path.is_file():
-            lidarr_status.set("The bundled Lidarr integration script could not be found.")
-            append_lidarr_log(f"Integration script source missing: {lidarr_source_script_path}")
+            lidarr_status.set(
+                "The bundled Lidarr integration script could not be found."
+            )
+            append_lidarr_log(
+                f"Integration script source missing: {lidarr_source_script_path}"
+            )
             return
         lidarr_setup_button.configure(state="disabled")
-        lidarr_status.set("Installing the Nova Tag integration and testing it through Lidarr…")
+        lidarr_status.set(
+            "Installing the Nova Tag integration and testing it through Lidarr…"
+        )
         append_lidarr_log("Starting managed Custom Script registration.")
         append_lidarr_log(f"Launcher source: {lidarr_source_script_path}")
         append_lidarr_log(f"Service-safe launcher target: {lidarr_script_path}")
@@ -1255,18 +1298,22 @@ def main(*, wake_on_start: bool = False) -> None:
             try:
                 monitor_ready = lidarr_monitor_runtime.get("ready")
                 if monitor_ready is not None and not monitor_ready.wait(25):
-                    events.put((
-                        "lidarr_api_diagnostics",
-                        "WARNING: Lidarr log monitoring did not finish its initial baseline before setup; the wake task will still be tested.",
-                    ))
+                    events.put(
+                        (
+                            "lidarr_api_diagnostics",
+                            "WARNING: Lidarr log monitoring did not finish its initial baseline before setup; the wake task will still be tested.",
+                        )
+                    )
                 prepared_script = prepare_lidarr_custom_script(
                     lidarr_source_script_path,
                     lidarr_script_path,
                 )
-                events.put((
-                    "lidarr_script_prepared",
-                    "Prepared the Custom Script in a path without spaces and granted Lidarr LocalService read/execute access to that dedicated folder only.",
-                ))
+                events.put(
+                    (
+                        "lidarr_script_prepared",
+                        "Prepared the Custom Script in a path without spaces and granted Lidarr LocalService read/execute access to that dedicated folder only.",
+                    )
+                )
                 wake_task_message = install_lidarr_wake_task()
                 events.put(("lidarr_wake_task", wake_task_message))
                 setup = ensure_lidarr_custom_script(connection, prepared_script)
@@ -1277,20 +1324,32 @@ def main(*, wake_on_start: bool = False) -> None:
                 success, message = test_lidarr_custom_script(
                     connection, setup.notification_id
                 )
-                events.put(("lidarr_setup_tested", setup.notification_id, success, message))
+                events.put(
+                    ("lidarr_setup_tested", setup.notification_id, success, message)
+                )
                 if not success:
                     try:
                         disabled_message = disable_lidarr_custom_script(
                             connection, setup.notification_id
                         )
                     except Exception as disable_error:
-                        events.put(("lidarr_api_diagnostics", f"WARNING: Could not disable the failed integration automatically: {disable_error}"))
+                        events.put(
+                            (
+                                "lidarr_api_diagnostics",
+                                f"WARNING: Could not disable the failed integration automatically: {disable_error}",
+                            )
+                        )
                     else:
                         events.put(("lidarr_api_diagnostics", disabled_message))
                     try:
                         diagnostics = get_lidarr_script_diagnostics(connection)
                     except Exception as diagnostic_error:
-                        events.put(("lidarr_api_diagnostics", f"Could not retrieve Lidarr's own logs: {diagnostic_error}"))
+                        events.put(
+                            (
+                                "lidarr_api_diagnostics",
+                                f"Could not retrieve Lidarr's own logs: {diagnostic_error}",
+                            )
+                        )
                     else:
                         events.put(("lidarr_api_diagnostics", diagnostics))
             except Exception:
@@ -1300,19 +1359,25 @@ def main(*, wake_on_start: bool = False) -> None:
                 try:
                     diagnostics = get_lidarr_script_diagnostics(connection)
                 except Exception as diagnostic_error:
-                    events.put((
-                        "lidarr_api_diagnostics",
-                        f"Could not retrieve Lidarr's own logs after setup failed: {diagnostic_error}",
-                    ))
+                    events.put(
+                        (
+                            "lidarr_api_diagnostics",
+                            f"Could not retrieve Lidarr's own logs after setup failed: {diagnostic_error}",
+                        )
+                    )
                 else:
                     events.put(("lidarr_api_diagnostics", diagnostics))
+
         threading.Thread(target=worker, daemon=True).start()
 
     lidarr_test_button.configure(command=start_lidarr_test)
     show_view(home_frame)
     refresh_pending_lidarr_view()
     if lidarr_pending_imports:
-        events.put(("lidarr_restored_queue_consent_required", len(lidarr_pending_imports)))
+        events.put(
+            ("lidarr_restored_queue_consent_required", len(lidarr_pending_imports))
+        )
+
     def poll() -> None:
         nonlocal running, lidarr_wake_startup_pending
         try:
@@ -1342,11 +1407,15 @@ def main(*, wake_on_start: bool = False) -> None:
                     result = event[1]
                     lidarr_test_button.configure(state="normal")
                     lidarr_status.set(result.message)
-                    append_lidarr_log(f"Connection test result: {'SUCCESS' if result.success else 'FAILED'}.")
+                    append_lidarr_log(
+                        f"Connection test result: {'SUCCESS' if result.success else 'FAILED'}."
+                    )
                     append_lidarr_log(f"Result: {result.message}")
                     active_lidarr["connected"] = result.success
                     lidarr_setup_button.configure(
-                        state="normal" if result.success and lidarr_source_script_path.is_file() else "disabled"
+                        state="normal"
+                        if result.success and lidarr_source_script_path.is_file()
+                        else "disabled"
                     )
                     lidarr_remove_button.configure(
                         state="normal" if result.success else "disabled"
@@ -1357,19 +1426,26 @@ def main(*, wake_on_start: bool = False) -> None:
                         append_lidarr_log(f"Detected Lidarr version: {result.version}")
                         if result.instance_name:
                             details += f" — {result.instance_name}"
-                            append_lidarr_log(f"Lidarr instance name: {result.instance_name}")
+                            append_lidarr_log(
+                                f"Lidarr instance name: {result.instance_name}"
+                            )
                         lidarr_version.set(details)
                     else:
                         lidarr_version.set("")
                     append_lidarr_log("Connection test finished.")
                 elif event[0] == "lidarr_test_error":
                     lidarr_test_button.configure(state="normal")
-                    lidarr_status.set("The connection test encountered an unexpected error. See the log.")
-                    append_lidarr_log("Connection test failed with an unexpected exception.")
+                    lidarr_status.set(
+                        "The connection test encountered an unexpected error. See the log."
+                    )
+                    append_lidarr_log(
+                        "Connection test failed with an unexpected exception."
+                    )
                     append_lidarr_log(event[1])
-                elif event[0] == "lidarr_script_prepared":
-                    append_lidarr_log(event[1])
-                elif event[0] == "lidarr_wake_task":
+                elif (
+                    event[0] == "lidarr_script_prepared"
+                    or event[0] == "lidarr_wake_task"
+                ):
                     append_lidarr_log(event[1])
                 elif event[0] == "lidarr_setup_registered":
                     setup = event[1]
@@ -1400,8 +1476,12 @@ def main(*, wake_on_start: bool = False) -> None:
                         )
                 elif event[0] == "lidarr_setup_error":
                     lidarr_setup_button.configure(state="normal")
-                    lidarr_status.set("Integration setup failed. See the diagnostic log.")
-                    append_lidarr_log("Integration setup encountered an unexpected exception.")
+                    lidarr_status.set(
+                        "Integration setup failed. See the diagnostic log."
+                    )
+                    append_lidarr_log(
+                        "Integration setup encountered an unexpected exception."
+                    )
                     append_lidarr_log(event[1])
                 elif event[0] == "lidarr_api_diagnostics":
                     append_lidarr_log("Lidarr's own Custom Script diagnostics:")
@@ -1409,11 +1489,17 @@ def main(*, wake_on_start: bool = False) -> None:
                 elif event[0] == "lidarr_monitor_error":
                     append_lidarr_log(f"Direct Lidarr API monitoring error: {event[1]}")
                 elif event[0] == "lidarr_monitor_recovered":
-                    append_lidarr_log("Direct Lidarr API monitoring connection recovered.")
+                    append_lidarr_log(
+                        "Direct Lidarr API monitoring connection recovered."
+                    )
                 elif event[0] == "lidarr_log_monitor_error":
-                    append_lidarr_log(f"Could not read Lidarr Custom Script Debug/Error logs: {event[1]}")
+                    append_lidarr_log(
+                        f"Could not read Lidarr Custom Script Debug/Error logs: {event[1]}"
+                    )
                 elif event[0] == "lidarr_log_monitor_recovered":
-                    append_lidarr_log("Lidarr Custom Script Debug/Error log monitoring recovered.")
+                    append_lidarr_log(
+                        "Lidarr Custom Script Debug/Error log monitoring recovered."
+                    )
                 elif event[0] == "lidarr_remote_log":
                     append_lidarr_log(f"Lidarr: {event[1]}")
                 elif event[0] == "lidarr_imports":
@@ -1439,18 +1525,22 @@ def main(*, wake_on_start: bool = False) -> None:
                         answer = messagebox.askyesno(
                             "New Lidarr album imported",
                             f"{album_count} new Lidarr {album_word} arrived.\n\n"
-                            f"Process { 'it' if album_count == 1 else 'them' } now? "
+                            f"Process {'it' if album_count == 1 else 'them'} now? "
                             "Choose No to add them to the queue.",
                             parent=root,
                         )
                         if answer:
                             lidarr_auto_approved_folders.update(new_keys)
-                            status_value.set("New Lidarr album approved; starting processing.")
+                            status_value.set(
+                                "New Lidarr album approved; starting processing."
+                            )
                             refresh_pending_lidarr_view()
                             start_lidarr_import_worker()
                         else:
                             refresh_pending_lidarr_view()
-                            status_value.set("New Lidarr album added to the pending queue.")
+                            status_value.set(
+                                "New Lidarr album added to the pending queue."
+                            )
                 elif event[0] == "lidarr_restored_queue_consent_required":
                     count = event[1]
                     answer = messagebox.askyesno(
@@ -1463,7 +1553,9 @@ def main(*, wake_on_start: bool = False) -> None:
                         resume_lidarr_queue()
                     else:
                         refresh_pending_lidarr_view()
-                        status_value.set("Previously deferred Lidarr albums remain queued.")
+                        status_value.set(
+                            "Previously deferred Lidarr albums remain queued."
+                        )
                 elif event[0] == "lidarr_pending_updated":
                     refresh_pending_lidarr_view()
                 elif event[0] == "lidarr_import_started":
@@ -1481,9 +1573,7 @@ def main(*, wake_on_start: bool = False) -> None:
                     status_value.set(
                         f"Processing Lidarr album {imported_album.album_id}…"
                     )
-                    append_log(
-                        f"\\n--- Automatic Lidarr processing: {folder} ---"
-                    )
+                    append_log(f"\\n--- Automatic Lidarr processing: {folder} ---")
                     append_log(
                         f"Queue position: now processing; {len(lidarr_pending_imports)} album(s) waiting."
                     )
@@ -1512,8 +1602,12 @@ def main(*, wake_on_start: bool = False) -> None:
                         "use Resume queued Lidarr albums when you are ready."
                     )
                     refresh_pending_lidarr_view()
-                    append_log(f"Cancelled Lidarr album {imported_album.album_id}: {reason}")
-                    append_log("The cancelled import remains queued until you explicitly resume it.")
+                    append_log(
+                        f"Cancelled Lidarr album {imported_album.album_id}: {reason}"
+                    )
+                    append_log(
+                        "The cancelled import remains queued until you explicitly resume it."
+                    )
                 elif event[0] == "cancelled":
                     reason, was_preview = event[1:]
                     progress_bar.stop()
@@ -1524,7 +1618,9 @@ def main(*, wake_on_start: bool = False) -> None:
                     preview_button.configure(state="normal")
                     process_button.configure(state="normal")
                     browse_button.configure(state="normal")
-                    status_value.set("Processing cancelled. Original album files were retained.")
+                    status_value.set(
+                        "Processing cancelled. Original album files were retained."
+                    )
                     append_log(reason)
                 elif event[0] == "lidarr_import_finished":
                     imported_album, result, error_text = event[1:]
@@ -1537,17 +1633,25 @@ def main(*, wake_on_start: bool = False) -> None:
                     process_button.configure(state="normal")
                     browse_button.configure(state="normal")
                     if error_text is not None:
-                        status_value.set("Automatic processing failed. See the processing log.")
+                        status_value.set(
+                            "Automatic processing failed. See the processing log."
+                        )
                         append_log(
                             "Automatic Lidarr processing failed. This import event "
                             "is acknowledged and will not be retried automatically."
                         )
                     elif result is CommandResult.SUCCESS:
                         status_value.set("Lidarr album completed successfully.")
-                        append_log("Automatic Lidarr processing completed successfully.")
+                        append_log(
+                            "Automatic Lidarr processing completed successfully."
+                        )
                     elif result is CommandResult.NEEDS_REVIEW:
-                        status_value.set("Album needs manual edition review; no files were changed.")
-                        append_log("Automatic processing stopped safely: manual edition review is required.")
+                        status_value.set(
+                            "Album needs manual edition review; no files were changed."
+                        )
+                        append_log(
+                            "Automatic processing stopped safely: manual edition review is required."
+                        )
                     else:
                         status_value.set("Lidarr album processing failed; see the log.")
                         append_log(
@@ -1592,20 +1696,32 @@ def main(*, wake_on_start: bool = False) -> None:
                     lidarr_status.set(result.message)
                     append_lidarr_log(result.message)
                     lidarr_remove_button.configure(
-                        state="normal" if active_lidarr["connected"] and not result.removed else "disabled"
+                        state="normal"
+                        if active_lidarr["connected"] and not result.removed
+                        else "disabled"
                     )
                     lidarr_setup_button.configure(
-                        state="normal" if active_lidarr["connected"] and lidarr_source_script_path.is_file() else "disabled"
+                        state="normal"
+                        if active_lidarr["connected"]
+                        and lidarr_source_script_path.is_file()
+                        else "disabled"
                     )
                     if result.removed:
                         active_lidarr["notification_id"] = None
                 elif event[0] == "lidarr_removal_error":
-                    lidarr_status.set("Could not remove the integration. See the diagnostic log.")
+                    lidarr_status.set(
+                        "Could not remove the integration. See the diagnostic log."
+                    )
                     lidarr_remove_button.configure(state="normal")
                     lidarr_setup_button.configure(
-                        state="normal" if active_lidarr["connected"] and lidarr_source_script_path.is_file() else "disabled"
+                        state="normal"
+                        if active_lidarr["connected"]
+                        and lidarr_source_script_path.is_file()
+                        else "disabled"
                     )
-                    append_lidarr_log("Integration removal encountered an unexpected exception.")
+                    append_lidarr_log(
+                        "Integration removal encountered an unexpected exception."
+                    )
                     append_lidarr_log(event[1])
                 elif event[0] == "finished":
                     result, error, was_preview = event[1:]
@@ -1634,7 +1750,9 @@ def main(*, wake_on_start: bool = False) -> None:
                         )
                     elif result is CommandResult.NEEDS_REVIEW:
                         status_value.set("Manual review is required.")
-                        append_log("Album processing finished: manual review is required.")
+                        append_log(
+                            "Album processing finished: manual review is required."
+                        )
                     else:
                         status_value.set("Processing failed; see the log.")
                         append_log(f"Album processing finished with result: {result}")

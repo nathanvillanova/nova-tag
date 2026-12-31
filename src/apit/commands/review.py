@@ -318,7 +318,9 @@ def _validate_artist_credits(
             and song.artist.strip()
             and _normalize_artist_credit(song.artist)
             != _normalize_artist_credit(song.artists[0])
-            and not _composite_artist_credit_matches_subset(song.artist, combined_artists)
+            and not _composite_artist_credit_matches_subset(
+                song.artist, combined_artists
+            )
         ):
             raise ValueError(
                 f"{track_label} has display ARTIST {song.artist!r}, "
@@ -362,7 +364,9 @@ def _compact_artist_credit(value: str) -> str:
     """Remove presentation joiners while retaining the artist-name characters."""
     import re
 
-    value = re.sub(r"\b(?:feat(?:uring)?|ft)\.?(?=\s|$)", "", value, flags=re.IGNORECASE)
+    value = re.sub(
+        r"\b(?:feat(?:uring)?|ft)\.?(?=\s|$)", "", value, flags=re.IGNORECASE
+    )
     return "".join(character for character in value.casefold() if character.isalnum())
 
 
@@ -419,7 +423,9 @@ def _artists_from_track_title(title: str) -> list[str]:
         credit_text = featured.group(1).strip(" \t()[]")
         found.extend(
             part.strip()
-            for part in re.split(r"\s*(?:,|&|\band\b)\s*", credit_text, flags=re.IGNORECASE)
+            for part in re.split(
+                r"\s*(?:,|&|\band\b)\s*", credit_text, flags=re.IGNORECASE
+            )
             if part.strip()
         )
 
@@ -497,7 +503,9 @@ def _apply_artist_tag_policy(
             # carries every contributor as an individual value.
             song.artist_values = [song.artist]
             continue
-        if apple_artist and _composite_artist_credit_matches_subset(song.artist, artists):
+        if apple_artist and _composite_artist_credit_matches_subset(
+            song.artist, artists
+        ):
             # Every contributor is written individually in both ARTIST and
             # ARTISTS. The display credit may legitimately omit featured names.
             for name in artists:
@@ -505,7 +513,10 @@ def _apply_artist_tag_policy(
                 identity_count = sum(
                     _compact_artist_credit(other) == compact_name for other in artists
                 )
-                if identity_count > 1 and apple_artist.count(compact_name) < identity_count:
+                if (
+                    identity_count > 1
+                    and apple_artist.count(compact_name) < identity_count
+                ):
                     raise ValueError(
                         f"{track_label} has multiple distinct artist identities sharing "
                         f"the same credited name {name!r}, but its ARTIST display "
@@ -560,7 +571,9 @@ def _validate_artist_contributor_values(song) -> None:
     expected_artists = song.artists or [song.artist]
     if expected_artist_values != expected_artists and not (
         len(expected_artist_values) == 1
-        and _composite_artist_credit_matches_all(expected_artist_values[0], expected_artists)
+        and _composite_artist_credit_matches_all(
+            expected_artist_values[0], expected_artists
+        )
     ):
         raise ValueError(
             "ARTIST and ARTISTS contributor values differ: "
@@ -1060,7 +1073,9 @@ def _run_cancellable(operation: Callable[[], object], cancel_event=None):
 
 def _raise_if_cancelled(cancel_event) -> None:
     if cancel_event is not None and cancel_event.is_set():
-        raise InterruptedError("Album processing was cancelled. No further changes will be made.")
+        raise InterruptedError(
+            "Album processing was cancelled. No further changes will be made."
+        )
 
 
 def _stage_tag_and_publish(
@@ -1350,9 +1365,7 @@ def review_album(
     _raise_if_cancelled(cancel_event)
     output_fn("Retrieving metadata for the selected edition...")
     try:
-        songs = _run_cancellable(
-            lambda: to_songs(selected.candidate.url), cancel_event
-        )
+        songs = _run_cancellable(lambda: to_songs(selected.candidate.url), cancel_event)
     except InterruptedError:
         raise
     except Exception as error:
@@ -1397,9 +1410,7 @@ def review_album(
     _raise_if_cancelled(cancel_event)
     output_fn("Retrieving square artwork from the Apple/iTunes catalogue...")
     try:
-        artwork = _run_cancellable(
-            lambda: to_artwork(songs, 100000), cancel_event
-        )
+        artwork = _run_cancellable(lambda: to_artwork(songs, 100000), cancel_event)
     except InterruptedError:
         raise
     except Exception as error:
@@ -1573,7 +1584,10 @@ def review_album(
     )
     try:
         transaction_dir, backups, published, staged_actions = _stage_tag_and_publish(
-            actions, planned_renames, local_album.path, output_fn,
+            actions,
+            planned_renames,
+            local_album.path,
+            output_fn,
             cancel_event=cancel_event,
         )
     except InterruptedError:

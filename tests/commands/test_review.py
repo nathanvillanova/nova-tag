@@ -745,7 +745,6 @@ def test_artist_tag_policy_preserves_complete_composite_display_when_contributor
     assert songs[0].artists == ["Artist A", "Artist B"]
 
 
-
 def test_artist_tag_policy_expands_partial_composite_and_includes_all_contributors():
     songs = _sample_songs()
     songs[0].artist = "Sustance & Visages"
@@ -777,18 +776,12 @@ def test_artist_tag_policy_preserves_partial_musicbrainz_ids_when_adding_title_c
     changed = review._apply_artist_tag_policy(songs, lambda _: None)
 
     assert changed == 1
-    assert songs[0].artist_values == [
-        "Lead Artist", "Catalogue Guest", "Extra Artist"
-    ]
-    assert songs[0].artists == [
-        "Lead Artist", "Catalogue Guest", "Extra Artist"
-    ]
+    assert songs[0].artist_values == ["Lead Artist", "Catalogue Guest", "Extra Artist"]
+    assert songs[0].artists == ["Lead Artist", "Catalogue Guest", "Extra Artist"]
     # No ID is fabricated for the title-only artist, and existing IDs are not
     # deduplicated or shifted when their list is shorter than the contributor list.
     assert songs[0].artist_ids == ["lead-mbid", "guest-mbid"]
-    assert songs[0].album.album_artists == [
-        "Album Artist", "Additional Album Artist"
-    ]
+    assert songs[0].album.album_artists == ["Album Artist", "Additional Album Artist"]
     assert songs[0].album.album_artist_ids == ["album-mbid"]
 
 
@@ -814,6 +807,7 @@ def test_artist_tag_policy_rejects_display_credit_not_matching_known_artist_name
         review._apply_artist_tag_policy(songs, lambda _: None)
 
     assert songs[0].artist_values == []
+
 
 def test_artist_tag_policy_rejects_ambiguous_partial_composite_credit():
     songs = _sample_songs()
@@ -860,9 +854,7 @@ def test_artist_tag_verification_requires_identical_ordered_contributor_lists():
     review._validate_artist_contributor_values(song)
 
     song.artist_values = ["Lead Artist"]
-    with pytest.raises(
-        ValueError, match="contributor values differ"
-    ):
+    with pytest.raises(ValueError, match="contributor values differ"):
         review._validate_artist_contributor_values(song)
 
     song.artist_values = ["Lead Artist", "Guest Artist"]
@@ -1200,9 +1192,7 @@ def test_artist_credit_failure_names_the_source_track():
     song.artists = ["Chase & Status"]
 
     with pytest.raises(ValueError, match=r"Track 1 \(03 - Shut Up\.flac\)"):
-        review._validate_artist_credits(
-            [song], [Path("03 - Shut Up.flac")]
-        )
+        review._validate_artist_credits([song], [Path("03 - Shut Up.flac")])
 
 
 def test_featured_track_with_structured_individual_artists_is_accepted():
@@ -1427,8 +1417,9 @@ def test_real_m4a_write_is_verified_from_raw_atoms_and_independent_ffprobe(
 ):
     ffmpeg = resolve_executable("ffmpeg")
     ffprobe = resolve_executable("ffprobe")
-    assert ffmpeg is not None and ffprobe is not None, "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
-
+    assert ffmpeg is not None and ffprobe is not None, (
+        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+    )
 
     from mutagen.mp4 import MP4, MP4FreeForm
 
@@ -1756,6 +1747,7 @@ def test_review_album_honours_pre_requested_cancellation(monkeypatch, tmp_path):
     with pytest.raises(InterruptedError, match="cancelled"):
         review.review_album(tmp_path, cancel_event=cancel_event)
 
+
 def test_blocking_metadata_lookup_can_be_cancelled_promptly():
     import threading
 
@@ -1780,4 +1772,3 @@ def test_blocking_metadata_lookup_can_be_cancelled_promptly():
     finally:
         release.set()
         cancel_thread.join(timeout=2)
-

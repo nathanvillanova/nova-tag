@@ -60,8 +60,9 @@ def test_real_mp3_update_removes_embedded_unsynchronised_lyrics(
 ):
     ffmpeg = resolve_executable("ffmpeg")
     ffprobe = resolve_executable("ffprobe")
-    assert ffmpeg is not None and ffprobe is not None, "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
-
+    assert ffmpeg is not None and ffprobe is not None, (
+        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+    )
 
     path = tmp_path / "track.mp3"
     subprocess.run(  # noqa: S603 - Executable resolved with Nova Tag dependency discovery; arguments are fixed.

@@ -295,14 +295,16 @@ def test_flac_conversion_to_aac_400_validates_codec_and_bitrate(tmp_path, monkey
         is_source = str(source) in args
         codec = "flac" if is_source else "aac"
         data = {
-            "streams": [{
-                "index": 0,
-                "codec_type": "audio",
-                "codec_name": codec,
-                "sample_rate": "44100",
-                "channels": 2,
-                "disposition": {"attached_pic": 0},
-            }],
+            "streams": [
+                {
+                    "index": 0,
+                    "codec_type": "audio",
+                    "codec_name": codec,
+                    "sample_rate": "44100",
+                    "channels": 2,
+                    "disposition": {"attached_pic": 0},
+                }
+            ],
             "format": {"duration": "180.0"},
         }
         return SimpleNamespace(stdout=json.dumps(data))
@@ -332,14 +334,16 @@ def test_aac_conversion_codec_mismatch_retains_original_flac(tmp_path, monkeypat
             Path(args[-1]).write_bytes(b"m4a placeholder")
             return SimpleNamespace(stdout="")
         data = {
-            "streams": [{
-                "index": 0,
-                "codec_type": "audio",
-                "codec_name": "flac" if str(source) in args else "alac",
-                "sample_rate": "44100",
-                "channels": 2,
-                "disposition": {"attached_pic": 0},
-            }],
+            "streams": [
+                {
+                    "index": 0,
+                    "codec_type": "audio",
+                    "codec_name": "flac" if str(source) in args else "alac",
+                    "sample_rate": "44100",
+                    "channels": 2,
+                    "disposition": {"attached_pic": 0},
+                }
+            ],
             "format": {"duration": "180.0"},
         }
         return SimpleNamespace(stdout=json.dumps(data))

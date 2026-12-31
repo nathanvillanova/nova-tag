@@ -1,9 +1,7 @@
 from pathlib import Path
 
 
-GUI_SOURCE = (
-    Path(__file__).resolve().parents[1] / "src" / "apit" / "gui.py"
-)
+GUI_SOURCE = Path(__file__).resolve().parents[1] / "src" / "apit" / "gui.py"
 
 
 def test_lidarr_imports_open_the_visible_processing_view():
@@ -14,7 +12,7 @@ def test_lidarr_imports_open_the_visible_processing_view():
     assert "show_view(frame)" in source
     assert "root.lift()" in source
     assert "root.focus_force()" in source
-    assert 'folder_value.set(str(folder))' in source
+    assert "folder_value.set(str(folder))" in source
 
 
 def test_lidarr_processing_logs_and_progress_reach_the_processing_window():
@@ -33,7 +31,7 @@ def test_manual_and_lidarr_album_jobs_share_one_serial_worker():
     source = GUI_SOURCE.read_text(encoding="utf-8")
 
     assert 'if running or lidarr_import_worker["active"]:' in source
-    assert 'not lidarr_auto_approved_folders' in source
+    assert "not lidarr_auto_approved_folders" in source
     assert "approved = order_approved_imports_fifo(" in source
     assert "if not approved:" in source
     assert "lidarr_auto_approved_folders.intersection_update(" in source
@@ -45,10 +43,12 @@ def test_recovered_lidarr_imports_require_explicit_user_consent():
 
     assert 'lidarr_queue_consent = {"prompt_pending": False}' in source
     assert 'elif event[0] == "lidarr_restored_queue_consent_required":' in source
-    assert 'messagebox.askyesno(' in source
+    assert "messagebox.askyesno(" in source
     assert "Resume queued Lidarr albums" in source
     assert "previously deferred album(s) were restored" in source
-    assert 'status_value.set("Previously deferred Lidarr albums remain queued.")' in source
+    assert (
+        'status_value.set("Previously deferred Lidarr albums remain queued.")' in source
+    )
 
 
 def test_manual_and_automatic_processing_expose_cancellation():
@@ -66,13 +66,12 @@ def test_manual_and_automatic_processing_expose_cancellation():
 def test_cancelled_album_stays_pending_until_explicit_fifo_resume():
     source = GUI_SOURCE.read_text(encoding="utf-8")
 
-    assert 'lidarr_pending_imports[folder_key] = imported_album' in source
+    assert "lidarr_pending_imports[folder_key] = imported_album" in source
     assert "lidarr_auto_approved_folders.clear()" in source
     assert "def resume_lidarr_queue() -> None:" in source
     assert "order_imports_fifo(" in source
     assert "tuple(lidarr_pending_imports.values())" in source
     assert "resume_lidarr_button.configure(command=resume_lidarr_queue)" in source
-
 
 
 def test_missing_musicbrainz_tags_require_explicit_gui_confirmation():
@@ -82,10 +81,11 @@ def test_missing_musicbrainz_tags_require_explicit_gui_confirmation():
     assert 'dialog.title("MusicBrainz tags not found")' in source
     assert 'text="Continue"' in source
     assert 'text="Cancel"' in source
-    assert 'confirm_missing_musicbrainz_fn=confirm_missing_musicbrainz' in source
-    assert 'events.put(("confirm_missing_musicbrainz", message, ready, result))' in source
+    assert "confirm_missing_musicbrainz_fn=confirm_missing_musicbrainz" in source
+    assert (
+        'events.put(("confirm_missing_musicbrainz", message, ready, result))' in source
+    )
     assert 'elif event[0] == "confirm_missing_musicbrainz":' in source
-
 
 
 def test_cancelled_lidarr_import_exposes_explicit_resume_control():
@@ -128,7 +128,7 @@ def test_declining_startup_consent_keeps_pending_albums_deferred():
     handler = source[start:end]
 
     assert "lidarr_new_imports_waiting.clear()" in handler
-    assert 'if answer:' in handler
-    assert 'lidarr_auto_approved_folders.update(new_keys)' in handler
+    assert "if answer:" in handler
+    assert "lidarr_auto_approved_folders.update(new_keys)" in handler
     assert "refresh_pending_lidarr_view()" in handler
     assert 'status_value.set("New Lidarr album added to the pending queue.")' in handler

@@ -171,7 +171,7 @@ def check_dependency(spec: DependencySpec) -> DependencyCheck:
             )
         try:
             # The executable comes from the managed folder or PATH; no shell is used.
-            result = run_hidden(  # noqa: S603 - trusted executable and fixed arguments.
+            result = run_hidden(
                 [location, "-version"],
                 check=False,
                 capture_output=True,

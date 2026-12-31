@@ -499,6 +499,7 @@ def _request_json(url: str) -> Mapping[str, Any]:
     parsed_url = urlsplit(url)
     if parsed_url.scheme != "https" or not parsed_url.hostname:
         raise ValueError("Metadata lookup URLs must use HTTPS.")
+
     def fetch() -> Mapping[str, Any]:
         request = urllib.request.Request(  # noqa: S310 - URL scheme is validated above.
             url, headers={"User-Agent": "Apit-Nova-Tagger/0.1.0 (metadata lookup)"}

@@ -11,7 +11,9 @@ from apit.gui_logging import (
 
 
 def test_format_log_entry_adds_timezone_aware_timestamp_to_message():
-    result = format_log_entry("Album preview started", timestamp="2026-12-27T09:30:00+01:00")
+    result = format_log_entry(
+        "Album preview started", timestamp="2026-12-27T09:30:00+01:00"
+    )
     assert result == "[2026-12-27T09:30:00+01:00] Album preview started"
 
 
@@ -35,7 +37,9 @@ def test_default_logs_directory_uses_program_data(tmp_path):
     assert default_logs_directory(tmp_path) == tmp_path / "Nova Tag" / "logs"
 
 
-def test_cleanup_expired_logs_removes_only_timestamped_logs_older_than_30_days(tmp_path):
+def test_cleanup_expired_logs_removes_only_timestamped_logs_older_than_30_days(
+    tmp_path,
+):
     now = datetime(2026, 12, 27, 12, 0).astimezone()
     old = tmp_path / "20261126_115959_000_Lidarr-Custom-Script.log"
     recent = tmp_path / "20261201_120000_000_Lidarr-Custom-Script.log"

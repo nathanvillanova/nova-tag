@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
-import subprocess
 
 from apit.process import run_hidden, run_hidden_cancellable
 import tempfile
@@ -143,7 +142,9 @@ def convert_flac_to_alac(
         if cancel_event is not None and cancel_event.is_set():
             for result in results:
                 result.output.unlink(missing_ok=True)
-            raise InterruptedError("FLAC conversion was cancelled; original FLAC files were retained.")
+            raise InterruptedError(
+                "FLAC conversion was cancelled; original FLAC files were retained."
+            )
         # Inspect the source first so we can explicitly map attached cover art.
         # Executable paths are resolved explicitly; arguments are passed without a shell.
         try:
@@ -167,12 +168,16 @@ def convert_flac_to_alac(
             source_metadata: dict[str, Any] = json.loads(source_probe.stdout)
             source_streams = source_metadata.get("streams", [])
             audio_streams = [
-                stream for stream in source_streams if stream.get("codec_type") == "audio"
+                stream
+                for stream in source_streams
+                if stream.get("codec_type") == "audio"
             ]
             if not audio_streams:
                 raise RuntimeError("No audio stream was found.")
             source_stream = audio_streams[0]
-            source_duration = float(source_metadata.get("format", {}).get("duration", 0))
+            source_duration = float(
+                source_metadata.get("format", {}).get("duration", 0)
+            )
             cover_streams = [
                 stream
                 for stream in source_streams
@@ -214,14 +219,14 @@ def convert_flac_to_alac(
                 command.extend(["-c:v", "copy", "-disposition:v:0", "attached_pic"])
             command.extend(["-movflags", "+faststart", str(temporary_path)])
             if cancel_event is None:
-                run_hidden(  # noqa: S603 - trusted FFmpeg executable and argument list.
+                run_hidden(
                     command,
                     check=True,
                     capture_output=True,
                     text=True,
                 )
             else:
-                run_hidden_cancellable(  # noqa: S603 - trusted FFmpeg executable and argument list.
+                run_hidden_cancellable(
                     command,
                     cancel_event=cancel_event,
                     check=True,
@@ -236,7 +241,7 @@ def convert_flac_to_alac(
             # and validate them explicitly before the FLAC source can be deleted.
             _preserve_original_release_tags(source, temporary_path)
             # FFprobe is resolved from the managed dependency folder or PATH.
-            probe = run_hidden(  # noqa: S603 - trusted FFprobe executable and argument list.
+            probe = run_hidden(
                 [
                     ffprobe_path,
                     "-v",

@@ -1,4 +1,5 @@
 """Persistent, verified Apple Music response and artwork cache."""
+
 from __future__ import annotations
 
 import hashlib
@@ -21,7 +22,7 @@ def _cache_root() -> Path:
 
 
 def _key(namespace: str, identity: str) -> str:
-    return hashlib.sha256(f"{namespace}\\0{identity}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{namespace}\\0{identity}".encode()).hexdigest()
 
 
 def _paths(namespace: str, identity: str, suffix: str) -> tuple[Path, Path]:
@@ -72,8 +73,11 @@ def _atomic_write(path: Path, content: bytes) -> None:
     temporary: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="wb", dir=path.parent, prefix=f".{path.stem}.",
-            suffix=".tmp", delete=False
+            mode="wb",
+            dir=path.parent,
+            prefix=f".{path.stem}.",
+            suffix=".tmp",
+            delete=False,
         ) as stream:
             temporary = Path(stream.name)
             stream.write(content)

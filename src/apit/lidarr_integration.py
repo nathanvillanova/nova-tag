@@ -94,14 +94,19 @@ def _wait_for_musicbrainz_tags_or_delay(
     folder = album_folder or Path(paths[0]).parent
     audio_extensions = {".mp3", ".m4a", ".flac"}
     album_paths = sorted(
-        path for path in folder.rglob("*")
+        path
+        for path in folder.rglob("*")
         if path.is_file() and path.suffix.casefold() in audio_extensions
     )
     if not album_paths:
-        raise ValueError(f"No audio tracks were found in the imported album folder: {folder}")
+        raise ValueError(
+            f"No audio tracks were found in the imported album folder: {folder}"
+        )
     missing, unreadable = _album_musicbrainz_tag_status(album_paths)
     if not missing and not unreadable:
-        output_fn("MusicBrainz tag check passed for every track; starting Nova Tag immediately.")
+        output_fn(
+            "MusicBrainz tag check passed for every track; starting Nova Tag immediately."
+        )
         return
     if missing:
         output_fn("Tracks without MusicBrainz tags: " + ", ".join(missing))
@@ -112,11 +117,17 @@ def _wait_for_musicbrainz_tags_or_delay(
         f"waiting {delay_seconds:g} seconds once before processing."
     )
     if cancel_event is not None and cancel_event.is_set():
-        raise InterruptedError("Album processing was cancelled before the fallback wait.")
+        raise InterruptedError(
+            "Album processing was cancelled before the fallback wait."
+        )
     sleep(delay_seconds)
     if cancel_event is not None and cancel_event.is_set():
-        raise InterruptedError("Album processing was cancelled during the fallback wait.")
-    output_fn("Six-second MusicBrainz fallback wait finished; continuing with Nova Tag.")
+        raise InterruptedError(
+            "Album processing was cancelled during the fallback wait."
+        )
+    output_fn(
+        "Six-second MusicBrainz fallback wait finished; continuing with Nova Tag."
+    )
 
 
 def _test_runtime_access() -> None:
@@ -128,7 +139,6 @@ def _test_runtime_access() -> None:
         prefix="lidarr-write-test-", dir=directory, delete=True
     ):
         pass
-
 
 
 def process_imported_album(

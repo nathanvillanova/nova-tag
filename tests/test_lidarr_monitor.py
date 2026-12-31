@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 import json
 from pathlib import Path
 
@@ -33,15 +33,32 @@ def test_fetch_recent_import_events_filters_to_successful_imports():
 
     def opener(request, timeout):
         calls.append(request)
-        return Response([
-            {"id": 1, "eventType": "trackFileImported", "albumId": 10, "date": "2026-12-27T10:00:00Z"},
-            {"id": 2, "eventType": "grabbed", "albumId": 11, "date": "2026-12-27T10:01:00Z"},
-            {"id": 3, "eventType": "downloadFolderImported", "data": {"albumId": 12}, "date": "2026-12-27T10:02:00Z"},
-        ])
+        return Response(
+            [
+                {
+                    "id": 1,
+                    "eventType": "trackFileImported",
+                    "albumId": 10,
+                    "date": "2026-12-27T10:00:00Z",
+                },
+                {
+                    "id": 2,
+                    "eventType": "grabbed",
+                    "albumId": 11,
+                    "date": "2026-12-27T10:01:00Z",
+                },
+                {
+                    "id": 3,
+                    "eventType": "downloadFolderImported",
+                    "data": {"albumId": 12},
+                    "date": "2026-12-27T10:02:00Z",
+                },
+            ]
+        )
 
     events = fetch_recent_import_events(
         connection,
-        datetime(2026, 12, 27, tzinfo=timezone.utc),
+        datetime(2026, 12, 27, tzinfo=UTC),
         opener=opener,
     )
 
@@ -56,11 +73,13 @@ def test_fetch_album_track_paths_returns_supported_audio_files():
         if request.full_url.endswith("/api/v1/album/42"):
             return Response({"statistics": {"trackCount": 2, "trackFileCount": 2}})
         assert request.full_url.endswith("/api/v1/trackfile?albumId=42")
-        return Response([
-            {"path": "E:/Music/Artist/Album/01.m4a"},
-            {"path": "E:/Music/Artist/Album/02.MP3"},
-            {"path": "E:/Music/Artist/Album/cover.jpg"},
-        ])
+        return Response(
+            [
+                {"path": "E:/Music/Artist/Album/01.m4a"},
+                {"path": "E:/Music/Artist/Album/02.MP3"},
+                {"path": "E:/Music/Artist/Album/cover.jpg"},
+            ]
+        )
 
     paths = fetch_album_track_paths(connection, 42, opener=opener)
 
@@ -69,17 +88,34 @@ def test_fetch_album_track_paths_returns_supported_audio_files():
 
 def test_monitor_deduplicates_history_events_and_groups_by_album(tmp_path):
     connection = LidarrConnection("http://127.0.0.1:8686", "secret", Path("config.xml"))
-    now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 27, 12, tzinfo=UTC)
     calls = []
 
     def opener(request, timeout):
         calls.append(request.full_url)
         if "/history/since?" in request.full_url:
-            return Response([
-                {"id": 100, "eventType": "trackFileImported", "albumId": 42, "date": "2026-12-27T11:59:00Z"},
-                {"id": 101, "eventType": "trackFileImported", "albumId": 42, "date": "2026-12-27T11:59:01Z"},
-                {"id": 102, "eventType": "trackFileImported", "albumId": 43, "date": "2026-12-27T11:59:02Z"},
-            ])
+            return Response(
+                [
+                    {
+                        "id": 100,
+                        "eventType": "trackFileImported",
+                        "albumId": 42,
+                        "date": "2026-12-27T11:59:00Z",
+                    },
+                    {
+                        "id": 101,
+                        "eventType": "trackFileImported",
+                        "albumId": 42,
+                        "date": "2026-12-27T11:59:01Z",
+                    },
+                    {
+                        "id": 102,
+                        "eventType": "trackFileImported",
+                        "albumId": 43,
+                        "date": "2026-12-27T11:59:02Z",
+                    },
+                ]
+            )
         if "/album/42" in request.full_url:
             return Response({"statistics": {"trackCount": 1, "trackFileCount": 1}})
         if "trackfile?albumId=42" in request.full_url:
@@ -108,7 +144,7 @@ def test_monitor_deduplicates_history_events_and_groups_by_album(tmp_path):
 def test_monitor_state_round_trips_cursor_and_event_ids(tmp_path):
     path = tmp_path / "state.json"
     state = LidarrMonitorState(path)
-    cursor = datetime(2026, 12, 27, tzinfo=timezone.utc)
+    cursor = datetime(2026, 12, 27, tzinfo=UTC)
 
     state.save(cursor, {1, 2, 3})
     restored_cursor, restored_ids = state.load()
@@ -119,13 +155,20 @@ def test_monitor_state_round_trips_cursor_and_event_ids(tmp_path):
 
 def test_monitor_does_not_mark_album_event_when_trackfiles_are_not_ready(tmp_path):
     connection = LidarrConnection("http://127.0.0.1:8686", "secret", Path("config.xml"))
-    now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 27, 12, tzinfo=UTC)
 
     def opener(request, timeout):
         if "/history/since?" in request.full_url:
-            return Response([
-                {"id": 200, "eventType": "trackFileImported", "albumId": 50, "date": "2026-12-27T11:59:00Z"}
-            ])
+            return Response(
+                [
+                    {
+                        "id": 200,
+                        "eventType": "trackFileImported",
+                        "albumId": 50,
+                        "date": "2026-12-27T11:59:00Z",
+                    }
+                ]
+            )
         if "/album/50" in request.full_url:
             return Response({"statistics": {"trackCount": 2, "trackFileCount": 1}})
         raise AssertionError(request.full_url)
@@ -141,15 +184,23 @@ def test_monitor_does_not_mark_album_event_when_trackfiles_are_not_ready(tmp_pat
     assert result.imports == ()
     assert 200 not in processed
 
+
 def test_monitor_retry_releases_inflight_event_for_next_poll(tmp_path):
     connection = LidarrConnection("http://127.0.0.1:8686", "secret", Path("config.xml"))
-    now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 27, 12, tzinfo=UTC)
 
     def opener(request, timeout):
         if "/history/since?" in request.full_url:
-            return Response([
-                {"id": 301, "eventType": "trackFileImported", "albumId": 42, "date": "2026-12-27T11:55:00Z"}
-            ])
+            return Response(
+                [
+                    {
+                        "id": 301,
+                        "eventType": "trackFileImported",
+                        "albumId": 42,
+                        "date": "2026-12-27T11:55:00Z",
+                    }
+                ]
+            )
         if "/album/42" in request.full_url:
             return Response({"statistics": {"trackCount": 1, "trackFileCount": 1}})
         if "trackfile?albumId=42" in request.full_url:
@@ -177,13 +228,20 @@ def test_monitor_retry_releases_inflight_event_for_next_poll(tmp_path):
 
 def test_monitor_only_persists_an_import_after_acknowledgement(tmp_path):
     connection = LidarrConnection("http://127.0.0.1:8686", "secret", Path("config.xml"))
-    now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 27, 12, tzinfo=UTC)
 
     def opener(request, timeout):
         if "/history/since?" in request.full_url:
-            return Response([
-                {"id": 400, "eventType": "trackFileImported", "albumId": 60, "date": "2026-12-27T11:59:00Z"}
-            ])
+            return Response(
+                [
+                    {
+                        "id": 400,
+                        "eventType": "trackFileImported",
+                        "albumId": 60,
+                        "date": "2026-12-27T11:59:00Z",
+                    }
+                ]
+            )
         if "/album/60" in request.full_url:
             return Response({"statistics": {"trackCount": 1, "trackFileCount": 1}})
         if "trackfile?albumId=60" in request.full_url:
@@ -210,18 +268,20 @@ def test_monitor_only_persists_an_import_after_acknowledgement(tmp_path):
 
 def test_ready_import_state_survives_cancel_retry_and_restart(tmp_path):
     connection = LidarrConnection("http://127.0.0.1:8686", "secret", Path("config.xml"))
-    now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 27, 12, tzinfo=UTC)
 
     def opener(request, timeout):
         if "/history/since?" in request.full_url:
-            return Response([
-                {
-                    "id": 501,
-                    "eventType": "trackFileImported",
-                    "albumId": 75,
-                    "date": "2026-12-27T11:59:00Z",
-                }
-            ])
+            return Response(
+                [
+                    {
+                        "id": 501,
+                        "eventType": "trackFileImported",
+                        "albumId": 75,
+                        "date": "2026-12-27T11:59:00Z",
+                    }
+                ]
+            )
         if "/album/75" in request.full_url:
             return Response({"statistics": {"trackCount": 1, "trackFileCount": 1}})
         if "trackfile?albumId=75" in request.full_url:
@@ -240,8 +300,10 @@ def test_ready_import_state_survives_cancel_retry_and_restart(tmp_path):
     # but must not erase the already-completed three-second readiness check.
     monitor.retry_import(imported)
     restarted = LidarrHistoryMonitor(
-        connection, state=LidarrMonitorState(tmp_path / "monitor.json"),
-        opener=opener, clock=lambda: now,
+        connection,
+        state=LidarrMonitorState(tmp_path / "monitor.json"),
+        opener=opener,
+        clock=lambda: now,
     )
     recovered = restarted.poll().imports[0]
     assert restarted.is_import_ready(recovered)
@@ -274,12 +336,18 @@ def test_album_track_paths_wait_when_api_returns_fewer_files_than_statistics():
 
 def test_imports_are_ordered_by_first_successful_track_import():
     later = LidarrAlbumImport(
-        20, (Path("E:/Music/B/Album/01.m4a"),), (2,),
-        "2026-12-27T12:05:00Z", "2026-12-27T12:04:00Z",
+        20,
+        (Path("E:/Music/B/Album/01.m4a"),),
+        (2,),
+        "2026-12-27T12:05:00Z",
+        "2026-12-27T12:04:00Z",
     )
     earlier = LidarrAlbumImport(
-        10, (Path("E:/Music/A/Album/01.m4a"),), (1,),
-        "2026-12-27T12:03:00Z", "2026-12-27T12:01:00Z",
+        10,
+        (Path("E:/Music/A/Album/01.m4a"),),
+        (1,),
+        "2026-12-27T12:03:00Z",
+        "2026-12-27T12:01:00Z",
     )
 
     assert [item.album_id for item in order_imports_fifo((later, earlier))] == [10, 20]

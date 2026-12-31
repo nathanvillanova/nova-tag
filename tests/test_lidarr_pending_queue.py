@@ -52,7 +52,7 @@ def test_deferred_queue_ignores_invalid_records_and_keeps_valid_ones(tmp_path):
         '{"album_id":"bad"},'
         '{"album_id":7,"track_paths":["E:/Music/07.m4a"],'
         '"event_ids":[77],"latest_event_date":"2026-12-28T20:00:00+00:00"}'
-        ']}',
+        "]}",
         encoding="utf-8",
     )
 
@@ -61,7 +61,6 @@ def test_deferred_queue_ignores_invalid_records_and_keeps_valid_ones(tmp_path):
     assert len(restored) == 1
     assert restored[0].album_id == 7
     assert restored[0].event_ids == (77,)
-
 
 
 def test_only_first_poll_of_lidarr_launched_session_auto_approves():

@@ -77,8 +77,9 @@ def test_lidarr_connection_test_reports_bad_api_key():
     assert "API key" in result.message
 
 
-
-def test_ensure_lidarr_custom_script_creates_managed_release_and_upgrade_entry(tmp_path):
+def test_ensure_lidarr_custom_script_creates_managed_release_and_upgrade_entry(
+    tmp_path,
+):
     import json
 
     from apit.lidarr_connection import ensure_lidarr_custom_script
@@ -86,17 +87,19 @@ def test_ensure_lidarr_custom_script_creates_managed_release_and_upgrade_entry(t
     script = tmp_path / "Lidarr Custom Script.bat"
     script.write_text("@echo off\n", encoding="utf-8")
     captured = []
-    schema = [{
-        "name": "Custom Script",
-        "implementation": "CustomScript",
-        "implementationName": "Custom Script",
-        "fields": [
-            {"name": "Path", "value": ""},
-            {"name": "Arguments", "value": ""},
-        ],
-        "onReleaseImport": False,
-        "onUpgrade": False,
-    }]
+    schema = [
+        {
+            "name": "Custom Script",
+            "implementation": "CustomScript",
+            "implementationName": "Custom Script",
+            "fields": [
+                {"name": "Path", "value": ""},
+                {"name": "Arguments", "value": ""},
+            ],
+            "onReleaseImport": False,
+            "onUpgrade": False,
+        }
+    ]
 
     class Response:
         def __init__(self, payload):
@@ -225,7 +228,11 @@ def test_lidarr_custom_script_test_uses_test_endpoint():
             return None
 
         def read(self, _limit):
-            return json.dumps(self.payload).encode("utf-8") if self.payload is not None else b""
+            return (
+                json.dumps(self.payload).encode("utf-8")
+                if self.payload is not None
+                else b""
+            )
 
     def opener(request, timeout):
         calls.append(request)
@@ -242,7 +249,6 @@ def test_lidarr_custom_script_test_uses_test_endpoint():
     assert success is True
     assert "test completed successfully" in message
     assert len(calls) == 2
-
 
 
 def test_remove_lidarr_custom_script_deletes_only_nova_tag_managed_entry():
@@ -312,7 +318,6 @@ def test_remove_lidarr_custom_script_does_nothing_when_not_registered():
     assert "nothing needed removal" in result.message
 
 
-
 def test_lidarr_script_diagnostics_reads_debug_and_error_logs():
     import json
 
@@ -336,15 +341,19 @@ def test_lidarr_script_diagnostics_reads_debug_and_error_logs():
     def opener(request, timeout):
         calls.append(request)
         if "level=debug" in request.full_url:
-            return Response({
-                "records": [{
-                    "time": "2026-12-27T21:40:00Z",
-                    "level": "Debug",
-                    "logger": "NzbDrone.Core.Notifications.CustomScript.CustomScript",
-                    "message": "Script Output: launcher diagnostic",
-                    "exception": None,
-                }]
-            })
+            return Response(
+                {
+                    "records": [
+                        {
+                            "time": "2026-12-27T21:40:00Z",
+                            "level": "Debug",
+                            "logger": "NzbDrone.Core.Notifications.CustomScript.CustomScript",
+                            "message": "Script Output: launcher diagnostic",
+                            "exception": None,
+                        }
+                    ]
+                }
+            )
         if "level=error" in request.full_url:
             return Response({"records": []})
         raise AssertionError(request.full_url)
@@ -354,7 +363,6 @@ def test_lidarr_script_diagnostics_reads_debug_and_error_logs():
 
     assert "launcher diagnostic" in result
     assert len(calls) == 2
-
 
 
 def test_disable_lidarr_custom_script_turns_off_only_the_managed_notification():
@@ -414,13 +422,19 @@ def test_lidarr_script_diagnostics_includes_cmd_output_for_space_path_failures()
 
     def opener(request, timeout):
         if "level=debug" in request.full_url:
-            return Response({"records": [{
-                "time": "2026-12-27T22:50:00Z",
-                "level": "Debug",
-                "logger": "cmd.exe",
-                "message": "'<MOCK_INSTALL_DIRECTORY>\\Nova' is not recognized as an internal or external command",
-                "exception": None,
-            }]})
+            return Response(
+                {
+                    "records": [
+                        {
+                            "time": "2026-12-27T22:50:00Z",
+                            "level": "Debug",
+                            "logger": "cmd.exe",
+                            "message": "'<MOCK_INSTALL_DIRECTORY>\\Nova' is not recognized as an internal or external command",
+                            "exception": None,
+                        }
+                    ]
+                }
+            )
         if "level=error" in request.full_url:
             return Response({"records": []})
         raise AssertionError(request.full_url)

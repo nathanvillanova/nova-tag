@@ -71,6 +71,7 @@ def test_trigger_uses_exact_task_name():
         r"\NovaTagProcessLidarrImport",
     ]
 
+
 def test_remove_task_uses_only_nova_tag_task_name():
     captured = {}
 
@@ -91,7 +92,9 @@ def test_remove_task_uses_only_nova_tag_task_name():
     assert "NovaTagProcessLidarrImport" in script
 
 
-def test_prepare_lidarr_custom_script_copies_to_space_free_path_and_grants_read_only_access(tmp_path):
+def test_prepare_lidarr_custom_script_copies_to_space_free_path_and_grants_read_only_access(
+    tmp_path,
+):
     source_dir = tmp_path / "Nova Tag"
     source_dir.mkdir()
     source = source_dir / "Lidarr Custom Script.bat"

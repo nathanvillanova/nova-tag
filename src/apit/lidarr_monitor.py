@@ -7,7 +7,7 @@ event deduplication can be tested without a running desktop session.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 import json
 import os
 from pathlib import Path
@@ -17,11 +17,13 @@ from urllib.parse import urlencode
 from apit.lidarr_connection import LidarrConnection, _api_request
 
 
-IMPORT_EVENT_TYPES = frozenset({
-    "trackfileimported",
-    "downloadfolderimported",
-    "downloadimported",
-})
+IMPORT_EVENT_TYPES = frozenset(
+    {
+        "trackfileimported",
+        "downloadfolderimported",
+        "downloadimported",
+    }
+)
 AUDIO_EXTENSIONS = frozenset({".mp3", ".m4a", ".flac"})
 OVERLAP_SECONDS = 120
 MAX_REMEMBERED_EVENT_IDS = 5000
@@ -45,7 +47,7 @@ def order_imports_fifo(
 
     def key(item: LidarrAlbumImport):
         event_date = _parse_datetime(item.first_event_date or item.latest_event_date)
-        return (event_date or datetime.max.replace(tzinfo=timezone.utc), item.album_id)
+        return (event_date or datetime.max.replace(tzinfo=UTC), item.album_id)
 
     return tuple(sorted(imports, key=key))
 
@@ -61,10 +63,13 @@ def order_approved_imports_fifo(
     pending: dict[str, LidarrAlbumImport], approved_folder_keys: set[str]
 ) -> tuple[LidarrAlbumImport, ...]:
     """Return only explicitly approved pending jobs, preserving FIFO order."""
-    return order_imports_fifo(tuple(
-        item for folder_key, item in pending.items()
-        if folder_key in approved_folder_keys
-    ))
+    return order_imports_fifo(
+        tuple(
+            item
+            for folder_key, item in pending.items()
+            if folder_key in approved_folder_keys
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -116,10 +121,13 @@ class LidarrPendingQueueStore:
                     album_id = int(item["album_id"])
                     raw_paths = item["track_paths"]
                     raw_event_ids = item["event_ids"]
-                    if not isinstance(raw_paths, list) or not isinstance(raw_event_ids, list):
+                    if not isinstance(raw_paths, list) or not isinstance(
+                        raw_event_ids, list
+                    ):
                         continue
                     paths = tuple(
-                        Path(value) for value in raw_paths
+                        Path(value)
+                        for value in raw_paths
                         if isinstance(value, str) and value.strip()
                     )
                     event_ids_set = set()
@@ -185,8 +193,8 @@ def _parse_datetime(value: str | None) -> datetime | None:
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
 
 
 def _event_date(record: dict) -> str:
@@ -243,8 +251,14 @@ def fetch_recent_import_events(
     opener=None,
 ) -> list[dict]:
     """Read Lidarr's successful import events since an aware UTC timestamp."""
-    since = since.astimezone(timezone.utc)
-    query = urlencode({"date": since.isoformat(timespec="seconds"), "includeAlbum": "true", "includeArtist": "true"})
+    since = since.astimezone(UTC)
+    query = urlencode(
+        {
+            "date": since.isoformat(timespec="seconds"),
+            "includeAlbum": "true",
+            "includeArtist": "true",
+        }
+    )
     payload = _api_request(
         connection,
         "GET",
@@ -293,7 +307,9 @@ def fetch_album_track_paths(
         **({"opener": opener} if opener is not None else {}),
     )
     if not isinstance(payload, list):
-        raise RuntimeError(f"Lidarr returned an invalid track-file list for album {album_id}.")
+        raise RuntimeError(
+            f"Lidarr returned an invalid track-file list for album {album_id}."
+        )
     paths: set[Path] = set()
     for item in payload:
         if not isinstance(item, dict):
@@ -362,8 +378,10 @@ class LidarrMonitorState:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         ready = self.load_ready() if ready_event_ids is None else ready_event_ids
         payload = {
-            "last_successful_poll": cursor.astimezone(timezone.utc).isoformat(),
-            "processed_event_ids": sorted(processed_event_ids)[-MAX_REMEMBERED_EVENT_IDS:],
+            "last_successful_poll": cursor.astimezone(UTC).isoformat(),
+            "processed_event_ids": sorted(processed_event_ids)[
+                -MAX_REMEMBERED_EVENT_IDS:
+            ],
             "ready_event_ids": sorted(ready)[-MAX_REMEMBERED_EVENT_IDS:],
         }
         temporary = self.path.with_suffix(self.path.suffix + ".tmp")
@@ -383,7 +401,7 @@ class LidarrHistoryMonitor:
         *,
         state: LidarrMonitorState | None = None,
         opener=None,
-        clock=lambda: datetime.now(timezone.utc),
+        clock=lambda: datetime.now(UTC),
         initial_lookback: timedelta = timedelta(minutes=5),
     ):
         self.connection = connection
@@ -400,34 +418,37 @@ class LidarrHistoryMonitor:
             return self._poll_locked()
 
     def _poll_locked(self) -> LidarrPollResult:
-        now = self.clock().astimezone(timezone.utc)
+        now = self.clock().astimezone(UTC)
         cursor, processed = self.state.load()
         if cursor is None:
             cursor = now - self.initial_lookback
             self.state.save(cursor, processed)
         since = cursor - timedelta(seconds=OVERLAP_SECONDS)
-        records = fetch_recent_import_events(
-            self.connection, since, opener=self.opener
-        )
+        records = fetch_recent_import_events(self.connection, since, opener=self.opener)
         grouped: dict[int, dict] = {}
         ignored = 0
         for record in records:
             event_id = _event_id(record)
             album_id = _album_id(record)
             event_date = _event_date(record)
-            if event_id is None or album_id is None or event_id in processed or event_id in self._inflight_ids:
+            if (
+                event_id is None
+                or album_id is None
+                or event_id in processed
+                or event_id in self._inflight_ids
+            ):
                 ignored += 1
                 continue
             group = grouped.setdefault(
                 album_id, {"ids": set(), "latest": event_date, "first": event_date}
             )
             group["ids"].add(event_id)
-            if (_parse_datetime(event_date) or datetime.min.replace(tzinfo=timezone.utc)) > (
-                _parse_datetime(group["latest"]) or datetime.min.replace(tzinfo=timezone.utc)
+            if (_parse_datetime(event_date) or datetime.min.replace(tzinfo=UTC)) > (
+                _parse_datetime(group["latest"]) or datetime.min.replace(tzinfo=UTC)
             ):
                 group["latest"] = event_date
-            if (_parse_datetime(event_date) or datetime.max.replace(tzinfo=timezone.utc)) < (
-                _parse_datetime(group["first"]) or datetime.max.replace(tzinfo=timezone.utc)
+            if (_parse_datetime(event_date) or datetime.max.replace(tzinfo=UTC)) < (
+                _parse_datetime(group["first"]) or datetime.max.replace(tzinfo=UTC)
             ):
                 group["first"] = event_date
 
@@ -472,7 +493,7 @@ class LidarrHistoryMonitor:
             cursor, processed = self.state.load()
             ready = self.state.load_ready()
             ready.update(imported_album.event_ids)
-            now = self.clock().astimezone(timezone.utc)
+            now = self.clock().astimezone(UTC)
             if cursor is None:
                 cursor = now - self.initial_lookback
             self.state.save(cursor, processed, ready)
@@ -485,7 +506,7 @@ class LidarrHistoryMonitor:
             ready = self.state.load_ready()
             ready.difference_update(imported_album.event_ids)
             self._inflight_ids.difference_update(imported_album.event_ids)
-            now = self.clock().astimezone(timezone.utc)
+            now = self.clock().astimezone(UTC)
             if not self._inflight_ids and not self._unresolved_album:
                 cursor = now
             if cursor is None:
@@ -502,6 +523,6 @@ class LidarrHistoryMonitor:
             if event_date is not None and (cursor is None or event_date < cursor):
                 cursor = event_date
             if cursor is None:
-                cursor = self.clock().astimezone(timezone.utc) - self.initial_lookback
+                cursor = self.clock().astimezone(UTC) - self.initial_lookback
             self._unresolved_album = True
             self.state.save(cursor, processed)

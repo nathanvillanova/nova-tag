@@ -477,8 +477,9 @@ def test_real_m4a_roundtrip_is_readable_by_ffprobe(test_song: Song, tmp_path):
 
     ffmpeg = resolve_executable("ffmpeg")
     ffprobe = resolve_executable("ffprobe")
-    assert ffmpeg is not None and ffprobe is not None, "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
-
+    assert ffmpeg is not None and ffprobe is not None, (
+        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+    )
 
     path = tmp_path / "synthetic-roundtrip.m4a"
     subprocess.run(  # noqa: S603 - executable is resolved from PATH; arguments are fixed.
@@ -599,8 +600,9 @@ def test_real_m4a_update_removes_id32_unsynchronised_lyrics_and_preserves_other_
     from apit.file_types.mp4.id3_atoms import has_id32_unsynced_lyrics
 
     ffmpeg = resolve_executable("ffmpeg")
-    assert ffmpeg is not None, "Install FFmpeg with `apit dependencies install ffmpeg` before running tests."
-
+    assert ffmpeg is not None, (
+        "Install FFmpeg with `apit dependencies install ffmpeg` before running tests."
+    )
 
     def atom(name: bytes, payload: bytes) -> bytes:
         return struct.pack(">I4s", len(payload) + 8, name) + payload

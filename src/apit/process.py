@@ -26,7 +26,6 @@ def run_hidden_cancellable(
     **kwargs: Any,
 ) -> subprocess.CompletedProcess:
     """Run a child process while allowing a GUI cancellation event to stop it."""
-    import time
 
     if poll_interval <= 0:
         raise ValueError("Process cancellation poll interval must be positive.")
@@ -39,9 +38,7 @@ def run_hidden_cancellable(
         kwargs.setdefault("stdout", subprocess.PIPE)
         kwargs.setdefault("stderr", subprocess.PIPE)
     if os.name == "nt":
-        kwargs.setdefault(
-            "creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        )
+        kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     process = subprocess.Popen(*popenargs, **kwargs)
     while True:

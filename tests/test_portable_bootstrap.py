@@ -1,4 +1,3 @@
-from pathlib import Path
 import zipfile
 
 import pytest
@@ -22,7 +21,7 @@ def test_extract_payload_creates_portable_files_and_runtime_directory(tmp_path):
         archive.writestr("NovaTag.exe", b"portable executable")
         archive.writestr("_internal/runtime.dat", b"runtime")
         archive.writestr("Dependencies/ffmpeg/bin/ffmpeg.exe", b"ffmpeg")
-        archive.writestr("PORTABLE-README.txt", "Portable".encode())
+        archive.writestr("PORTABLE-README.txt", b"Portable")
 
     executable = _extract_payload(payload, destination)
 

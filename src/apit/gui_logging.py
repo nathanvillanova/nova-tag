@@ -22,8 +22,10 @@ def format_log_entry(message: str, *, timestamp: str | None = None) -> str:
 
 def default_logs_directory(program_data: str | Path | None = None) -> Path:
     """Return the shared Windows backup-log folder used by the Lidarr service."""
-    root = Path(program_data) if program_data is not None else Path(
-        os.environ.get("ProgramData", r"C:\ProgramData")
+    root = (
+        Path(program_data)
+        if program_data is not None
+        else Path(os.environ.get("ProgramData", r"C:\ProgramData"))
     )
     return root / "Nova Tag" / "logs"
 
@@ -41,10 +43,14 @@ def prepare_logs_directory_for_service(directory: str | Path) -> Path:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except OSError as error:
-        raise OSError(f"Could not prepare the Lidarr service log folder: {error}") from error
+        raise OSError(
+            f"Could not prepare the Lidarr service log folder: {error}"
+        ) from error
     if result.returncode:
         detail = (result.stderr or result.stdout or "icacls returned an error").strip()
-        raise OSError(f"Could not grant LocalService access to the Nova Tag logs folder: {detail}")
+        raise OSError(
+            f"Could not grant LocalService access to the Nova Tag logs folder: {detail}"
+        )
     return folder
 
 
@@ -58,7 +64,9 @@ def cleanup_expired_logs(
     folder = Path(directory)
     if not folder.exists():
         return 0
-    cutoff = (now or datetime.now().astimezone()).timestamp() - retention.total_seconds()
+    cutoff = (
+        now or datetime.now().astimezone()
+    ).timestamp() - retention.total_seconds()
     removed = 0
     for path in folder.iterdir():
         if not path.is_file() or not _BACKUP_LOG_NAME.fullmatch(path.name):
