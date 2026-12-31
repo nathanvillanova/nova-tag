@@ -6,6 +6,7 @@ event deduplication can be tested without a running desktop session.
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta, UTC
 import json
@@ -179,10 +180,8 @@ class LidarrPendingQueueStore:
                     os.fsync(stream.fileno())
                 temporary.replace(self.path)
             finally:
-                try:
+                with suppress(FileNotFoundError):
                     temporary.unlink()
-                except FileNotFoundError:
-                    pass
 
 
 def _parse_datetime(value: str | None) -> datetime | None:
@@ -217,6 +216,8 @@ def _album_id(record: dict) -> int | None:
     if isinstance(album, dict):
         candidates.append(album.get("id"))
     for value in candidates:
+        if value is None:
+            continue
         try:
             result = int(value)
         except (TypeError, ValueError):
@@ -227,8 +228,11 @@ def _album_id(record: dict) -> int | None:
 
 
 def _event_id(record: dict) -> int | None:
+    raw_value = record.get("id")
+    if raw_value is None:
+        return None
     try:
-        value = int(record.get("id"))
+        value = int(raw_value)
     except (TypeError, ValueError):
         return None
     return value if value > 0 else None
