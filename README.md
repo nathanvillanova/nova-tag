@@ -1,4 +1,4 @@
-# Nova Tag
+# Nova Tag | Enhanced Apple Music Tagging
 
 Nova Tag is a Windows desktop application for reviewing and preparing music albums with Apple Music catalogue metadata. It supports a manual desktop workflow and an optional Lidarr post-import integration.
 
