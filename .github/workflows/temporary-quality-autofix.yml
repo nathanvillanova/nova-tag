@@ -24,7 +24,7 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - name: Apply safe Ruff fixes and formatting
         run: |
-          uvx --from ruff==0.17.4 ruff check --fix .
+          uvx --from ruff==0.17.4 ruff check --fix . || test $? -eq 1
           uvx --from ruff==0.17.4 ruff format .
       - name: Fix end-of-file newlines
         run: uvx --from prek==0.6.2 prek run end-of-file-fixer --all-files
