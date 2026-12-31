@@ -106,7 +106,7 @@ def main() -> int:
             return 1
 
     try:
-        subprocess.Popen(
+        subprocess.Popen(  # noqa: S603 - fixed executable path from the extracted payload.
             [str(executable)],
             cwd=str(destination),
             close_fds=True,
