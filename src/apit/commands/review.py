@@ -1246,9 +1246,10 @@ def review_album(
         if not isinstance(choice, str) or not choice.strip():
             output_fn("Review cancelled. No files were changed.")
             return None, CommandResult.SUCCESS
+        choice_url = choice
         try:
             selected = _run_cancellable(
-                lambda: lookup_album_candidate_url(choice, local_album, country),
+                lambda: lookup_album_candidate_url(choice_url, local_album, country),
                 cancel_event,
             )
         except (ValueError, TypeError, ApitStoreConnectionError) as error:
