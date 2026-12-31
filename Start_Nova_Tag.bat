@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-title Nova Tag
+title Nova Tag | Enhanced Apple Music Tagging
 
 rem Always run from the folder containing this batch file.
 pushd "%~dp0"
