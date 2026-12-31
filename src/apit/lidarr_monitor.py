@@ -311,7 +311,7 @@ def fetch_album_track_paths(
         **({"opener": opener} if opener is not None else {}),
     )
     if not isinstance(payload, list):
-        raise RuntimeError(
+        raise TypeError(
             f"Lidarr returned an invalid track-file list for album {album_id}."
         )
     paths: set[Path] = set()
