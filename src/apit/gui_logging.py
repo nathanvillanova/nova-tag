@@ -39,13 +39,13 @@ def prepare_logs_directory_for_service(directory: str | Path) -> Path:
     if icacls_path is None:
         raise OSError("Could not locate the Windows icacls utility.")
     try:
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603 - absolute system utility path and fixed arguments.
             [icacls_path, str(folder), "/grant", "*S-1-5-19:(OI)(CI)M"],
             check=False,
             capture_output=True,
             text=True,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )  # noqa: S603 - absolute system utility path and fixed arguments.
+        )
     except OSError as error:
         raise OSError(
             f"Could not prepare the Lidarr service log folder: {error}"
