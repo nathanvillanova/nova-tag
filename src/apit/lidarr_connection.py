@@ -101,7 +101,7 @@ def check_lidarr_connection(
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         return LidarrConnectionTest(False, "The detected Lidarr address is invalid.")
     endpoint = connection.base_url.rstrip("/") + "/api/v1/system/status"
-    request = Request(
+    request = Request(  # noqa: S310 - URL scheme and host are validated before construction.
         endpoint,
         headers={
             "X-Api-Key": connection.api_key,
@@ -110,7 +110,7 @@ def check_lidarr_connection(
         },
     )
     try:
-        with opener(request, timeout=timeout) as response:  # noqa: S310 - URL scheme and host are validated above.
+        with opener(request, timeout=timeout) as response:
             payload = response.read(1024 * 1024 + 1)
         if len(payload) > 1024 * 1024:
             return LidarrConnectionTest(
@@ -172,7 +172,7 @@ def _api_request(
     parsed = urlsplit(connection.base_url)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ValueError("The detected Lidarr address is invalid.")
-    request = Request(
+    request = Request(  # noqa: S310 - URL scheme and host are validated before construction.
         connection.base_url.rstrip("/") + endpoint,
         data=(json.dumps(payload).encode("utf-8") if payload is not None else None),
         headers={
@@ -184,7 +184,7 @@ def _api_request(
         method=method,
     )
     try:
-        with opener(request, timeout=timeout) as response:  # noqa: S310 - URL scheme and host are validated above.
+        with opener(request, timeout=timeout) as response:
             raw = response.read(2 * 1024 * 1024 + 1)
         if len(raw) > 2 * 1024 * 1024:
             raise ValueError("Lidarr returned an unexpectedly large API response.")
