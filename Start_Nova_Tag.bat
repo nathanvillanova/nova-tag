@@ -3,7 +3,6 @@ setlocal EnableExtensions
 
 title "Nova Tag | Enhanced Apple Music Tagging"
 
-rem Always run from the folder containing this batch file.
 pushd "%~dp0"
 if errorlevel 1 goto :fatal
 
@@ -14,51 +13,38 @@ echo.
 echo Nova Tag startup checks
 echo -----------------------
 
-rem Find the required Python version and verify that its Tcl/Tk GUI support works.
+rem Enumerate registered Python installations. The Python Launcher lists
+rem versions newest-first; select the newest Python 3.13+ with working Tcl/Tk.
 where py.exe >nul 2>nul
-if errorlevel 1 (
-    echo Python Launcher was not found. Attempting to install Python 3.13...
-    where winget.exe >nul 2>nul
-    if errorlevel 1 (
-        echo ERROR: Windows Package Manager ^(winget^) is unavailable.
-        echo Install Python 3.13 from https://www.python.org/downloads/windows/
-        goto :fatal
-    )
-    winget install --id Python.Python.3.13 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
-    if errorlevel 1 (
-        echo ERROR: Python 3.13 installation failed.
-        goto :fatal
-    )
-)
+if errorlevel 1 goto :install_python
 
-for /f "usebackq delims=" %%P in (`py -3.13 -c "import sys; print(sys.executable)" 2^>nul`) do set "PYTHON_EXE=%%P"
-if not defined PYTHON_EXE (
-    echo Python 3.13 was not found. Attempting to install it...
-    where winget.exe >nul 2>nul
-    if errorlevel 1 (
-        echo ERROR: winget is unavailable. Install Python 3.13 with Tcl/Tk and IDLE from python.org.
-        goto :fatal
-    )
-    winget install --id Python.Python.3.13 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
-    if errorlevel 1 (
-        echo ERROR: Python 3.13 installation failed.
-        goto :fatal
-    )
-    for /f "usebackq delims=" %%P in (`py -3.13 -c "import sys; print(sys.executable)" 2^>nul`) do set "PYTHON_EXE=%%P"
+for /f "tokens=1" %%V in ('py -0p 2^>nul') do call :try_python "%%V"
+if defined PYTHON_EXE goto :python_ready
+
+:install_python
+echo No usable Python 3.13+ installation was found.
+echo Attempting to install the latest Python 3 release...
+where winget.exe >nul 2>nul
+if errorlevel 1 (
+    echo ERROR: Windows Package Manager ^(winget^) is unavailable.
+    echo Install Python 3.13 or newer from https://www.python.org/downloads/windows/
+    goto :fatal
 )
+winget install --id Python.Python.3 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
+if errorlevel 1 (
+    echo ERROR: Python installation failed.
+    goto :fatal
+)
+rem Refresh PATH/launcher discovery after installation and test again.
+for /f "tokens=1" %%V in ('py -0p 2^>nul') do call :try_python "%%V"
 if not defined PYTHON_EXE (
-    echo ERROR: Python 3.13 is still unavailable. Close and reopen Windows Terminal, then retry.
+    echo ERROR: No Python 3.13+ installation with Tcl/Tk could be found.
+    echo Install or repair Python and enable Tcl/Tk and IDLE.
     goto :fatal
 )
 
-"%PYTHON_EXE%" -c "import tkinter; t=tkinter.Tcl(); assert tkinter.TkVersion >= 8.6" >nul 2>nul
-if errorlevel 1 (
-    echo ERROR: Python 3.13 is installed but its Tcl/Tk support is missing or damaged.
-    echo Repair Python 3.13 from Windows Settings ^> Apps ^> Installed apps.
-    echo Choose Modify, enable Tcl/Tk and IDLE, then complete the repair.
-    goto :fatal
-)
-echo [OK] Python 3.13 and Tcl/Tk are available.
+:python_ready
+echo [OK] Python selected: %PYTHON_EXE%
 
 rem Locate uv, or install it for the current Windows user with winget.
 where uv.exe >nul 2>nul
@@ -81,9 +67,7 @@ if not defined UV_EXE (
     )
     if exist "%USERPROFILE%\.local\bin\uv.exe" set "UV_EXE=%USERPROFILE%\.local\bin\uv.exe"
     if not defined UV_EXE if exist "%LOCALAPPDATA%\Microsoft\WinGet\Links\uv.exe" set "UV_EXE=%LOCALAPPDATA%\Microsoft\WinGet\Links\uv.exe"
-    if not defined UV_EXE (
-        for /f "delims=" %%U in ('where uv.exe 2^>nul') do if not defined UV_EXE set "UV_EXE=%%U"
-    )
+    if not defined UV_EXE for /f "delims=" %%U in ('where uv.exe 2^>nul') do if not defined UV_EXE set "UV_EXE=%%U"
 )
 if not defined UV_EXE (
     echo ERROR: uv was installed but could not be located.
@@ -92,7 +76,6 @@ if not defined UV_EXE (
 )
 echo [OK] uv is available.
 
-rem Create or repair the project virtual environment and install locked runtime dependencies.
 echo.
 echo Checking Nova Tag dependencies. This may take a few minutes on first launch...
 "%UV_EXE%" sync --locked --python "%PYTHON_EXE%" --no-dev
@@ -102,22 +85,21 @@ if errorlevel 1 (
     goto :fatal
 )
 
-set "PYTHON=%~dp0.venv\Scripts\python.exe"
-if not exist "%PYTHON%" (
+set "APP_PYTHON=%~dp0.venv\Scripts\python.exe"
+if not exist "%APP_PYTHON%" (
     echo ERROR: The project virtual environment was not created.
     goto :fatal
 )
 
-"%PYTHON%" -c "import tkinter, apit.gui; print('Startup requirements verified.')" >nul 2>nul
+"%APP_PYTHON%" -c "import tkinter, apit.gui; print('Startup requirements verified.')" >nul 2>nul
 if errorlevel 1 (
     echo ERROR: The prepared environment failed its final GUI import check.
-    echo Run this launcher again. If the error repeats, report it to the Nova Tag project.
     goto :fatal
 )
 
 echo [OK] Nova Tag is ready. Starting the application...
 echo.
-"%PYTHON%" -m apit.gui
+"%APP_PYTHON%" -m apit.gui
 if errorlevel 1 (
     echo.
     echo Nova Tag exited with an error. Please copy the message above.
@@ -126,6 +108,21 @@ if errorlevel 1 (
 
 popd
 endlocal
+exit /b 0
+
+:try_python
+if defined PYTHON_EXE exit /b 0
+set "PY_TAG=%~1"
+if /i not "%PY_TAG:~0,3%"=="-V:" exit /b 0
+set "PY_VERSION=%PY_TAG:~3%"
+for /f "delims=" %%P in ('py -%PY_VERSION% -c "import sys; print(sys.executable)" 2^>nul') do set "PY_CANDIDATE=%%P"
+if not defined PY_CANDIDATE exit /b 0
+"%PY_CANDIDATE%" -c "import sys, tkinter; t=tkinter.Tcl(); assert sys.version_info >= (3,13) and tkinter.TkVersion >= 8.6" >nul 2>nul
+if errorlevel 1 (
+    set "PY_CANDIDATE="
+    exit /b 0
+)
+set "PYTHON_EXE=%PY_CANDIDATE%"
 exit /b 0
 
 :fatal
