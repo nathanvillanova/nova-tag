@@ -40,7 +40,9 @@ def run_hidden_cancellable(
     if os.name == "nt":
         kwargs.setdefault("creationflags", getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
-    process = subprocess.Popen(*popenargs, **kwargs)
+    if not popenargs:
+        raise ValueError("A command is required to start a process.")
+    process = subprocess.Popen(*popenargs, **kwargs)  # noqa: S603 - argument arrays are passed without a shell.
     while True:
         try:
             stdout, stderr = process.communicate(timeout=poll_interval)
@@ -57,7 +59,7 @@ def run_hidden_cancellable(
             raise InterruptedError("Process was cancelled by the user.")
 
     completed = subprocess.CompletedProcess(
-        popenargs[0] if popenargs else None,
+        popenargs[0],
         process.returncode,
         stdout,
         stderr,
