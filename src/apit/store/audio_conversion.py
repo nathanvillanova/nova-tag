@@ -173,7 +173,7 @@ def convert_flac_to_alac(
                 if stream.get("codec_type") == "audio"
             ]
             if not audio_streams:
-                raise RuntimeError("No audio stream was found.")
+                raise RuntimeError("No audio stream was found.")  # noqa: TRY301 - wrapped with track-specific context below.
             source_stream = audio_streams[0]
             source_duration = float(
                 source_metadata.get("format", {}).get("duration", 0)
@@ -234,7 +234,7 @@ def convert_flac_to_alac(
                     text=True,
                 )
             if cancel_event is not None and cancel_event.is_set():
-                raise InterruptedError(
+                raise InterruptedError(  # noqa: TRY301 - propagate cancellation after cleanup.
                     "FLAC conversion was cancelled; original FLAC files were retained."
                 )
             # FFmpeg's MP4 muxer drops these custom Vorbis comments, so preserve
@@ -292,7 +292,7 @@ def convert_flac_to_alac(
                     f"Audio properties changed during conversion: {source.name}"
                 )
             if cancel_event is not None and cancel_event.is_set():
-                raise InterruptedError(
+                raise InterruptedError(  # noqa: TRY301 - propagate cancellation after cleanup.
                     "FLAC conversion was cancelled; original FLAC files were retained."
                 )
             temporary_path.replace(destination)
