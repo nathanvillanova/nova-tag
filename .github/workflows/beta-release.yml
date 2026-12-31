@@ -1,0 +1,103 @@
+name: Windows portable beta release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*-beta.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and package Windows portable beta
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install locked application and test dependencies
+        run: uv sync --frozen --group dev --python 3.13
+
+      - name: Install pinned PyInstaller build dependency
+        run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
+
+      - name: Run test suite
+        run: uv run --no-sync --python 3.13 pytest
+
+      - name: Build portable application and bundle FFmpeg
+        run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
+
+      - name: Build single-file self-extracting portable EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$') {
+            $tag = "manual-build"
+          }
+          $payload = "dist/NovaTag.payload.zip"
+          Compress-Archive -Path "dist/NovaTag/*" -DestinationPath $payload -CompressionLevel Optimal
+          $work = Join-Path $env:RUNNER_TEMP "novatag-bootstrap-build"
+          uv run --no-sync --python 3.13 python -m PyInstaller --clean --noconfirm --onefile --windowed --name "NovaTag-$tag" --distpath "dist/release" --workpath $work --add-data "$payload;." tools/portable_bootstrap.py
+          $exe = "dist/NovaTag-$tag.exe"
+          Copy-Item -LiteralPath "dist/release/NovaTag-$tag.exe" -Destination $exe
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "PORTABLE_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PORTABLE_HASH=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          @"
+          # Nova Tag $tag — Windows portable beta
+
+          Download **NovaTag-$tag.exe** only. Place it in a new, empty folder and run it. The launcher creates the portable application files beside itself (`NovaTag.exe`, `_internal`, `Dependencies`, `RuntimeData`, `PORTABLE-README.txt` and the Lidarr script), then starts Nova Tag. No ZIP extraction or separate Python/FFmpeg installation is required.
+
+          SHA-256: $hash
+
+          ## Included
+          - Nova Tag desktop GUI and manual album-processing workflow.
+          - Bundled FFmpeg and FFprobe.
+          - Initial Lidarr discovery and API connection screen.
+          - Managed Lidarr custom-script launcher (integration setup remains experimental).
+          - Animated Apple Music artwork conversion to validated WebP.
+
+          ## Beta limitations
+          - This is an early test build, not a stable release.
+          - Test with copied albums and keep backups; do not use your only copy.
+          - Lidarr automation is under active development. Do not enable unattended processing on a personal library.
+          - Full Lidarr service-identity, permission and end-to-end acceptance remains outstanding.
+          - Application data is stored in `RuntimeData` beside the application executable.
+
+          Please report reproducible bugs with the Nova Tag log and Windows version. Do not include API keys, credentials or private music-library paths in public reports.
+          "@ | Set-Content -LiteralPath "dist/release-notes.md" -Encoding utf8
+
+      - name: Upload manual build artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaTag-Windows-Portable
+          path: ${{ env.PORTABLE_EXE }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish GitHub beta release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Nova Tag ${{ github.ref_name }}
+          prerelease: true
+          draft: false
+          make_latest: false
+          files: ${{ env.PORTABLE_EXE }}
+          body_path: dist/release-notes.md
