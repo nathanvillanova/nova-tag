@@ -1287,10 +1287,11 @@ def review_album(
                     output_fn("Review cancelled. No files were changed.")
                     return None, CommandResult.SUCCESS
                 if isinstance(choice, str):
+                    choice_url = choice
                     try:
                         selected = _run_cancellable(
                             lambda: lookup_album_candidate_url(
-                                choice, local_album, country
+                                choice_url, local_album, country
                             ),
                             cancel_event,
                         )
