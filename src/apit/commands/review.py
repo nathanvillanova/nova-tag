@@ -373,14 +373,14 @@ def _composite_artist_credit_matches_subset(display: str, artists: list[str]) ->
     names means an artist whose actual name contains an ampersand (for example
     "Chase & Status") remains one identity and is never blindly split.
     """
-    from functools import lru_cache
+    from functools import cache
 
     target = _compact_artist_credit(display)
     names = [_compact_artist_credit(name) for name in artists]
     if not target or not names or any(not name for name in names):
         return False
 
-    @lru_cache(maxsize=None)
+    @cache
     def match(artist_index: int, offset: int, matched: bool) -> bool:
         if offset == len(target):
             return matched
@@ -430,7 +430,7 @@ def _artists_from_track_title(title: str) -> list[str]:
     )
     if remix is None:
         remix = re.search(
-            r"[-–—]\s*(.+?)\s+remix(?:\s+(?:edit|version))?\s*$",
+            r"[-\u2013—]\s*(.+?)\s+remix(?:\s+(?:edit|version))?\s*$",
             value,
             flags=re.IGNORECASE,
         )
