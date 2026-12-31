@@ -1,0 +1,702 @@
+from apit.store.album_search import AlbumCandidate
+from apit.store.album_search import LocalAlbum
+from apit.store.album_search import LocalTrack
+from apit.store.album_search import rank_album_candidates
+from apit.store.album_search import score_album_candidate
+from apit.store.album_search import select_confident_candidate
+
+
+def candidate(
+    collection_id: int, track_count: int = 2, title: str | None = None
+) -> AlbumCandidate:
+    return AlbumCandidate(
+        collection_id=collection_id,
+        title=title or f"Edition {collection_id}",
+        artist="Example Artist",
+        track_count=track_count,
+        release_date="2024-01-01",
+        country="US",
+        url=f"https://music.apple.com/us/album/example/{collection_id}",
+        raw={},
+    )
+
+
+def test_score_prefers_matching_track_count_titles_and_durations():
+    local = [
+        LocalTrack("First Song", 1, 1, 180000),
+        LocalTrack("Second Song", 1, 2, 200000),
+    ]
+    apple = [
+        {
+            "discNumber": 1,
+            "trackNumber": 1,
+            "trackName": "First Song",
+            "trackTimeMillis": 181000,
+        },
+        {
+            "discNumber": 1,
+            "trackNumber": 2,
+            "trackName": "Second Song",
+            "trackTimeMillis": 199000,
+        },
+    ]
+    result = score_album_candidate(
+        candidate(10),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 10",
+        local_year=2024,
+    )
+    assert result.score == 100
+    assert result.matched_tracks == 2
+    assert result.duration_matches == 2
+    assert result.track_count_match
+    assert result.album_title_match is True
+
+
+def test_score_normalizes_case_accents_and_punctuation():
+    local = [LocalTrack("Beyoncé - Déjà Vu", 1, 1)]
+    apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Beyonce Deja Vu"}]
+    result = score_album_candidate(
+        candidate(11, 1),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 11",
+    )
+    assert result.matched_tracks == 1
+    assert result.score == 90
+
+
+def test_score_ignores_optional_featured_artist_title_annotations():
+    local = [
+        LocalTrack("Shut Up", 1, 1),
+        LocalTrack("Heater", 1, 2),
+        LocalTrack("Original Business", 1, 3),
+    ]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "Shut Up (feat. Suku)"},
+        {
+            "discNumber": 1,
+            "trackNumber": 2,
+            "trackName": "Heater [feat. Example Artist]",
+        },
+        {
+            "discNumber": 1,
+            "trackNumber": 3,
+            "trackName": "Original Business (featuring Example MC)",
+        },
+    ]
+    result = score_album_candidate(
+        candidate(12, 3),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 12",
+        local_year=2024,
+    )
+    assert result.matched_tracks == 3
+    assert result.score == 95
+    assert select_confident_candidate([result]) is result
+
+
+def test_score_accepts_matching_explicit_featured_artist_credits():
+    local = [LocalTrack("Shut Up (feat. Suku)", 1, 1)]
+    apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Shut Up (feat. Suku)"}]
+    result = score_album_candidate(
+        candidate(13, 1),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 13",
+        local_year=2024,
+    )
+
+    assert result.matched_tracks == 1
+    assert result.score == 95
+    assert select_confident_candidate([result]) is result
+
+
+def test_score_ignores_different_explicit_featured_artist_annotations():
+    local = [LocalTrack("Shut Up (feat. Suku)", 1, 1)]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "Shut Up (feat. Guest Artist)"}
+    ]
+    result = score_album_candidate(
+        candidate(14, 1),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 14",
+    )
+    assert result.matched_tracks == 1
+    assert result.score == 90
+    assert select_confident_candidate([result]) is result
+
+
+def test_track_title_normalization_ignores_descriptive_annotations():
+    from apit.store.album_search import _normalize_track_title
+
+    core = _normalize_track_title("Song")
+    variants = (
+        "Song (feat. Guest)",
+        "Song (Remix by Artist)",
+        "Song (Artist Remix)",
+        "Song (Live)",
+        "Song [Live Version]",
+        "Song - Live",
+        "Song - Remix by Artist",
+    )
+    assert all(_normalize_track_title(value) == core for value in variants)
+
+
+def test_album_title_normalization_ignores_edition_annotations():
+    from apit.store.album_search import _normalize_album_title
+
+    core = _normalize_album_title("Example Album")
+    variants = (
+        "Example Album (Deluxe Edition)",
+        "Example Album [Remastered]",
+        "Example Album - Expanded Edition",
+        "Example Album (2024 Anniversary Edition)",
+    )
+    assert all(_normalize_album_title(value) == core for value in variants)
+
+
+def test_album_edition_annotation_does_not_block_confident_core_match():
+    local = [LocalTrack("Track One", 1, 1)]
+    apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Track One"}]
+    result = score_album_candidate(
+        candidate(15, 1, title="Example Album (Deluxe Edition)"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Example Album",
+    )
+
+    assert result.album_title_match is True
+    assert result.matched_tracks == 1
+    assert result.score == 90
+    assert select_confident_candidate([result]) is result
+
+
+def test_rank_keeps_candidates_ordered_by_evidence_without_selecting_one():
+    local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
+    candidates = [candidate(20), candidate(21, 3)]
+    tracks = {
+        20: [
+            {"discNumber": 1, "trackNumber": 1, "trackName": "Wrong"},
+            {"discNumber": 1, "trackNumber": 2, "trackName": "Wrong"},
+        ],
+        21: [
+            {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+            {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song"},
+        ],
+    }
+    ranked = rank_album_candidates(
+        candidates,
+        local,
+        tracks,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 21",
+    )
+    assert [item.candidate.collection_id for item in ranked] == [21, 20]
+    assert ranked[0].matched_tracks == 2
+
+
+def test_missing_duration_is_neutral():
+    local = [LocalTrack("First Song", 1, 1)]
+    apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "First Song"}]
+    result = score_album_candidate(
+        candidate(30, 1),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 30",
+    )
+    assert result.score == 90
+    assert result.duration_matches == 0
+
+
+def test_select_confident_candidate_requires_clear_margin_and_complete_evidence():
+    local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song"},
+    ]
+    best = score_album_candidate(
+        candidate(40),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 40",
+    )
+    close = score_album_candidate(
+        candidate(41, title="Edition 40"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 40",
+    )
+    assert select_confident_candidate([best, close]) is None
+    assert select_confident_candidate([best]) is best
+
+
+def test_select_confident_candidate_rejects_album_artist_mismatch():
+    local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song"},
+    ]
+    result = score_album_candidate(
+        candidate(42),
+        local,
+        apple,
+        local_album_artist="Different Artist",
+        local_album_title="Edition 42",
+    )
+    assert select_confident_candidate([result]) is None
+
+
+def test_release_year_is_corroborating_evidence_not_a_hard_rejection():
+    local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song"},
+    ]
+    result = score_album_candidate(
+        candidate(43),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 43",
+        local_year=2018,
+    )
+    assert result.year_match is False
+    assert select_confident_candidate([result]) is result
+
+
+def test_duplicate_track_positions_prevent_automatic_selection():
+    local = [
+        LocalTrack("Same Track", 1, 1),
+        LocalTrack("Same Track", 1, 1),
+    ]
+    apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Same Track"}]
+    result = score_album_candidate(
+        candidate(44),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 44",
+    )
+    assert result.matched_tracks == 2
+    assert not result.positions_unambiguous
+    assert select_confident_candidate([result]) is None
+
+
+def test_album_title_mismatch_prevents_automatic_selection():
+    local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song"},
+    ]
+    result = score_album_candidate(
+        candidate(45),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Different Album",
+    )
+    assert result.album_title_match is False
+    assert select_confident_candidate([result]) is None
+
+
+def test_duplicate_apple_track_positions_prevent_automatic_selection():
+    local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+    ]
+    result = score_album_candidate(
+        candidate(46),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Edition 46",
+    )
+    assert not result.positions_unambiguous
+    assert select_confident_candidate([result]) is None
+
+
+def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
+    from apit.store import album_search
+
+    audio = tmp_path / "01 - First Song.m4a"
+    audio.touch()
+    local = album_search.LocalAlbum(
+        tmp_path,
+        "Example Artist",
+        "Example Album",
+        (LocalTrack("First Song", 1, 1),),
+        (audio,),
+        2024,
+    )
+    queries = []
+
+    def search(term, country="us", limit=50, *, attribute=None):
+        queries.append((term, attribute))
+        return []
+
+    monkeypatch.setattr(album_search, "inspect_local_album", lambda folder: local)
+    monkeypatch.setattr(album_search, "search_artist_ids", lambda *args, **kwargs: [])
+    monkeypatch.setattr(album_search, "search_album_candidates", search)
+    monkeypatch.setattr(
+        album_search, "search_track_album_candidates", lambda *args, **kwargs: []
+    )
+    result, ranked = album_search.discover_album_editions(tmp_path)
+
+    assert result is local
+    assert ranked == []
+    assert queries == [
+        ("Example Artist Example Album", None),
+        ("Example Album", "albumTerm"),
+        ("Example Artist Example Album 2024", None),
+        ("Example Album", None),
+    ]
+
+
+def test_lookup_apple_music_url_requires_official_album_url(tmp_path):
+    from apit.store.album_search import lookup_album_candidate_url
+
+    local = LocalAlbum(
+        tmp_path,
+        "Example Artist",
+        "Example Album",
+        (LocalTrack("First Song", 1, 1),),
+        (),
+        2024,
+    )
+    try:
+        lookup_album_candidate_url("https://example.com/us/album/example/123", local)
+    except ValueError as error:
+        assert "official" in str(error)
+    else:
+        raise AssertionError("A non-Apple URL must be rejected")
+
+
+def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
+    from apit.store import album_search
+
+    local = LocalAlbum(
+        tmp_path,
+        "Example Artist",
+        "Example Album",
+        (LocalTrack("First Song", 1, 1),),
+        (),
+        2024,
+    )
+    monkeypatch.setattr(
+        album_search,
+        "_request_json",
+        lambda url: {
+            "results": [
+                {
+                    "wrapperType": "collection",
+                    "collectionId": 123,
+                    "collectionName": "Example Album",
+                    "artistName": "Example Artist",
+                    "trackCount": 1,
+                    "releaseDate": "2024-01-01",
+                },
+                {
+                    "wrapperType": "track",
+                    "collectionId": 123,
+                    "discNumber": 1,
+                    "trackNumber": 1,
+                    "trackName": "First Song",
+                },
+            ]
+        },
+    )
+    result = album_search.lookup_album_candidate_url(
+        "https://music.apple.com/us/album/example/123?uo=4", local
+    )
+
+    assert result.candidate.collection_id == 123
+    assert result.matched_tracks == 1
+    assert result.track_count_match
+
+
+def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tmp_path):
+    from apit.store import album_search
+
+    local = LocalAlbum(
+        tmp_path,
+        "Example Artist",
+        "Example Album",
+        (LocalTrack("First Song", 1, 1),),
+        (),
+        2024,
+    )
+    monkeypatch.setattr(
+        album_search,
+        "_request_json",
+        lambda url: {
+            "results": [
+                {
+                    "wrapperType": "collection",
+                    "collectionId": 123,
+                    "collectionName": "Example Album",
+                    "artistName": "Example Artist",
+                    "trackCount": 1,
+                    "releaseDate": "2024-01-01",
+                },
+                {
+                    "wrapperType": "track",
+                    "collectionId": 123,
+                    "discNumber": 1,
+                    "trackNumber": 1,
+                    "trackName": "Different Song",
+                },
+            ]
+        },
+    )
+    try:
+        album_search.lookup_album_candidate_url(
+            "https://music.apple.com/us/album/example/123", local
+        )
+    except ValueError as error:
+        assert "does not match every local track" in str(error)
+    else:
+        raise AssertionError("A mismatched album URL must be rejected")
+
+
+def test_discovery_uses_exact_artist_catalogue_when_text_search_misses(
+    monkeypatch, tmp_path
+):
+    from apit.store import album_search
+
+    audio = tmp_path / "01 - Shut Up.m4a"
+    audio.touch()
+    local = LocalAlbum(
+        tmp_path,
+        "Chase & Status",
+        "RTRN II JUNGLE",
+        (LocalTrack("Shut Up", 1, 1, 210000),),
+        (audio,),
+        2019,
+    )
+    target = AlbumCandidate(
+        collection_id=1460813009,
+        title="RTRN II JUNGLE",
+        artist="Chase & Status",
+        track_count=1,
+        release_date="2019-04-26",
+        country="US",
+        url="https://music.apple.com/us/album/rtrn-ii-jungle/1460813009",
+        raw={},
+    )
+    monkeypatch.setattr(album_search, "inspect_local_album", lambda folder: local)
+    monkeypatch.setattr(
+        album_search,
+        "search_artist_ids",
+        lambda term, country="us", limit=25: (
+            [(121546679, "Chase & Status")] if "chase" in term.casefold() else []
+        ),
+    )
+    monkeypatch.setattr(
+        album_search,
+        "lookup_artist_albums",
+        lambda artist_id, country="us", limit=200: [target],
+    )
+    monkeypatch.setattr(
+        album_search, "search_album_candidates", lambda *args, **kwargs: []
+    )
+    monkeypatch.setattr(
+        album_search, "search_track_album_candidates", lambda *args, **kwargs: []
+    )
+    monkeypatch.setattr(
+        album_search,
+        "lookup_album_tracks",
+        lambda collection_id, country="us": [
+            {
+                "wrapperType": "track",
+                "discNumber": 1,
+                "trackNumber": 1,
+                "trackName": "Shut Up",
+                "trackTimeMillis": 210000,
+            }
+        ],
+    )
+
+    result, ranked = album_search.discover_album_editions(tmp_path)
+
+    assert result is local
+    assert len(ranked) == 1
+    assert ranked[0].candidate.collection_id == 1460813009
+    assert ranked[0].matched_tracks == 1
+    assert ranked[0].album_title_match is True
+    assert ranked[0].album_artist_match is True
+
+
+def test_search_artist_ids_rejects_similar_but_not_exact_artist_names(monkeypatch):
+    from apit.store import album_search
+
+    monkeypatch.setattr(
+        album_search,
+        "_request_json",
+        lambda url: {
+            "results": [
+                {"wrapperType": "artist", "artistId": 10, "artistName": "Chase"},
+                {
+                    "wrapperType": "artist",
+                    "artistId": 11,
+                    "artistName": "Chase & Status",
+                },
+                {
+                    "wrapperType": "artist",
+                    "artistId": 12,
+                    "artistName": "Chase & Status Remixers",
+                },
+            ]
+        },
+    )
+
+    assert album_search.search_artist_ids("Chase & Status") == [(11, "Chase & Status")]
+
+
+def test_lookup_artist_albums_uses_id_lookup_and_filters_non_albums(monkeypatch):
+    from apit.store import album_search
+
+    requested = []
+
+    def request(url):
+        requested.append(url)
+        return {
+            "results": [
+                {"wrapperType": "artist", "artistId": 11, "artistName": "Example"},
+                {
+                    "wrapperType": "collection",
+                    "collectionType": "Album",
+                    "collectionId": 20,
+                    "collectionName": "Example Album",
+                    "artistName": "Example",
+                    "trackCount": 8,
+                },
+                {
+                    "wrapperType": "collection",
+                    "collectionType": "Music Video",
+                    "collectionId": 21,
+                    "collectionName": "Video",
+                    "artistName": "Example",
+                    "trackCount": 1,
+                },
+            ]
+        }
+
+    monkeypatch.setattr(album_search, "_request_json", request)
+    found = album_search.lookup_artist_albums(11, country="fr")
+
+    assert "id=11" in requested[0]
+    assert "entity=album" in requested[0]
+    assert "country=fr" in requested[0]
+    assert [item.collection_id for item in found] == [20]
+
+
+def test_track_search_recovers_album_by_collection_id(monkeypatch):
+    from apit.store import album_search
+
+    def request(url):
+        return {
+            "results": [
+                {
+                    "wrapperType": "track",
+                    "trackName": "Original Business",
+                    "artistName": "Chase & Status",
+                    "collectionArtistName": "Chase & Status",
+                    "collectionId": 1460813009,
+                    "collectionName": "RTRN II JUNGLE",
+                    "trackCount": 12,
+                    "releaseDate": "2019-04-26",
+                    "collectionViewUrl": "https://music.apple.com/us/album/rtrn-ii-jungle/1460813009",
+                },
+                {
+                    "wrapperType": "track",
+                    "trackName": "Original Business",
+                    "artistName": "Different Artist",
+                    "collectionArtistName": "Different Artist",
+                    "collectionId": 999,
+                    "collectionName": "Different Album",
+                    "trackCount": 1,
+                },
+                {
+                    "wrapperType": "track",
+                    "trackName": "Different Song",
+                    "artistName": "Chase & Status",
+                    "collectionId": 998,
+                    "collectionName": "Different Album",
+                    "trackCount": 1,
+                },
+            ]
+        }
+
+    monkeypatch.setattr(album_search, "_request_json", request)
+    found = album_search.search_track_album_candidates(
+        "Original Business", "Chase & Status"
+    )
+    assert len(found) == 1
+    assert found[0].collection_id == 1460813009
+    assert found[0].title == "RTRN II JUNGLE"
+
+
+def test_discovery_uses_song_index_when_artist_and_album_search_miss(
+    monkeypatch, tmp_path
+):
+    from apit.store import album_search
+
+    audio = tmp_path / "01 - Original Business.m4a"
+    audio.touch()
+    local = LocalAlbum(
+        tmp_path,
+        "Chase & Status",
+        "RTRN II JUNGLE",
+        (LocalTrack("Original Business", 1, 1, 240000),),
+        (audio,),
+        2019,
+    )
+    target = AlbumCandidate(
+        collection_id=1460813009,
+        title="RTRN II JUNGLE",
+        artist="Chase & Status",
+        track_count=1,
+        release_date="2019-04-26",
+        country="US",
+        url="https://music.apple.com/us/album/rtrn-ii-jungle/1460813009",
+        raw={},
+    )
+    monkeypatch.setattr(album_search, "inspect_local_album", lambda folder: local)
+    monkeypatch.setattr(album_search, "search_artist_ids", lambda *args, **kwargs: [])
+    monkeypatch.setattr(
+        album_search, "search_album_candidates", lambda *args, **kwargs: []
+    )
+    monkeypatch.setattr(
+        album_search, "search_track_album_candidates", lambda *args, **kwargs: [target]
+    )
+    monkeypatch.setattr(
+        album_search,
+        "lookup_album_tracks",
+        lambda collection_id, country="us": [
+            {
+                "wrapperType": "track",
+                "discNumber": 1,
+                "trackNumber": 1,
+                "trackName": "Original Business",
+                "trackTimeMillis": 240000,
+            }
+        ],
+    )
+    _, ranked = album_search.discover_album_editions(tmp_path)
+    assert len(ranked) == 1
+    assert ranked[0].candidate.collection_id == 1460813009
+    assert ranked[0].matched_tracks == 1

@@ -1,0 +1,43 @@
+name: Windows portable build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows portable application
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install locked application dependencies
+        run: uv sync --frozen --group dev --python 3.13
+
+      - name: Install pinned PyInstaller build dependency
+        run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
+
+      - name: Build portable application and bundle FFmpeg
+        run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
+
+      - name: Upload portable application
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaTag-Windows-Portable
+          path: dist/NovaTag/
+          if-no-files-found: error
+          retention-days: 7
