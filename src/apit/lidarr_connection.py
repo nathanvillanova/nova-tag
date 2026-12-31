@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import dataclass
 import copy
 import json
@@ -64,7 +65,14 @@ def discover_lidarr(
     """Find a standard local Lidarr config and derive its local API endpoint."""
     for path in config_paths or _config_candidates(environment):
         try:
-            root = ET.parse(path).getroot()
+            xml_data = path.read_bytes()
+            if (
+                len(xml_data) > 1024 * 1024
+                or b"<!DOCTYPE" in xml_data.upper()
+                or b"<!ENTITY" in xml_data.upper()
+            ):
+                continue
+            root = ET.fromstring(xml_data)  # noqa: S314 - DTDs/entities are rejected and input is size-limited.
         except (OSError, ET.ParseError):
             continue
         api_key = _xml_value(root, "ApiKey")
@@ -102,7 +110,7 @@ def check_lidarr_connection(
         },
     )
     try:
-        with opener(request, timeout=timeout) as response:
+        with opener(request, timeout=timeout) as response:  # noqa: S310 - URL scheme and host are validated above.
             payload = response.read(1024 * 1024 + 1)
         if len(payload) > 1024 * 1024:
             return LidarrConnectionTest(
@@ -161,6 +169,9 @@ def _api_request(
     timeout: float = 10.0,
 ) -> object:
     """Make an authenticated JSON request without exposing the API key in errors."""
+    parsed = urlsplit(connection.base_url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("The detected Lidarr address is invalid.")
     request = Request(
         connection.base_url.rstrip("/") + endpoint,
         data=(json.dumps(payload).encode("utf-8") if payload is not None else None),
@@ -173,7 +184,7 @@ def _api_request(
         method=method,
     )
     try:
-        with opener(request, timeout=timeout) as response:
+        with opener(request, timeout=timeout) as response:  # noqa: S310 - URL scheme and host are validated above.
             raw = response.read(2 * 1024 * 1024 + 1)
         if len(raw) > 2 * 1024 * 1024:
             raise ValueError("Lidarr returned an unexpectedly large API response.")
@@ -186,10 +197,8 @@ def _api_request(
                 "Lidarr rejected the API key during integration setup."
             ) from None
         detail = ""
-        try:
+        with suppress(OSError):
             detail = error.read(2048).decode("utf-8", errors="replace")
-        except OSError:
-            pass
         raise RuntimeError(
             f"Lidarr API request failed with HTTP {error.code}."
             + (f" Details: {detail}" if detail else "")
@@ -332,10 +341,8 @@ def ensure_lidarr_custom_script(
             )
         finally:
             if check_path is not None:
-                try:
+                with suppress(OSError):
                     check_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
 
         saved_id = saved.get("id") if isinstance(saved, dict) else None
         if not isinstance(saved_id, int):
@@ -414,7 +421,7 @@ def disable_lidarr_custom_script(
         opener=opener,
     )
     if not isinstance(resource, dict):
-        raise RuntimeError(
+        raise TypeError(
             "Lidarr did not return the managed notification for safe disable."
         )
     resource["enable"] = False
