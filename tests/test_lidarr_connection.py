@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from urllib.error import HTTPError
+from email.message import Message
 from io import BytesIO
 
 from apit.lidarr_connection import (
@@ -69,7 +70,7 @@ def test_lidarr_connection_test_reports_bad_api_key():
     connection = LidarrConnection("http://127.0.0.1:8686", "bad", Path("config.xml"))
 
     def opener(_request, timeout):
-        raise HTTPError("http://127.0.0.1", 401, "Unauthorized", {}, BytesIO())
+        raise HTTPError("http://127.0.0.1", 401, "Unauthorized", Message(), BytesIO())
 
     result = check_lidarr_connection(connection, opener=opener)
 
