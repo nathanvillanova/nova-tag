@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 
@@ -46,8 +47,9 @@ def test_recovered_lidarr_imports_require_explicit_user_consent():
     assert "messagebox.askyesno(" in source
     assert "Resume queued Lidarr albums" in source
     assert "previously deferred album(s) were restored" in source
-    assert (
-        'status_value.set("Previously deferred Lidarr albums remain queued.")' in source
+    assert re.search(
+        r'status_value\.set\(\s*"Previously deferred Lidarr albums remain queued\."\s*\)',
+        source,
     )
 
 
@@ -131,4 +133,7 @@ def test_declining_startup_consent_keeps_pending_albums_deferred():
     assert "if answer:" in handler
     assert "lidarr_auto_approved_folders.update(new_keys)" in handler
     assert "refresh_pending_lidarr_view()" in handler
-    assert 'status_value.set("New Lidarr album added to the pending queue.")' in handler
+    assert re.search(
+        r'status_value\.set\(\s*"New Lidarr album added to the pending queue\."\s*\)',
+        handler,
+    )
