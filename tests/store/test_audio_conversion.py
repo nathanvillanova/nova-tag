@@ -212,7 +212,7 @@ def test_duplicate_m4a_destinations_are_rejected_before_conversion(
     first.touch()
     second.touch()
     run = MagicMock()
-    monkeypatch.setattr(audio_conversion.subprocess, "run", run)
+    monkeypatch.setattr(audio_conversion, "run_hidden", run)
 
     with pytest.raises(FileExistsError, match="same M4A destination"):
         audio_conversion.convert_flac_to_alac(
