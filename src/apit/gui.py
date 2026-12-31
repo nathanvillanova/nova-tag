@@ -603,7 +603,7 @@ def main(*, wake_on_start: bool = False) -> None:
 
     # The home screen makes the two supported operating modes explicit.
     home_frame = ttk.Frame(root, padding=28)
-    ttk.Label(home_frame, text="Nova Tag", font=("Segoe UI", 22, "bold")).pack(anchor="w")
+    ttk.Label(home_frame, text="Nova Tag | Enhanced Apple Music Tagging", font=("Segoe UI", 22, "bold")).pack(anchor="w")
     ttk.Label(
         home_frame,
         text="Choose how you want to use Nova Tag.",
