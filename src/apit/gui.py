@@ -1056,9 +1056,11 @@ def main(*, wake_on_start: bool = False) -> None:
                         cancel_event=cancel_event,
                         skip_quiet_period=skip_quiet_period,
                         ready_callback=(
-                            lambda current_monitor=monitor, current_album=imported_album: current_monitor.mark_import_ready(current_album)
-                            if current_monitor is not None
-                            else None
+                            lambda current_monitor=monitor, current_album=imported_album: (
+                                current_monitor.mark_import_ready(current_album)
+                                if current_monitor is not None
+                                else None
+                            )
                         ),
                         confirm_missing_musicbrainz_fn=confirm_missing_musicbrainz,
                         conversion_quality=selected_conversion_quality,
