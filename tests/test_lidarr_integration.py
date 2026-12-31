@@ -1,7 +1,9 @@
 from types import SimpleNamespace
+from typing import cast
 
 from apit import lidarr_integration
 from apit.command_result import CommandResult
+from apit.metadata import Song
 from apit.commands.review import _apply_artist_tag_policy, _artists_from_track_title
 
 
@@ -46,7 +48,7 @@ def test_featured_artist_is_extracted_from_track_title():
 def test_remix_artist_is_extracted_from_track_title():
     assert _artists_from_track_title("Song (Artist 1 Remix)") == ["Artist 1"]
     assert _artists_from_track_title("Song - Artist 2 Remix") == ["Artist 2"]
-    assert _artists_from_track_title("Song – Artist 3 Remix") == ["Artist 3"]
+    assert _artists_from_track_title("Song \u2013 Artist 3 Remix") == ["Artist 3"]
     assert _artists_from_track_title("Song — Artist 4 Remix Edit") == ["Artist 4"]
     assert _artists_from_track_title("Song (Artist 5 Remix Version)") == ["Artist 5"]
     assert _artists_from_track_title("Song without remix credit") == []
@@ -62,7 +64,7 @@ def test_title_artist_is_appended_after_existing_catalogue_artists():
         track_number=7,
         album=SimpleNamespace(album_artists=[], album_artist_ids=[]),
     )
-    _apply_artist_tag_policy([song], lambda _message: None)
+    _apply_artist_tag_policy(cast(list[Song], [song]), lambda _message: None)
     assert song.artists == ["JOYRYDE", "Fze", "Roger Montgomery"]
     assert song.artist_values == ["JOYRYDE", "Fze", "Roger Montgomery"]
 
@@ -77,7 +79,7 @@ def test_title_artist_already_present_is_not_duplicated():
         track_number=7,
         album=SimpleNamespace(album_artists=[], album_artist_ids=[]),
     )
-    _apply_artist_tag_policy([song], lambda _message: None)
+    _apply_artist_tag_policy(cast(list[Song], [song]), lambda _message: None)
     assert song.artists == ["JOYRYDE", "Roger Montgomery"]
 
 
@@ -93,7 +95,7 @@ def test_complete_combined_artist_display_is_preserved_when_artists_are_complete
         track_number=1,
         album=SimpleNamespace(album_artists=[], album_artist_ids=[]),
     )
-    _apply_artist_tag_policy([song], lambda _message: None)
+    _apply_artist_tag_policy(cast(list[Song], [song]), lambda _message: None)
     assert song.artist_values == ["Artist 1, Artist 2 & Artist 3"]
     assert song.artists == ["Artist 1", "Artist 2", "Artist 3"]
     _validate_artist_contributor_values(song)
@@ -108,7 +110,7 @@ def test_featured_artist_title_prevents_false_incomplete_credit_failure():
         artists=["JOYRYDE"],
         track_number=7,
     )
-    _validate_artist_credits([song])
+    _validate_artist_credits(cast(list[Song], [song]))
 
 
 def test_musicbrainz_check_proceeds_immediately_when_every_track_is_tagged(
