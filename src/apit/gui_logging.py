@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 import os
 import re
+import shutil
 import subprocess
 
 
@@ -25,7 +26,7 @@ def default_logs_directory(program_data: str | Path | None = None) -> Path:
     root = (
         Path(program_data)
         if program_data is not None
-        else Path(os.environ.get("ProgramData", r"C:\ProgramData"))
+        else Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData"))
     )
     return root / "Nova Tag" / "logs"
 
@@ -34,14 +35,17 @@ def prepare_logs_directory_for_service(directory: str | Path) -> Path:
     """Create the backup folder and allow only LocalService to write its logs."""
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
+    icacls_path = shutil.which("icacls")
+    if icacls_path is None:
+        raise OSError("Could not locate the Windows icacls utility.")
     try:
         result = subprocess.run(
-            ["icacls", str(folder), "/grant", "*S-1-5-19:(OI)(CI)M"],
+            [icacls_path, str(folder), "/grant", "*S-1-5-19:(OI)(CI)M"],
             check=False,
             capture_output=True,
             text=True,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
+        )  # noqa: S603 - absolute system utility path and fixed arguments.
     except OSError as error:
         raise OSError(
             f"Could not prepare the Lidarr service log folder: {error}"
