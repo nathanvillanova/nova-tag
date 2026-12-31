@@ -7,6 +7,7 @@ import os
 import queue
 import sys
 import threading
+from typing import TypedDict
 
 import traceback
 from apit.gui_logging import (
@@ -253,6 +254,7 @@ def main(*, wake_on_start: bool = False) -> None:
     from apit.store.album_search import CandidateScore
     from apit.store.processing_state import ProcessingStateStore
     from apit.lidarr_connection import (
+        LidarrConnection,
         discover_lidarr,
         check_lidarr_connection,
         ensure_lidarr_custom_script,
@@ -828,7 +830,16 @@ def main(*, wake_on_start: bool = False) -> None:
         side="left"
     )
 
-    active_lidarr = {"connection": None, "connected": False, "notification_id": None}
+    class ActiveLidarrState(TypedDict):
+        connection: LidarrConnection | None
+        connected: bool
+        notification_id: int | None
+
+    active_lidarr: ActiveLidarrState = {
+        "connection": None,
+        "connected": False,
+        "notification_id": None,
+    }
     lidarr_monitor_runtime = {
         "monitor": None,
         "stop": None,
@@ -1045,11 +1056,9 @@ def main(*, wake_on_start: bool = False) -> None:
                         cancel_event=cancel_event,
                         skip_quiet_period=skip_quiet_period,
                         ready_callback=(
-                            lambda: (
-                                monitor.mark_import_ready(imported_album)
-                                if monitor is not None
-                                else None
-                            )
+                            lambda current_monitor=monitor, current_album=imported_album: current_monitor.mark_import_ready(current_album)
+                            if current_monitor is not None
+                            else None
                         ),
                         confirm_missing_musicbrainz_fn=confirm_missing_musicbrainz,
                         conversion_quality=selected_conversion_quality,
