@@ -1,6 +1,6 @@
 # Nova Tag | Enhanced Apple Music Tagging — Lidarr integration test plan
 
-**Status:** Current integration reference and packaged-Windows acceptance checklist. The source integration is implemented and the user has reported the development-environment workflow operational. The packaged executable, Task Scheduler hand-off and actual configured Windows process identity still require final acceptance. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) and [PORTABLE-RELEASE-CHECKLIST.md](../PORTABLE-RELEASE-CHECKLIST.md).
+**Status:** Current integration reference and packaged-Windows acceptance checklist. The source integration is implemented and the user has reported the development-environment workflow operational. The packaged executable, Task Scheduler hand-off and actual configured Windows process identity still require final acceptance. See [PROJECT-STATUS.md](../PROJECT-STATUS.md) and [PORTABLE-RELEASE-CHECKLIST.md](PORTABLE-RELEASE-CHECKLIST.md).
 
 ## 1. Deployment contract
 

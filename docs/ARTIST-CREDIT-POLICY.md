@@ -34,7 +34,7 @@ When ARTIST is just one credited artist and the trusted structured ARTISTS/credi
 - Do not join the identities into a new punctuation-based composite string.
 - Do not split any artist name by punctuation.
 
-Example: Apple ARTIST is `Lead Artist`; structured ARTISTS is [Lead Artist, Guest Artist]. Standard ARTIST must become [Lead Artist, Guest Artist], and ARTISTS remains [Lead Artist, Guest Artist].
+Example: Apple ARTIST is `Lead Artist`; structured ARTISTS is `[Lead Artist, Guest Artist]`. Standard ARTIST must become `[Lead Artist, Guest Artist]`, and ARTISTS remains `[Lead Artist, Guest Artist]`.
 
 ### Case C — ARTIST and structured credits cannot be reconciled confidently
 
@@ -111,6 +111,7 @@ The inspected source already has a partial implementation of Case B: it populate
 
 The gap is the classification boundary: the current code does not prove that a non-matching ARTIST string actually contains every structured artist, nor does it stop when the display string and structured credits cannot be reconciled. It can therefore preserve an ambiguous or incomplete display value without requesting review. This must be fixed with the conservative Case A/B/C decision procedure and tested with synthetic fixtures before real-library use.
 
+
 ## 9. Existing test coverage and required additions
 
 The inspected source test suite already has focused tests for two simple cases:
@@ -133,8 +134,10 @@ Required tests before changing the implementation:
 11. Two distinct artist identities have the same credited display name but different MusicBrainz IDs: retain both ordered identities, both IDs and both serialized values; verify that no later normalization/deduplication collapses them.
 12. Repeated same-name credits without IDs: classify as ambiguous and require review rather than silently deduplicating.
 
+
 ### Duplicate-name identity caveat
 
 The inspected MusicBrainz parser correctly retains same-named credits when they have distinct MusicBrainz IDs, and a focused test covers that case. Its fallback for credits without IDs deduplicates by case-insensitive credited name. If two distinct participants have the same credited name but the source supplies no IDs, the parser cannot safely distinguish them and may collapse them. The corrected workflow must surface that situation as ambiguous rather than treating name-only deduplication as proof that the identity list is complete.
+
 
 A further preservation gap exists in the current review code: it reads the full standard ARTIST value list but uses only the first value when restoring existing display credit. If the file has multiple standard ARTIST values but no ARTISTS freeform field, the other values can be lost instead of being used as the ordered identity fallback described above. Add tests for multi-value ARTIST with missing ARTISTS, conflicting ARTIST/ARTISTS lists and matching IDs before relying on preservation.

@@ -78,6 +78,7 @@ For a synthetic album, record the candidate list, per-track comparison, album me
 - Non-interactive Lidarr mode returns NEEDS_REVIEW and changes no files when a decision is required.
 - The selected Apple title, structured artist identities and release metadata remain consistent through the later tagging/verification pipeline.
 
+
 ## 7. Confirmed current implementation gap
 
 The source review confirms the following active local-metadata behaviours:

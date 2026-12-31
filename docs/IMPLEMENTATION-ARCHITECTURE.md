@@ -45,11 +45,7 @@ At a high level, the manual and Lidarr paths converge on the shared album-review
 7. Reopen/read back metadata and report the processing outcome.
 8. Persist approval/completion information used to avoid unnecessary reprocessing.
 
-Local metadata coverage note: `inspect_local_album()` reads the ALBUM and ALBUMARTIST tags (and track ARTIST as a fallback), but currently aggregates only non-empty values. Missing values are therefore not retained as explicit incomplete-coverage evidence. If some files have ALBUMARTIST and others fall back to ARTIST, the latter values are not reconciled once any album-artist values exist. This is the remaining matching hardening item.
-
-Featured-suffix normalization is intentional: `_normalize_track_title()` compares core titles so that optional annotations such as `(feat. Artist)` can differ between local tags and Apple's catalogue without lowering an otherwise valid match. Do not interpret that design choice alone as a defect.
-
-This is a functional overview, not a claim that the entire multi-file operation is a fully atomic journaled transaction. The more ambitious rollback/crash-recovery contract remains documented separately as a proposal in [PROCESSING-TRANSACTION-DESIGN.md](PROCESSING-TRANSACTION-DESIGN.md).
+Local metadata coverage note: `inspect_local_album()` reads the ALBUM and ALBUMARTIST tags (and track ARTIST as a fallback), but currently aggregates only non-empty values. Missing values are therefore not retained as explicit incomplete-coverage evidence. If some files have ALBUMARTIST and others fall back to ARTIST, the latter values are not reconciled once any album-artist values exist. This is the remaining matching hardening item.\n\nFeatured-suffix normalization is intentional: `_normalize_track_title()` compares core titles so that optional annotations such as `(feat. Artist)` can differ between local tags and Apple's catalogue without lowering an otherwise valid match. Do not interpret that design choice alone as a defect.\n\nThis is a functional overview, not a claim that the entire multi-file operation is a fully atomic journaled transaction. The more ambitious rollback/crash-recovery contract remains documented separately as a proposal in [PROCESSING-TRANSACTION-DESIGN.md](PROCESSING-TRANSACTION-DESIGN.md).
 
 ## 4. Metadata and artist credits
 
