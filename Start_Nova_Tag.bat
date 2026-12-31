@@ -30,7 +30,7 @@ if errorlevel 1 (
     echo Install Python 3.13 or newer from https://www.python.org/downloads/windows/
     goto :fatal
 )
-winget install --id Python.Python.3 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
+winget install --id Python.Python.3.13 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
 if errorlevel 1 (
     echo ERROR: Python installation failed.
     goto :fatal
@@ -76,8 +76,21 @@ if not defined UV_EXE (
 )
 echo [OK] uv is available.
 
+set "APP_PYTHON=%~dp0.venv\Scripts\python.exe"
+
 echo.
-echo Checking Nova Tag dependencies. This may take a few minutes on first launch...
+if exist "%APP_PYTHON%" (
+    echo Checking the existing Nova Tag environment...
+    "%UV_EXE%" sync --locked --check --python "%PYTHON_EXE%" --no-dev >nul 2>nul
+    if not errorlevel 1 (
+        echo [OK] Existing environment is up to date. No installation needed.
+        goto :environment_ready
+    )
+    echo The environment is missing or out of date. Repairing it...
+) else (
+    echo First launch: preparing the Nova Tag environment...
+)
+
 "%UV_EXE%" sync --locked --python "%PYTHON_EXE%" --no-dev
 if errorlevel 1 (
     echo.
@@ -85,11 +98,12 @@ if errorlevel 1 (
     goto :fatal
 )
 
-set "APP_PYTHON=%~dp0.venv\Scripts\python.exe"
 if not exist "%APP_PYTHON%" (
     echo ERROR: The project virtual environment was not created.
     goto :fatal
 )
+
+:environment_ready
 
 "%APP_PYTHON%" -c "import tkinter, apit.gui; print('Startup requirements verified.')" >nul 2>nul
 if errorlevel 1 (
