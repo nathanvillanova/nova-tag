@@ -111,7 +111,9 @@ def main() -> None:
                 process.wait(timeout=5)
 
     persistence_marker = runtime_data / "portable-persistence-smoke-test.txt"
-    persistence_marker.write_text("Nova Tag portable state persisted.", encoding="utf-8")
+    persistence_marker.write_text(
+        "Nova Tag portable state persisted.", encoding="utf-8"
+    )
     lidarr_script_before_restart = lidarr_script.read_bytes()
     second_process = subprocess.Popen(  # noqa: S603 - executable is built from this pinned project.
         [str(executable)], cwd=output_directory
@@ -121,9 +123,7 @@ def main() -> None:
         while second_process.poll() is None and time.monotonic() < deadline:
             time.sleep(0.5)
         if second_process.poll() is not None:
-            raise RuntimeError(
-                "NovaTag.exe did not remain open on its second launch."
-            )
+            raise RuntimeError("NovaTag.exe did not remain open on its second launch.")
         if persistence_marker.read_text(encoding="utf-8") != (
             "Nova Tag portable state persisted."
         ):
