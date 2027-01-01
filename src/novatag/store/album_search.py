@@ -493,7 +493,9 @@ def _is_album_release_annotation(value: str) -> bool:
         r"remaster(?:ed)?|bonus\s+tracks?|clean\s+version|explicit\s+version",
         r"radio\s+edit|instrumental\s+version",
     )
-    return any(re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns)
+    return any(
+        re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns
+    )
 
 
 def _normalize_album_title(value: str) -> str:

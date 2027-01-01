@@ -175,9 +175,9 @@ def test_album_title_normalization_ignores_edition_annotations():
 def test_album_title_normalization_preserves_meaningful_parenthetical_title_text():
     from novatag.store.album_search import _normalize_album_title
 
-    assert _normalize_album_title("Everything (But the Girl)") != _normalize_album_title(
-        "Everything"
-    )
+    assert _normalize_album_title(
+        "Everything (But the Girl)"
+    ) != _normalize_album_title("Everything")
     assert _normalize_album_title("Album (Part Two)") != _normalize_album_title("Album")
 
 
