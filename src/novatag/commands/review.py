@@ -1311,7 +1311,11 @@ def review_album(
                             ),
                             cancel_event,
                         )
-                    except (ValueError, TypeError, novatagStoreConnectionError) as error:
+                    except (
+                        ValueError,
+                        TypeError,
+                        novatagStoreConnectionError,
+                    ) as error:
                         output_fn(f"Apple Music URL validation failed: {error}")
                         return None, CommandResult.FAIL
                     manual_url_selected = True
