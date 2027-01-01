@@ -129,7 +129,9 @@ def main() -> None:
         ):
             raise RuntimeError("Portable application data did not survive relaunch.")
         if lidarr_script.read_bytes() != lidarr_script_before_restart:
-            raise RuntimeError("The persistent Lidarr launcher changed unexpectedly on relaunch.")
+            raise RuntimeError(
+                "The persistent Lidarr launcher changed unexpectedly on relaunch."
+            )
     finally:
         if second_process.poll() is None:
             second_process.terminate()
