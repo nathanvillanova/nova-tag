@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _run(command: list[str]) -> None:
-    subprocess.run(command, cwd=ROOT, check=True, timeout=600)
+    subprocess.run(  # noqa: S603 - fixed build commands and managed executables.
+        command, cwd=ROOT, check=True, timeout=600
+    )
 
 
 def main() -> None:
@@ -61,7 +63,9 @@ def main() -> None:
     if startup_error.exists():
         startup_error.unlink()
 
-    process = subprocess.Popen([str(executable)], cwd=output_directory)
+    process = subprocess.Popen(  # noqa: S603 - executable is built from this pinned project.
+        [str(executable)], cwd=output_directory
+    )
     try:
         try:
             return_code = process.wait(timeout=12)
@@ -101,7 +105,7 @@ def main() -> None:
 
     lidarr_environment = os.environ.copy()
     lidarr_environment["LIDARR_EVENTTYPE"] = "Test"
-    lidarr_test = subprocess.run(
+    lidarr_test = subprocess.run(  # noqa: S603 - fixed packaged executable and test event arguments.
         [str(executable), "--lidarr-event"],
         cwd=output_directory,
         env=lidarr_environment,
