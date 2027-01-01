@@ -36,7 +36,8 @@ jobs:
         run: uv run --locked python tools/verify_identity.py
 
       - name: Install and verify managed FFmpeg and FFprobe
-        run: uv run --locked python -c "from novatag.store.dependencies import install_ffmpeg_windows; install_ffmpeg_windows(confirm=lambda _message: True)"
+        run: |
+          uv run --locked python -c "from novatag.store.dependencies import install_ffmpeg_windows; install_ffmpeg_windows(confirm=lambda _message: True)"
 
       - name: Run complete test suite
         run: uv run --locked pytest
