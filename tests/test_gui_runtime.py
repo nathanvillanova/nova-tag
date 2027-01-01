@@ -144,3 +144,34 @@ def test_portable_lidarr_script_is_persisted_and_updated(tmp_path):
         data_directory=data, resource_directory=resources
     )
     assert result.read_bytes() == source.read_bytes()
+
+
+def test_frozen_app_creates_portable_data_directory(tmp_path):
+    environment = {}
+    result = configure_portable_data_directory(
+        executable=tmp_path / "NovaTag.exe", environ=environment, frozen=True
+    )
+    assert result == tmp_path / "RuntimeData"
+    assert result.is_dir()
+
+
+def test_portable_lidarr_script_is_persisted_and_updated(tmp_path):
+    from apit.gui_runtime import ensure_portable_lidarr_script
+
+    resources = tmp_path / "resources"
+    data = tmp_path / "RuntimeData"
+    resources.mkdir()
+    source = resources / "Lidarr Custom Script.bat"
+    source.write_bytes(b"@echo off\\r\\necho first\\r\\n")
+
+    result = ensure_portable_lidarr_script(
+        data_directory=data, resource_directory=resources
+    )
+    assert result == data / "Lidarr Custom Script.bat"
+    assert result.read_bytes() == source.read_bytes()
+
+    source.write_bytes(b"@echo off\\r\\necho updated\\r\\n")
+    ensure_portable_lidarr_script(
+        data_directory=data, resource_directory=resources
+    )
+    assert result.read_bytes() == source.read_bytes()
