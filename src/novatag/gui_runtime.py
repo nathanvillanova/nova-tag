@@ -23,8 +23,8 @@ def configure_portable_data_directory(
         Path(executable if executable is not None else sys.executable).resolve().parent
         / "RuntimeData"
     )
-    environment.setdefault("novatag_DATA_DIR", str(data_directory))
-    result = Path(environment["novatag_DATA_DIR"]).expanduser()
+    environment.setdefault("NOVATAG_DATA_DIR", str(data_directory))
+    result = Path(environment["NOVATAG_DATA_DIR"]).expanduser()
     result.mkdir(parents=True, exist_ok=True)
     return result
 
@@ -109,9 +109,9 @@ def configure_tcl_tk_environment(
                         environment["TK_LIBRARY"] = str(tk_path)
                         return
     raise RuntimeError(
-        "Nova Tagger could not locate the Tcl/Tk files required by its Windows "
+        "Nova Tag could not locate the Tcl/Tk files required by its Windows "
         "interface. Repair or reinstall Python 3.12+ with the Tcl/Tk and IDLE "
-        "optional feature enabled, then launch Nova Tagger again. "
+        "optional feature enabled, then launch Nova Tag again. "
         "Python base directories checked: "
         + ", ".join(str(root) for root in search_roots)
     )
