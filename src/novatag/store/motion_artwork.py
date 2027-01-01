@@ -44,7 +44,7 @@ def _request_bytes(url: str, *, headers: dict[str, str] | None = None) -> bytes:
     request = Request(  # noqa: S310 - URL scheme validated above.
         url,
         headers={
-            "User-Agent": "novatag-Nova-Tagger/1.0 (Apple Music artwork lookup)",
+            "User-Agent": "NovaTag/1.0 (Apple Music artwork lookup)",
             **(headers or {}),
         },
     )
