@@ -11,10 +11,13 @@ permissions:
 
 jobs:
   build:
-    name: Build and package Windows portable beta
+    name: Build and verify the actual Nova Tag executable
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
       - name: Check out source
         uses: actions/checkout@v4
 
@@ -32,28 +35,24 @@ jobs:
         run: uv sync --frozen --group dev --python 3.13
 
       - name: Install pinned PyInstaller build dependency
-        run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
+        run: uv pip install --python .venv\\Scripts\\python.exe -r tools/requirements-build.txt
 
       - name: Run test suite
         run: uv run --no-sync --python 3.13 pytest
 
-      - name: Build portable application and bundle FFmpeg
+      - name: Build and smoke-test the one-file application
         run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
 
-      - name: Build single-file self-extracting portable EXE
+      - name: Prepare release executable and checksum
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $tag = "${{ github.ref_name }}"
-          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$') {
+          if ($tag -notmatch '^v[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[0-9]+$') {
             $tag = "manual-build"
           }
-          $payload = "dist/NovaTag.payload.zip"
-          Compress-Archive -Path "dist/NovaTag/*" -DestinationPath $payload -CompressionLevel Optimal
-          $work = Join-Path $env:RUNNER_TEMP "novatag-bootstrap-build"
-          uv run --no-sync --python 3.13 python -m PyInstaller --clean --noconfirm --onefile --windowed --name "NovaTag-$tag" --distpath "dist/release" --workpath $work --add-data "$payload;." tools/portable_bootstrap.py
           $exe = "dist/NovaTag-$tag.exe"
-          Copy-Item -LiteralPath "dist/release/NovaTag-$tag.exe" -Destination $exe
+          Copy-Item -LiteralPath "dist/NovaTag.exe" -Destination $exe
           $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "PORTABLE_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "PORTABLE_HASH=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -61,25 +60,24 @@ jobs:
           @"
           # Nova Tag $tag — Windows portable beta
 
-          Download **NovaTag-$tag.exe** only. Place it in a new, empty folder and run it. The launcher creates the portable application files beside itself (`NovaTag.exe`, `_internal`, `Dependencies`, `RuntimeData`, `PORTABLE-README.txt` and the Lidarr script), then starts Nova Tag. No ZIP extraction or separate Python/FFmpeg installation is required.
+          Download NovaTag-$tag.exe and run it. This executable is Nova Tag itself, built directly from the desktop application. It does not extract or launch a second Nova Tag executable. Supporting runtime files are unpacked privately by the one-file runtime.
 
           SHA-256: $hash
 
           ## Included
           - Nova Tag desktop GUI and manual album-processing workflow.
           - Bundled FFmpeg and FFprobe.
-          - Initial Lidarr discovery and API connection screen.
-          - Managed Lidarr custom-script launcher (integration setup remains experimental).
-          - Animated Apple Music artwork conversion to validated WebP.
+          - Lidarr discovery and API connection screen.
+          - Bundled Lidarr Custom Script launcher, prepared persistently on first launch.
+          - Application settings, logs and processing state saved in RuntimeData beside the executable.
 
-          ## Beta limitations
-          - This is an early test build, not a stable release.
-          - Test with copied albums and keep backups; do not use your only copy.
-          - Lidarr automation is under active development. Do not enable unattended processing on a personal library.
-          - Full Lidarr service-identity, permission and end-to-end acceptance remains outstanding.
-          - Application data is stored in `RuntimeData` beside the application executable.
+          ## Beta acceptance status
+          - The Windows build performs a first-launch GUI smoke test and verifies the portable data directory and Lidarr launcher are created.
+          - The build verifies the distribution contains exactly one EXE.
+          - A real clean-PC Lidarr service-identity and album-import acceptance test remains required before stable release.
+          - Keep this beta away from your only copy of any music files. Test with copied albums first.
 
-          Please report reproducible bugs with the Nova Tag log and Windows version. Do not include API keys, credentials or private music-library paths in public reports.
+          Keep the executable in a folder where your Windows user has permission to create RuntimeData. Do not share logs or configuration files without removing API keys and private paths.
           "@ | Set-Content -LiteralPath "dist/release-notes.md" -Encoding utf8
 
       - name: Upload manual build artifact
@@ -87,7 +85,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NovaTag-Windows-Portable
-          path: ${{ env.PORTABLE_EXE }}
+          path: |
+            ${{ env.PORTABLE_EXE }}
+            dist/PORTABLE-README.txt
           if-no-files-found: error
           retention-days: 7
 
@@ -99,5 +99,7 @@ jobs:
           prerelease: true
           draft: false
           make_latest: false
-          files: ${{ env.PORTABLE_EXE }}
+          files: |
+            ${{ env.PORTABLE_EXE }}
+            dist/PORTABLE-README.txt
           body_path: dist/release-notes.md
