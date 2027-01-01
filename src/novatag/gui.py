@@ -1861,8 +1861,8 @@ if __name__ == "__main__":
             root.destroy()
         except Exception:
             data_directory = Path(
-                os.environ.get("novatag_DATA_DIR")
-                or (Path.home() / ".local" / "share" / "novatag-Nova-Tagger")
+                os.environ.get("NOVATAG_DATA_DIR")
+                or (Path.home() / ".local" / "share" / "novatag-Nova-Tag")
             )
             try:
                 data_directory.mkdir(parents=True, exist_ok=True)
