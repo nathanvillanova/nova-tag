@@ -120,10 +120,14 @@ def main() -> None:
             f"{lidarr_test.returncode}. Output: {lidarr_test.stdout} {lidarr_test.stderr}"
         )
     integration_log = runtime_data / "lidarr-integration.log"
-    if not integration_log.is_file() or "script test succeeded" not in integration_log.read_text(
-        encoding="utf-8", errors="replace"
-    ).casefold():
-        raise RuntimeError("The packaged executable did not complete its Lidarr test event.")
+    if (
+        not integration_log.is_file()
+        or "script test succeeded"
+        not in integration_log.read_text(encoding="utf-8", errors="replace").casefold()
+    ):
+        raise RuntimeError(
+            "The packaged executable did not complete its Lidarr test event."
+        )
 
     (output_directory / "PORTABLE-README.txt").write_text(
         "Nova Tag | Enhanced Apple Music Tagging\\n\\n"
