@@ -238,7 +238,9 @@ def main(*, wake_on_start: bool = False) -> None:
     configure_tcl_tk_environment()
     if getattr(sys, "frozen", False):
         if portable_data_directory is None:
-            raise RuntimeError("Nova Tag could not prepare its portable data directory.")
+            raise RuntimeError(
+                "Nova Tag could not prepare its portable data directory."
+            )
         lidarr_resource_directory = Path(
             getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent)
         )
