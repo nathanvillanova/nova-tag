@@ -20,7 +20,7 @@ def main() -> None:
     OLD_PACKAGE.rename(NEW_PACKAGE)
     tracked = subprocess.check_output(
         ["git", "ls-files", "-z"], cwd=ROOT
-    ).decode("utf-8").split("\\0")
+    ).decode("utf-8").split(chr(0))
 
     for relative in filter(None, tracked):
         path = ROOT / relative
