@@ -1809,9 +1809,20 @@ def main(*, wake_on_start: bool = False) -> None:
 
 
 def _run_lidarr_connection_self_test() -> int:
-    """Verify packaged Lidarr discovery and authenticated API access."""
+    """Verify the bundled media tools and authenticated Lidarr API access."""
     from apit.lidarr_connection import check_lidarr_connection, discover_lidarr
+    from apit.store.dependencies import REGISTRY, DependencyStatus, check_dependency
 
+    required = {
+        spec.key: spec for spec in REGISTRY if spec.key in {"ffmpeg", "ffprobe"}
+    }
+    if set(required) != {"ffmpeg", "ffprobe"}:
+        return 1
+    if any(
+        check_dependency(required[name]).status is not DependencyStatus.AVAILABLE
+        for name in ("ffmpeg", "ffprobe")
+    ):
+        return 1
     connection = discover_lidarr()
     if connection is None:
         return 1
