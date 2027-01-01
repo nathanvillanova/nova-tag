@@ -14,7 +14,7 @@ def main() -> None:
     git_executable = shutil.which("git")
     if git_executable is None:
         raise SystemExit("Git is required for the repository identity check.")
-    tracked = subprocess.run(
+    tracked = subprocess.run(  # noqa: S603 - fixed Git executable discovered from PATH.
         [git_executable, "ls-files", "-z"],
         cwd=ROOT,
         check=True,
