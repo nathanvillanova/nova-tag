@@ -75,5 +75,5 @@ If packaged service-identity or scheduled-task behaviour differs from the source
 
 - Animated Apple Music artwork relies on an undocumented/experimental endpoint. It is optional and must not block otherwise successful audio tagging.
 - The Python package/import namespace, CLI and runtime identity are all `novatag`; the desktop application title is `Nova Tag | Enhanced Apple Music Tagging`.
-- The configured Prek workflow skips `ty`; do not claim type-checker success without a separate clean run.
+- The configured Prek workflow runs `ty`; confirm the type-check hook passes before release.
 - The transaction design document is a proposal and must not be used to claim full journaled multi-file rollback or crash-recovery guarantees.
