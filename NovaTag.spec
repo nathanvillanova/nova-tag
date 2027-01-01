@@ -8,7 +8,12 @@ ffmpeg_bin = Path(os.environ["NOVATAG_FFMPEG_BIN"])
 if not ffmpeg_bin.is_dir():
     raise RuntimeError(f"Bundled FFmpeg directory is missing: {ffmpeg_bin}")
 
-datas = copy_metadata("apit") + [(str(ROOT / "Lidarr Custom Script.bat"), ".")]
+datas = [
+    *copy_metadata("apit"),
+    *copy_metadata("mutagen"),
+    *copy_metadata("rich"),
+    (str(ROOT / "Lidarr Custom Script.bat"), "."),
+]
 datas.extend(
     (str(path), "Dependencies/ffmpeg/bin")
     for path in sorted(ffmpeg_bin.iterdir())
