@@ -1808,6 +1808,22 @@ def main(*, wake_on_start: bool = False) -> None:
     root.mainloop()
 
 
+def _run_lidarr_connection_self_test() -> int:
+    """Verify packaged Lidarr discovery and authenticated API access."""
+    from apit.lidarr_connection import check_lidarr_connection, discover_lidarr
+
+    connection = discover_lidarr()
+    if connection is None:
+        print("Portable Lidarr self-test could not discover the configured instance.")
+        return 1
+    result = check_lidarr_connection(connection)
+    if not result.success:
+        print(f"Portable Lidarr API self-test failed: {result.message}")
+        return 1
+    print("Portable Lidarr API connection test succeeded.")
+    return 0
+
+
 def _run_lidarr_event() -> int:
     """Run the Lidarr adapter headlessly and retain diagnostics beside the app."""
     from contextlib import redirect_stderr, redirect_stdout
@@ -1827,6 +1843,8 @@ def _run_lidarr_event() -> int:
 
 
 if __name__ == "__main__":
+    if "--lidarr-self-test" in sys.argv[1:]:
+        raise SystemExit(_run_lidarr_connection_self_test())
     if "--lidarr-event" in sys.argv[1:]:
         raise SystemExit(_run_lidarr_event())
     try:
