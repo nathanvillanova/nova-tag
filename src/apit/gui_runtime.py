@@ -29,7 +29,6 @@ def configure_portable_data_directory(
     return result
 
 
-
 def ensure_portable_lidarr_script(
     *,
     data_directory: str | Path,
