@@ -191,7 +191,7 @@ def test_download_release_uses_musicbrainz_endpoint_and_user_agent(
         "https://musicbrainz.org/ws/2/release/12345678-1234-5678-1234-567812345678?"
         "inc=artist-credits+recordings&fmt=json"
     )
-    assert request.get_header("User-agent").startswith("novatag-Nova-Tagger/")
+    assert request.get_header("User-agent").startswith("NovaTag/")
     assert result == {"id": "12345678-1234-5678-1234-567812345678"}
 
 
