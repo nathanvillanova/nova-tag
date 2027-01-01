@@ -624,7 +624,9 @@ def test_expired_musicbrainz_cache_is_removed_and_refreshed(monkeypatch, tmp_pat
     monkeypatch.setattr(musicbrainz, "_cache_maintenance_done", False)
     monkeypatch.setattr(musicbrainz, "_last_request_at", 0.0)
     with (
-        patch("novatag.store.musicbrainz.urllib.request.urlopen", return_value=response),
+        patch(
+            "novatag.store.musicbrainz.urllib.request.urlopen", return_value=response
+        ),
         patch("novatag.store.musicbrainz.time.sleep"),
     ):
         assert musicbrainz.download_release(release_id) == fresh_payload
