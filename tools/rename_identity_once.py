@@ -38,6 +38,19 @@ def main() -> None:
         if updated != original:
             path.write_text(updated, encoding="utf-8", newline="")
 
+    # The package directory has already moved, so Git's index still lists its
+    # former paths. Rewrite every file at its new location explicitly.
+    for path in NEW_PACKAGE.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            original = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        updated = re.sub("apit", "novatag", original, flags=re.IGNORECASE)
+        if updated != original:
+            path.write_text(updated, encoding="utf-8", newline="")
+
     run("uv", "lock")
     run("uv", "sync", "--locked", "--group", "dev")
 
