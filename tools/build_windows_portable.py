@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,24 +68,27 @@ def main() -> None:
         [str(executable)], cwd=output_directory
     )
     try:
-        try:
-            return_code = process.wait(timeout=12)
-        except subprocess.TimeoutExpired:
-            return_code = None
+        lidarr_script = runtime_data / "Lidarr Custom Script.bat"
+        deadline = time.monotonic() + 60
+        while process.poll() is None and not lidarr_script.is_file():
+            if startup_error.is_file():
+                raise RuntimeError(
+                    "NovaTag.exe reported a startup error: "
+                    + startup_error.read_text(encoding="utf-8", errors="replace")
+                )
+            if time.monotonic() >= deadline:
+                raise TimeoutError(
+                    "NovaTag.exe did not finish first-run setup within 60 seconds."
+                )
+            time.sleep(0.5)
+        return_code = process.poll()
         if return_code is not None:
             raise RuntimeError(
                 f"NovaTag.exe exited during GUI startup with code {return_code}."
             )
-        if startup_error.is_file():
+        if not runtime_data.is_dir() or not lidarr_script.is_file():
             raise RuntimeError(
-                "NovaTag.exe reported a startup error: "
-                + startup_error.read_text(encoding="utf-8", errors="replace")
-            )
-        if not runtime_data.is_dir():
-            raise RuntimeError("The first launch did not create RuntimeData.")
-        if not (runtime_data / "Lidarr Custom Script.bat").is_file():
-            raise RuntimeError(
-                "The first launch did not prepare the Lidarr integration script."
+                "The first launch did not prepare RuntimeData and the Lidarr launcher."
             )
         executables = list(output_directory.rglob("*.exe"))
         if executables != [executable]:
