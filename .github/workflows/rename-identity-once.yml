@@ -1,0 +1,38 @@
+name: One-time Nova Tag identity refactor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/rename-identity-once.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  rename-and-validate:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+      - name: Apply the complete package and identity rename
+        run: python tools/rename_identity_once.py
+      - name: Verify the new package imports and CLI
+        run: |
+          uv run --locked python -c "import novatag.gui, novatag.cli; print('NovaTag imports passed')"
+          uv run --locked novatag --help
+      - name: Run the complete test suite
+        run: uv run --locked pytest
+      - name: Run repository quality checks
+        run: uv run --locked prek run --all-files
+      - name: Install pinned PyInstaller build dependency
+        run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
+      - name: Build and smoke-test the one-file portable application
+        run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
