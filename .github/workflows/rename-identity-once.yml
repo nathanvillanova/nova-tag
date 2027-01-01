@@ -36,3 +36,5 @@ jobs:
         run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
       - name: Build and smoke-test the one-file portable application
         run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
+
+# Re-run after correcting the migration runner.
