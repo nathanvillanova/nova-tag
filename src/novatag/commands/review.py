@@ -328,7 +328,7 @@ def _validate_artist_credits(
                 combined_artists.append(name)
                 known.add(normalized)
         if (
-            not song.preserve_artist_credit_mismatch
+            not getattr(song, "preserve_artist_credit_mismatch", False)
             and len(song.artists) == 1
             and song.artist.strip()
             and _normalize_artist_credit(song.artist)
@@ -499,7 +499,7 @@ def _apply_artist_tag_policy(
         )
         song.album.album_artists = album_artists
         song.album.album_artist_ids = album_artist_ids
-        if song.preserve_artist_credit_mismatch:
+        if getattr(song, "preserve_artist_credit_mismatch", False):
             # No authoritative mapping exists. Keep the two original tag fields
             # untouched instead of guessing how a combined artist name should split.
             song.artist_values = [song.artist]
@@ -587,7 +587,7 @@ def _id3_txxx_values(tags, description: str) -> list[str]:
 
 def _validate_artist_contributor_values(song) -> None:
     """Require the standard ARTIST and structured ARTISTS lists to agree."""
-    if song.preserve_artist_credit_mismatch:
+    if getattr(song, "preserve_artist_credit_mismatch", False):
         # The exact pre-existing values are being retained, not newly composed.
         return
     expected_artist_values = song.artist_values or [song.artist]

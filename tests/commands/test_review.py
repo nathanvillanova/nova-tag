@@ -1781,7 +1781,6 @@ def test_blocking_metadata_lookup_can_be_cancelled_promptly():
         cancel_thread.join(timeout=2)
 
 
-
 def test_existing_unreconcilable_artist_tags_are_preserved_without_guessing(
     monkeypatch, tmp_path
 ):
