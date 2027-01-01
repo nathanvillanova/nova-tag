@@ -1,0 +1,61 @@
+name: Windows validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate NovaTag on Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group dev --python 3.13
+
+      - name: Verify the NovaTag identity across every tracked file
+        run: uv run --locked python tools/verify_identity.py
+
+      - name: Install and verify managed FFmpeg and FFprobe
+        run: uv run --locked python -c "from novatag.store.dependencies import install_ffmpeg_windows; install_ffmpeg_windows(confirm=lambda _message: True)"
+
+      - name: Run complete test suite
+        run: uv run --locked pytest
+
+      - name: Run repository quality checks
+        run: uv run --locked prek run --all-files
+
+      - name: Install pinned PyInstaller build dependency
+        run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
+
+      - name: Build and smoke-test the one-file portable application
+        run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
+
+      - name: Upload the actual Nova Tag executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: NovaTag-Windows-Portable
+          path: |
+            dist/NovaTag.exe
+            dist/PORTABLE-README.txt
+          if-no-files-found: error
+          retention-days: 7
