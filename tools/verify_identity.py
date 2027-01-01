@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY_TOKEN = "ap" + "it"
 
 
 def main() -> None:
+    git_executable = shutil.which("git")
+    if git_executable is None:
+        raise SystemExit("Git is required for the repository identity check.")
     tracked = subprocess.run(
-        ["git", "ls-files", "-z"],
+        [git_executable, "ls-files", "-z"],
         cwd=ROOT,
         check=True,
         capture_output=True,
