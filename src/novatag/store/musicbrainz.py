@@ -389,12 +389,12 @@ def _retry_after_seconds(error: urllib.error.HTTPError) -> float | None:
 def _wait_for_musicbrainz_slot() -> None:
     """Serialize this process's requests and maintain a conservative request gap."""
     global _last_request_at
-    with _request_lock:
-        elapsed = time.monotonic() - _last_request_at
-        if _last_request_at and elapsed < _REQUEST_INTERVAL_SECONDS:
-            time.sleep(_REQUEST_INTERVAL_SECONDS - elapsed)
-        # Record the attempt, not only successful responses. Errors count too.
-        _last_request_at = time.monotonic()
+    _request_lock.acquire()
+    elapsed = time.monotonic() - _last_request_at
+    if _last_request_at and elapsed < _REQUEST_INTERVAL_SECONDS:
+        time.sleep(_REQUEST_INTERVAL_SECONDS - elapsed)
+    # Record the attempt, not only successful responses. Errors count too.
+    _last_request_at = time.monotonic()
 
 
 def download_release(release_id: str) -> Mapping[str, Any]:
@@ -468,6 +468,8 @@ def download_release(release_id: str) -> Mapping[str, Any]:
         except json.JSONDecodeError as error:
             last_error = error
             break
+        finally:
+            _request_lock.release()
 
     if last_error is not None and payload is None:
         logging.warning(
