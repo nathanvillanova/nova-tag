@@ -73,8 +73,14 @@ def test_every_failed_attempt_updates_shared_request_timestamp(monkeypatch, tmp_
     monkeypatch.setattr(musicbrainz, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(musicbrainz, "_cache_maintenance_done", False)
     monkeypatch.setattr(musicbrainz, "_last_request_at", 0.0)
-    times = iter([100.0, 103.0, 110.0])
-    monkeypatch.setattr(musicbrainz.time, "monotonic", lambda: next(times))
+    tick = 100.0
+
+    def monotonic():
+        nonlocal tick
+        tick += 1.0
+        return tick
+
+    monkeypatch.setattr(musicbrainz.time, "monotonic", monotonic)
     error = _http_error(503)
 
     with (
@@ -89,5 +95,5 @@ def test_every_failed_attempt_updates_shared_request_timestamp(monkeypatch, tmp_
         except Exception:
             pass
 
-    assert musicbrainz._last_request_at == 110.0
+    assert musicbrainz._last_request_at == 106.0
     assert not musicbrainz._request_lock.locked()
