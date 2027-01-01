@@ -494,7 +494,9 @@ def test_download_release_saves_verified_response_to_cache(monkeypatch, tmp_path
     response.read.return_value = json.dumps(payload).encode()
     monkeypatch.setattr(musicbrainz, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(musicbrainz, "_last_request_at", 0.0)
-    with patch("novatag.store.musicbrainz.urllib.request.urlopen", return_value=response):
+    with patch(
+        "novatag.store.musicbrainz.urllib.request.urlopen", return_value=response
+    ):
         assert musicbrainz.download_release(release_id) == payload
 
     cache_file = tmp_path / "MusicBrainzCache" / f"{release_id}.json"
@@ -568,7 +570,9 @@ def test_download_release_ignores_cache_for_a_different_release_id(
         "https://musicbrainz.org", 503, "Service Unavailable", Message(), None
     )
     with (
-        patch("novatag.store.musicbrainz.urllib.request.urlopen", side_effect=unavailable),
+        patch(
+            "novatag.store.musicbrainz.urllib.request.urlopen", side_effect=unavailable
+        ),
         patch("novatag.store.musicbrainz.time.sleep"),
         pytest.raises(novatagMusicBrainzConnectionError),
     ):
