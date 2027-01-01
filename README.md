@@ -32,7 +32,7 @@ Thank you and enjoy.
 - Lidarr import monitoring, event handling, deferred FIFO queueing, user-controlled resumption and diagnostic logging.
 - Windows dependency management and portable packaging/build tooling.
 
-The core source workflows and automated regression suite are in place. The album matcher intentionally compares normalized track-title cores, allowing Apple catalogue suffixes such as featured credits to differ from local title formatting. A separate local-tag coverage issue remains: missing ALBUM/ALBUMARTIST values are not consistently represented as incomplete evidence. The latest GitHub Actions run on the current code revision passed unit and integration test tasks on Python 3.12, 3.13, 3.14 and 3.15; the corresponding Prek run also passed.
+The NovaTag package and CLI identity refactor is complete. The Windows validation workflow now checks every tracked file for former identity strings, installs the managed FFmpeg/FFprobe dependency, runs the full regression suite and Prek, and builds/smoke-tests the single-EXE portable application. The rename's first Windows test attempt passed 450 tests; nine FFmpeg-dependent tests could not run because the temporary runner had not installed FFmpeg. The corrected validation workflow is being run against the updated project. The album matcher intentionally compares normalized track-title cores, allowing Apple catalogue suffixes such as featured credits to differ from local title formatting.
 
 **Release status:** Nova Tag is not yet a stable release. Before final portable acceptance, close the local album-metadata coverage issue, then validate clean-folder/relocated-folder operation and the packaged Lidarr hand-off.
 
