@@ -159,9 +159,7 @@ def main() -> None:
             return
 
     lidarr_server = ThreadingHTTPServer(("127.0.0.1", 0), LidarrSmokeTestHandler)
-    lidarr_thread = threading.Thread(
-        target=lidarr_server.serve_forever, daemon=True
-    )
+    lidarr_thread = threading.Thread(target=lidarr_server.serve_forever, daemon=True)
     lidarr_thread.start()
     try:
         with tempfile.TemporaryDirectory(prefix="nova-tag-lidarr-smoke-") as temp_dir:
