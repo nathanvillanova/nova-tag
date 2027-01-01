@@ -1,9 +1,19 @@
+"""One-file Windows portable Nova Tag application."""
+import os
 from pathlib import Path
-
 from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 ROOT = Path(SPECPATH)
+ffmpeg_bin = Path(os.environ["NOVATAG_FFMPEG_BIN"])
+if not ffmpeg_bin.is_dir():
+    raise RuntimeError(f"Bundled FFmpeg directory is missing: {ffmpeg_bin}")
+
 datas = copy_metadata("apit") + [(str(ROOT / "Lidarr Custom Script.bat"), ".")]
+datas.extend(
+    (str(path), "Dependencies/ffmpeg/bin")
+    for path in sorted(ffmpeg_bin.iterdir())
+    if path.is_file()
+)
 hiddenimports = (
     collect_submodules("apit")
     + collect_submodules("mutagen")
@@ -23,14 +33,13 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
-
 pyz = PYZ(a.pure)
-
 exe = EXE(
     pyz,
     a.scripts,
+    a.binaries,
+    a.datas,
     [],
-    exclude_binaries=True,
     name="NovaTag",
     debug=False,
     bootloader_ignore_signals=False,
@@ -38,13 +47,4 @@ exe = EXE(
     upx=False,
     console=False,
     disable_windowed_traceback=False,
-)
-
-coll = COLLECT(
-    exe,
-    a.binaries,
-    a.datas,
-    strip=False,
-    upx=False,
-    name="NovaTag",
 )
