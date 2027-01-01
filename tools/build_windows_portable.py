@@ -110,6 +110,36 @@ def main() -> None:
                 process.kill()
                 process.wait(timeout=5)
 
+    persistence_marker = runtime_data / "portable-persistence-smoke-test.txt"
+    persistence_marker.write_text("Nova Tag portable state persisted.", encoding="utf-8")
+    lidarr_script_before_restart = lidarr_script.read_bytes()
+    second_process = subprocess.Popen(  # noqa: S603 - executable is built from this pinned project.
+        [str(executable)], cwd=output_directory
+    )
+    try:
+        deadline = time.monotonic() + 15
+        while second_process.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.5)
+        if second_process.poll() is not None:
+            raise RuntimeError(
+                "NovaTag.exe did not remain open on its second launch."
+            )
+        if persistence_marker.read_text(encoding="utf-8") != (
+            "Nova Tag portable state persisted."
+        ):
+            raise RuntimeError("Portable application data did not survive relaunch.")
+        if lidarr_script.read_bytes() != lidarr_script_before_restart:
+            raise RuntimeError("The persistent Lidarr launcher changed unexpectedly on relaunch.")
+    finally:
+        if second_process.poll() is None:
+            second_process.terminate()
+            try:
+                second_process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                second_process.kill()
+                second_process.wait(timeout=5)
+        persistence_marker.unlink(missing_ok=True)
+
     lidarr_environment = os.environ.copy()
     lidarr_environment["LIDARR_EVENTTYPE"] = "Test"
     lidarr_test = subprocess.run(  # noqa: S603 - fixed packaged executable and test event arguments.
