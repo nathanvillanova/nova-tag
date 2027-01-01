@@ -1779,3 +1779,38 @@ def test_blocking_metadata_lookup_can_be_cancelled_promptly():
     finally:
         release.set()
         cancel_thread.join(timeout=2)
+
+
+
+def test_existing_unreconcilable_artist_tags_are_preserved_without_guessing(
+    monkeypatch, tmp_path
+):
+    song = _sample_songs()[0]
+    song.artist = "Apple catalogue artist"
+    structured_credit = "Timothée Chalamet & Hans Zimmer"
+    display_credit = "Timothée Chalamet"
+    audio_path = tmp_path / "16 - Desert Chant.m4a"
+    audio_path.touch()
+    tags = {
+        "©ART": [display_credit],
+        "----:com.apple.iTunes:ARTISTS": [structured_credit],
+    }
+    monkeypatch.setattr(
+        review, "MP4", lambda path: type("FakeMP4", (), {"tags": tags})()
+    )
+
+    review._preserve_existing_artist_metadata([song], (audio_path,))
+
+    assert song.artist == display_credit
+    assert song.artists == [structured_credit]
+    assert song.preserve_artist_credit_mismatch is True
+
+    # Preserve the exact existing values; do not guess how a combined artist
+    # name should split or reject the album because the two fields differ.
+    review._validate_artist_credits([song], (audio_path,))
+    output = []
+    assert review._apply_artist_tag_policy([song], output.append, (audio_path,)) == 0
+    assert song.artist_values == [display_credit]
+    assert song.artists == [structured_credit]
+    assert output == []
+    review._validate_artist_contributor_values(song)

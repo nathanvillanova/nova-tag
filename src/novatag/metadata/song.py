@@ -29,6 +29,7 @@ class Song:
     artist_ids: list[str] = field(default_factory=list)
     composer_name: str = ""
     artist_values: list[str] = field(default_factory=list)
+    preserve_artist_credit_mismatch: bool = False
 
     def __post_init__(self) -> None:
         # Never infer individual artists by splitting a display credit.

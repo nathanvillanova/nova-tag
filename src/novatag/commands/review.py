@@ -235,6 +235,20 @@ def _preserve_existing_artist_metadata(
             individual = {_normalize_artist_credit(name) for name in song.artists}
             if _normalize_artist_credit(display) not in individual:
                 song.artist = display
+                if existing_artists and not _composite_artist_credit_matches_subset(
+                    display, existing_artists
+                ):
+                    # These are two pre-existing tag values, not newly inferred
+                    # credits. Preserve both exactly rather than inventing a split
+                    # or rejecting an otherwise valid album operation.
+                    song.preserve_artist_credit_mismatch = True
+                    logging.info(
+                        "Preserving existing ARTIST %r and ARTISTS %r for %s "
+                        "without attempting to reinterpret the combined credit.",
+                        display,
+                        existing_artists,
+                        path.name,
+                    )
 
         if suffix == ".m4a":
             existing_album_artists = _mp4_freeform_values(tags, "ALBUMARTISTS")
@@ -314,7 +328,8 @@ def _validate_artist_credits(
                 combined_artists.append(name)
                 known.add(normalized)
         if (
-            len(song.artists) == 1
+            not song.preserve_artist_credit_mismatch
+            and len(song.artists) == 1
             and song.artist.strip()
             and _normalize_artist_credit(song.artist)
             != _normalize_artist_credit(song.artists[0])
@@ -484,6 +499,11 @@ def _apply_artist_tag_policy(
         )
         song.album.album_artists = album_artists
         song.album.album_artist_ids = album_artist_ids
+        if song.preserve_artist_credit_mismatch:
+            # No authoritative mapping exists. Keep the two original tag fields
+            # untouched instead of guessing how a combined artist name should split.
+            song.artist_values = [song.artist]
+            continue
         # Add explicit contributor credits found in the title after catalogue credits.
         title_credits = _artists_from_track_title(song.title)
         known = {_normalize_artist_credit(name) for name in artists}
@@ -567,6 +587,9 @@ def _id3_txxx_values(tags, description: str) -> list[str]:
 
 def _validate_artist_contributor_values(song) -> None:
     """Require the standard ARTIST and structured ARTISTS lists to agree."""
+    if song.preserve_artist_credit_mismatch:
+        # The exact pre-existing values are being retained, not newly composed.
+        return
     expected_artist_values = song.artist_values or [song.artist]
     expected_artists = song.artists or [song.artist]
     if expected_artist_values != expected_artists and not (

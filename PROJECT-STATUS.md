@@ -68,6 +68,7 @@ The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e5
 - For that commit, Python 3.12–3.15 tests, Prek, Windows full validation, one-file portable build and smoke test all passed.
 - The `NovaTag-Windows-Portable` artifact was uploaded successfully (GitHub Actions run `53217237253`, artifact ID `18432785900`).
 - The automated build is validated; user retesting of the Dune album and portable behaviour remains outstanding.
+- The latest Dune run passed automatic edition selection and all 16 track title/position/duration comparisons, but exposed a separate artist-tag preservation failure: the existing standard `ARTIST` value (`Timothée Chalamet`) differs from a single combined `ARTISTS` value (`Timothée Chalamet & Hans Zimmer`). The correction preserves both pre-existing fields exactly when no authoritative individual-credit mapping can reconcile them, rather than splitting a potentially meaningful artist name or aborting the album. Regression coverage is being added.
 
 ## 6. Portable application design
 
