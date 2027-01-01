@@ -43,7 +43,7 @@ The desktop application title is exactly **Nova Tag | Enhanced Apple Music Taggi
 
 MusicBrainz enrichment is an optional supplementary lookup. Lidarr has already applied MusicBrainz metadata to imported tracks, and Nova Tag reads the embedded release ID to retrieve structured individual artist credits. If the lookup fails, Nova Tag keeps the metadata already present and continues Apple Music tagging; a failed enrichment is not a failed album operation.
 
-The request client now serializes requests within the Nova Tag process, uses a conservative 1.1-second minimum interval (including failed attempts), applies exponential backoff to transient HTTP and network errors, and honours valid `Retry-After` values in either seconds or HTTP-date format. The process-local limiter cannot coordinate with Lidarr or other clients behind the same public IP. Automated regression coverage has been added; the changes still require CI validation.
+The request client now serializes requests within the Nova Tag process, uses a conservative 1.1-second minimum interval (including failed attempts), applies exponential backoff to transient HTTP and network errors, and honours valid `Retry-After` values in either seconds or HTTP-date format. The process-local limiter cannot coordinate with Lidarr or other clients behind the same public IP. The request-pacing regression tests passed on Python 3.12–3.15, and the Windows validation suite passed. Portable build acceptance remains separate.
 
 ## 4. Recent album-processing fixes
 
@@ -52,7 +52,7 @@ The 2027-01-01 Dune: Part Three test exposed two independent issues:
 - Lidarr supplied the album title with a colon-separated “Original Motion Picture Soundtrack” suffix, while Apple Music placed that descriptor in parentheses. The title normalizer now treats that exact generic suffix as equivalent; it does not relax track, artist, year or position checks.
 - The Apple catalogue track ID exceeded the 32-bit range. Mutagen saved the M4A integer atom using its supported 8-byte representation, but Nova Tag's independent read-back check incorrectly forced a 4-byte conversion. Verification now decodes the serialized integer at its actual supported width.
 
-Regression tests cover both cases. The fix and the outstanding MusicBrainz-test lint cleanup are awaiting a fresh CI run.
+Regression tests cover both cases. The Python 3.12–3.15 test matrix, Prek, and Windows test/quality checks have passed; the Windows portable smoke test is still running.
 
 ## 5. Validation and packaging
 
@@ -64,6 +64,7 @@ The identity refactor commit is `ebb11685cc370c21df61803157878afec717c195`.
 - The first complete Windows test attempt reported 450 passed and 9 failed. Those nine tests require FFmpeg/FFprobe, which were not installed in that temporary validation job; this was a CI setup omission, not an import or package-rename failure.
 - A dedicated Windows validation workflow now installs the managed FFmpeg/FFprobe dependency, runs the complete test suite and Prek, checks all tracked files for the former identifier, builds the one-file executable and smoke-tests the portable/Lidarr paths.
 - The existing Linux test matrix and Prek workflows are also being rerun after the refactor.
+- Latest validation commit `1749de8c7922fbc2ffabbf8bed655cf674c1eea7`: Python 3.12–3.15 tests, Prek, Windows full test suite and Windows quality checks passed. The one-file portable smoke test and artifact upload are still in progress.
 - A portable build is not considered accepted until its Windows workflow and artifact are verified.
 
 ## 6. Portable application design
