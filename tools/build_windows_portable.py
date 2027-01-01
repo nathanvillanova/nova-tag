@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -194,7 +195,7 @@ def main() -> None:
             self.end_headers()
             self.wfile.write(payload)
 
-        def log_message(self, _format: str, *_args: object) -> None:
+        def log_message(self, format: str, *args: Any) -> None:
             return
 
     lidarr_server = ThreadingHTTPServer(("127.0.0.1", 0), LidarrSmokeTestHandler)
