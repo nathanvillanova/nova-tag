@@ -192,7 +192,7 @@ def test_soundtrack_suffix_variants_allow_confident_album_match():
         ),
         local,
         apple,
-        local_album_artist="Hans Zimmer",
+        local_album_artist="Example Artist",
         local_album_title="Dune: Part Three: Original Motion Picture Soundtrack",
         local_year=2024,
     )

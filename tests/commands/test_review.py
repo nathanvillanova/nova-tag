@@ -145,12 +145,8 @@ def _raw_atom_values_for_song(
         else review.RATING_MAPPING[review.to_rating(song.rating)]
     )
     content_id = int(song.content_id)
-    content_id_width = (
-        4 if -(2**31) <= content_id <= (2**31 - 1) else 8
-    )
-    content_id_payload = content_id.to_bytes(
-        content_id_width, "big", signed=True
-    )
+    content_id_width = 4 if -(2**31) <= content_id <= (2**31 - 1) else 8
+    content_id_payload = content_id.to_bytes(content_id_width, "big", signed=True)
     values = {
         "cpil": [(21, b"\x01" if song.compilation else b"\x00")],
         "cnID": [(21, content_id_payload)],

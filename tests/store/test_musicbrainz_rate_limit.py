@@ -91,9 +91,9 @@ def test_every_failed_attempt_updates_shared_request_timestamp(monkeypatch, tmp_
             side_effect=[error, error, error],
         ),
         patch("novatag.store.musicbrainz.time.sleep"),
+        pytest.raises(musicbrainz.novatagMusicBrainzConnectionError),
     ):
-        with pytest.raises(musicbrainz.novatagMusicBrainzConnectionError):
-            musicbrainz.download_release(RELEASE_ID)
+        musicbrainz.download_release(RELEASE_ID)
 
     assert musicbrainz._last_request_at == 106.0
     assert not musicbrainz._request_lock.locked()
