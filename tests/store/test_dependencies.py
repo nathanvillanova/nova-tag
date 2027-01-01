@@ -103,6 +103,6 @@ def test_installer_requires_windows(monkeypatch):
 
 
 def test_app_data_directory_uses_shared_override(monkeypatch, tmp_path):
-    monkeypatch.setenv("novatag_DATA_DIR", str(tmp_path / "shared"))
+    monkeypatch.setenv("NOVATAG_DATA_DIR", str(tmp_path / "shared"))
     assert deps.app_data_directory() == tmp_path / "shared"
     assert deps.dependency_directory() == tmp_path / "shared" / "Dependencies"
