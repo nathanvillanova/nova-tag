@@ -8,7 +8,7 @@ This document describes the current repository structure. It is not a guarantee 
 
 ## 1. Product shape
 
-Nova Tag is a Windows-first desktop application with a manual album-review workflow and an optional Lidarr post-import integration. The desktop GUI is implemented with Tkinter. The product-facing executable is `NovaTag.exe`; the Python source and import namespace remain `apit` for compatibility with the inherited project structure.
+Nova Tag is a Windows-first desktop application with a manual album-review workflow and an optional Lidarr post-import integration. The desktop GUI is implemented with Tkinter. The product-facing executable is `NovaTag.exe`; the Python source and import namespace remain `novatag` for compatibility with the inherited project structure.
 
 The application handles MP3 and M4A metadata. FLAC inputs can be converted to M4A before tagging, with AAC 400 kbps or ALAC available in the GUI. Apple's legacy iTunes Search/Lookup API supplies collection-level album name/artist/count/date and track-level title/artist/collection/position/duration fields; the newer Apple Music API exposes album attributes and a tracks relationship. Nova Tag's current matcher uses the collection-level identity and track title/position/duration fields; it does not currently use every available per-track collection field as a cross-check. Apple Music supplies artwork; MusicBrainz provides structured artist-credit enrichment and Lidarr readiness evidence.
 
@@ -84,7 +84,7 @@ An animated-artwork retrieval or conversion failure must be reported as an optio
 - Edition approval and completion snapshots are stored in SQLite by `ProcessingStateStore`.
 - Lidarr monitor cursor and deferred queue data are persisted separately as JSON state.
 - The GUI conversion-quality preference is persisted separately.
-- The existing `apit` import namespace, CLI entry point and package metadata are intentionally retained. Renaming them would be a separate compatibility and state-migration project, not a prerequisite for the Nova Tag portable build.
+- The existing `novatag` import namespace, CLI entry point and package metadata are intentionally retained. Renaming them would be a separate compatibility and state-migration project, not a prerequisite for the Nova Tag portable build.
 
 ## 8. Packaging architecture
 

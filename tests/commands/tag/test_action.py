@@ -1,9 +1,9 @@
 from unittest.mock import MagicMock
 
-from apit.commands.tag.action import TagAction
-from apit.errors import ApitError
-from apit.file_tags import FileTags
-from apit.metadata import Song
+from novatag.commands.tag.action import TagAction
+from novatag.errors import novatagError
+from novatag.file_tags import FileTags
+from novatag.metadata import Song
 from tests.conftest import FakeFile
 
 
@@ -198,7 +198,7 @@ def test_tag_action_apply_not_actionable(monkeypatch, make_tmp_file):
 def test_tag_action_apply(
     monkeypatch, make_tmp_file, test_song: Song, test_file_tags: FileTags
 ):
-    monkeypatch.setattr("apit.file_types.file_types", {"fake": FakeFile})
+    monkeypatch.setattr("novatag.file_types.file_types", {"fake": FakeFile})
     action = TagAction(
         file=make_tmp_file("2-3 first.fake"),
         song=test_song,
@@ -214,12 +214,12 @@ def test_tag_action_apply(
 
 
 def test_tag_action_apply_error(monkeypatch, make_tmp_file, test_song: Song):
-    error = ApitError("mock-error")
+    error = novatagError("mock-error")
 
     def _raise(*args):
         raise error
 
-    monkeypatch.setattr("apit.file_types.file_types", {"fake": _raise})
+    monkeypatch.setattr("novatag.file_types.file_types", {"fake": _raise})
     action = TagAction(
         file=make_tmp_file("2-3 first.fake"),
         song=test_song,

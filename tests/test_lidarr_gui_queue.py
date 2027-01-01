@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 
-GUI_SOURCE = Path(__file__).resolve().parents[1] / "src" / "apit" / "gui.py"
+GUI_SOURCE = Path(__file__).resolve().parents[1] / "src" / "novatag" / "gui.py"
 
 
 def test_lidarr_imports_open_the_visible_processing_view():

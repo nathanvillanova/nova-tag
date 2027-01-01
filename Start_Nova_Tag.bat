@@ -105,7 +105,7 @@ if not exist "%APP_PYTHON%" (
 
 :environment_ready
 
-"%APP_PYTHON%" -c "import tkinter, apit.gui; print('Startup requirements verified.')" >nul 2>nul
+"%APP_PYTHON%" -c "import tkinter, novatag.gui; print('Startup requirements verified.')" >nul 2>nul
 if errorlevel 1 (
     echo ERROR: The prepared environment failed its final GUI import check.
     goto :fatal
@@ -113,7 +113,7 @@ if errorlevel 1 (
 
 echo [OK] Nova Tag is ready. Starting the application...
 echo.
-"%APP_PYTHON%" -m apit.gui
+"%APP_PYTHON%" -m novatag.gui
 if errorlevel 1 (
     echo.
     echo Nova Tag exited with an error. Please copy the message above.

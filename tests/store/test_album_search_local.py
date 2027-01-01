@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from apit.store import album_search
+from novatag.store import album_search
 
 
 class FakeAudio:

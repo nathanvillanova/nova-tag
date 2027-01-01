@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 import os
 
-from apit.gui_logging import (
+from novatag.gui_logging import (
     cleanup_expired_logs,
     default_logs_directory,
     format_log_entry,

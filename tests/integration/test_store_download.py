@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from apit.store.download import download_artwork
-from apit.store.download import download_metadata
+from novatag.store.download import download_artwork
+from novatag.store.download import download_metadata
 
 
 @pytest.mark.integration

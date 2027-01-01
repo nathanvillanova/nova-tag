@@ -1,6 +1,6 @@
 import sys
 
-from apit.gui_runtime import (
+from novatag.gui_runtime import (
     configure_portable_data_directory,
     configure_tcl_tk_environment,
 )
@@ -14,17 +14,17 @@ def test_frozen_app_uses_runtime_data_beside_executable(tmp_path):
     )
     expected = tmp_path / "RuntimeData"
     assert result == expected
-    assert environment["APIT_DATA_DIR"] == str(expected)
+    assert environment["novatag_DATA_DIR"] == str(expected)
 
 
 def test_portable_data_directory_preserves_explicit_override(tmp_path):
     custom = tmp_path / "custom-data"
-    environment = {"APIT_DATA_DIR": str(custom)}
+    environment = {"novatag_DATA_DIR": str(custom)}
     result = configure_portable_data_directory(
         executable=tmp_path / "NovaTag.exe", environ=environment, frozen=True
     )
     assert result == custom
-    assert environment["APIT_DATA_DIR"] == str(custom)
+    assert environment["novatag_DATA_DIR"] == str(custom)
 
 
 def test_source_mode_does_not_change_data_directory():
@@ -126,7 +126,7 @@ def test_frozen_app_creates_portable_data_directory(tmp_path):
 
 
 def test_portable_lidarr_script_is_persisted_and_updated(tmp_path):
-    from apit.gui_runtime import ensure_portable_lidarr_script
+    from novatag.gui_runtime import ensure_portable_lidarr_script
 
     resources = tmp_path / "resources"
     data = tmp_path / "RuntimeData"

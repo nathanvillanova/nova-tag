@@ -1,7 +1,7 @@
 [project]
-name = "apit"
+name = "novatag"
 version = "0.11.0"
-description = "apit allows batch tagging .mp3 and .m4a (AAC and ALAC) file metadata tags using data from Apple Music/iTunes Store."
+description = "novatag allows batch tagging .mp3 and .m4a (AAC and ALAC) file metadata tags using data from Apple Music/iTunes Store."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
@@ -27,20 +27,20 @@ dev = [
 ]
 
 [project.urls]
-homepage = "https://github.com/wschott/apit"
+homepage = "https://github.com/nathanvillanova/nova-tag"
 
 [project.scripts]
-apit = "apit.cli:cli"
+novatag = "novatag.cli:cli"
 
-[project.entry-points.'apit.file_types']
-mp3 = 'apit.file_types.mp3:Mp3File'
-m4a = 'apit.file_types.mp4:Mp4File'
+[project.entry-points.'novatag.file_types']
+mp3 = 'novatag.file_types.mp3:Mp3File'
+m4a = 'novatag.file_types.mp4:Mp4File'
 
-[project.entry-points.'apit.commands']
-list = 'apit.commands.list:ListCommand'
-tag = 'apit.commands.tag:TagCommand'
-review = 'apit.commands.review_command:ReviewCommand'
-dependencies = 'apit.commands.dependencies_command:DependenciesCommand'
+[project.entry-points.'novatag.commands']
+list = 'novatag.commands.list:ListCommand'
+tag = 'novatag.commands.tag:TagCommand'
+review = 'novatag.commands.review_command:ReviewCommand'
+dependencies = 'novatag.commands.dependencies_command:DependenciesCommand'
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14"]
@@ -50,11 +50,11 @@ build-backend = "uv_build"
 [tool.coverage.run]
 branch = true
 parallel = true
-source = ["apit"]
+source = ["novatag"]
 
 [tool.coverage.paths]
 source = [
-    "src/apit",
+    "src/novatag",
 ]
 
 [tool.coverage.report]

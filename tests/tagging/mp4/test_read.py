@@ -4,8 +4,8 @@ from unittest.mock import MagicMock
 import mutagen.mp4
 import pytest
 
-from apit.errors import ApitError
-from apit.file_types.mp4.read import read_metadata_raw
+from novatag.errors import novatagError
+from novatag.file_types.mp4.read import read_metadata_raw
 
 
 def test_metadata_reading(monkeypatch):
@@ -32,5 +32,5 @@ def test_metadata_reading_error(monkeypatch):
 
     monkeypatch.setattr("mutagen.mp4.MP4", _raise)
 
-    with pytest.raises(ApitError, match="mock-error"):
+    with pytest.raises(novatagError, match="mock-error"):
         read_metadata_raw(Path("dummy.m4a"))

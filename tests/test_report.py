@@ -1,8 +1,8 @@
-from apit.commands.tag.command_reporter import _is_actionable
-from apit.commands.tag.command_reporter import _to_color_for_preview
-from apit.commands.tag.command_reporter import STR_NOT_SELECTED
-from apit.commands.tag.command_reporter import STR_SELECTED
-from apit.console import Color
+from novatag.commands.tag.command_reporter import _is_actionable
+from novatag.commands.tag.command_reporter import _to_color_for_preview
+from novatag.commands.tag.command_reporter import STR_NOT_SELECTED
+from novatag.commands.tag.command_reporter import STR_SELECTED
+from novatag.console import Color
 
 
 def test_to_color_for_preview(

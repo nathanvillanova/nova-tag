@@ -9,7 +9,7 @@ if not ffmpeg_bin.is_dir():
     raise RuntimeError(f"Bundled FFmpeg directory is missing: {ffmpeg_bin}")
 
 datas = [
-    *copy_metadata("apit"),
+    *copy_metadata("novatag"),
     *copy_metadata("mutagen"),
     *copy_metadata("rich"),
     (str(ROOT / "Lidarr Custom Script.bat"), "."),
@@ -20,13 +20,13 @@ datas.extend(
     if path.is_file()
 )
 hiddenimports = (
-    collect_submodules("apit")
+    collect_submodules("novatag")
     + collect_submodules("mutagen")
     + collect_submodules("rich")
 )
 
 a = Analysis(
-    [str(ROOT / "src" / "apit" / "gui.py")],
+    [str(ROOT / "src" / "novatag" / "gui.py")],
     pathex=[str(ROOT / "src")],
     binaries=[],
     datas=datas,

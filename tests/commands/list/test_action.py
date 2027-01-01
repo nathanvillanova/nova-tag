@@ -1,5 +1,5 @@
-from apit.commands.list.action import ReadAction
-from apit.errors import ApitError
+from novatag.commands.list.action import ReadAction
+from novatag.errors import novatagError
 from tests.conftest import FakeFile
 
 
@@ -17,7 +17,7 @@ def test_read_action_after_init(make_tmp_file):
 
 
 def test_read_action_apply(monkeypatch, make_tmp_file, test_file_tags):
-    monkeypatch.setattr("apit.file_types.file_types", {"fake": FakeFile})
+    monkeypatch.setattr("novatag.file_types.file_types", {"fake": FakeFile})
     action = ReadAction(make_tmp_file("1 first.fake"))
 
     action.apply()
@@ -28,12 +28,12 @@ def test_read_action_apply(monkeypatch, make_tmp_file, test_file_tags):
 
 
 def test_read_action_apply_error_while_reading(monkeypatch, make_tmp_file):
-    error = ApitError("mock-error")
+    error = novatagError("mock-error")
 
     def _raise(*args):
         raise error
 
-    monkeypatch.setattr("apit.file_types.file_types", {"fake": _raise})
+    monkeypatch.setattr("novatag.file_types.file_types", {"fake": _raise})
     action = ReadAction(make_tmp_file("1 first.fake"))
 
     action.apply()

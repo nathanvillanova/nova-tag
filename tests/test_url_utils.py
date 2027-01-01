@@ -1,6 +1,6 @@
 import pytest
 
-from apit.url_utils import is_url
+from novatag.url_utils import is_url
 
 
 @pytest.mark.parametrize(

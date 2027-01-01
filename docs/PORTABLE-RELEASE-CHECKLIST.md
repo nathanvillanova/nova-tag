@@ -75,6 +75,6 @@ If packaged service-identity or scheduled-task behaviour differs from the source
 ## 6. Known release qualifications
 
 - Animated Apple Music artwork relies on an undocumented/experimental endpoint. It is optional and must not block otherwise successful audio tagging.
-- The Python package/import namespace remains `apit` for compatibility even though the desktop application is Nova Tag.
+- The Python package/import namespace remains `novatag` for compatibility even though the desktop application is Nova Tag.
 - The current Prek workflow explicitly skips `ty`; do not claim type-checker success without a separate clean run.
 - The transaction design document is a proposal and must not be used to claim full journaled multi-file rollback or crash-recovery guarantees.

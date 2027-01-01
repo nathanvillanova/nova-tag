@@ -1,10 +1,10 @@
 from types import SimpleNamespace
 from typing import cast
 
-from apit import lidarr_integration
-from apit.command_result import CommandResult
-from apit.metadata import Song
-from apit.commands.review import _apply_artist_tag_policy, _artists_from_track_title
+from novatag import lidarr_integration
+from novatag.command_result import CommandResult
+from novatag.metadata import Song
+from novatag.commands.review import _apply_artist_tag_policy, _artists_from_track_title
 
 
 def test_lidarr_album_folder_uses_imported_track_paths(tmp_path):
@@ -84,7 +84,7 @@ def test_title_artist_already_present_is_not_duplicated():
 
 
 def test_complete_combined_artist_display_is_preserved_when_artists_are_complete():
-    from apit.commands.review import _validate_artist_contributor_values
+    from novatag.commands.review import _validate_artist_contributor_values
 
     song = SimpleNamespace(
         title="Collaboration",
@@ -102,7 +102,7 @@ def test_complete_combined_artist_display_is_preserved_when_artists_are_complete
 
 
 def test_featured_artist_title_prevents_false_incomplete_credit_failure():
-    from apit.commands.review import _validate_artist_credits
+    from novatag.commands.review import _validate_artist_credits
 
     song = SimpleNamespace(
         title="Focus (feat. Roger Montgomery)",
@@ -343,7 +343,7 @@ def test_album_musicbrainz_status_reports_tracks_without_any_musicbrainz_field(
 
 
 def test_runtime_access_creates_and_removes_write_probe(monkeypatch, tmp_path):
-    from apit.store import dependencies
+    from novatag.store import dependencies
 
     monkeypatch.setattr(dependencies, "app_data_directory", lambda: tmp_path)
     lidarr_integration._test_runtime_access()

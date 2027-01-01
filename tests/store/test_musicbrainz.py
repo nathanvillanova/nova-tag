@@ -1,8 +1,8 @@
 import pytest
-from apit.types import DiscNumber, TrackNumber
-from apit.store.musicbrainz import artist_credit_display
-from apit.store.musicbrainz import artist_credit_names
-from apit.store.musicbrainz import parse_artist_credit
+from novatag.types import DiscNumber, TrackNumber
+from novatag.store.musicbrainz import artist_credit_display
+from novatag.store.musicbrainz import artist_credit_names
+from novatag.store.musicbrainz import parse_artist_credit
 
 
 def test_parse_artist_credit_preserves_join_phrases_and_artist_ids():
@@ -75,7 +75,7 @@ def test_parse_artist_credit_handles_missing_or_malformed_data():
 
 
 def test_parse_release_credits_extracts_album_and_recording_artists_by_disc_track():
-    from apit.store.musicbrainz import parse_release_credits
+    from novatag.store.musicbrainz import parse_release_credits
 
     release = {
         "artist-credit": [
@@ -153,7 +153,7 @@ def test_parse_release_credits_extracts_album_and_recording_artists_by_disc_trac
 
 
 def test_parse_release_credits_handles_empty_or_incomplete_response():
-    from apit.store.musicbrainz import parse_release_credits
+    from novatag.store.musicbrainz import parse_release_credits
 
     result = parse_release_credits({"media": [{"tracks": [{"position": 1}]}]})
 
@@ -169,7 +169,7 @@ def test_download_release_uses_musicbrainz_endpoint_and_user_agent(
     import json
     from unittest.mock import MagicMock, patch
 
-    from apit.store import musicbrainz
+    from novatag.store import musicbrainz
 
     monkeypatch.setattr(musicbrainz, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(musicbrainz, "_cache_maintenance_done", False)
@@ -180,9 +180,9 @@ def test_download_release_uses_musicbrainz_endpoint_and_user_agent(
     ).encode()
     with (
         patch(
-            "apit.store.musicbrainz.urllib.request.urlopen", return_value=response
+            "novatag.store.musicbrainz.urllib.request.urlopen", return_value=response
         ) as urlopen,
-        patch("apit.store.musicbrainz._last_request_at", 0.0),
+        patch("novatag.store.musicbrainz._last_request_at", 0.0),
     ):
         result = musicbrainz.download_release("12345678-1234-5678-1234-567812345678")
 
@@ -191,14 +191,14 @@ def test_download_release_uses_musicbrainz_endpoint_and_user_agent(
         "https://musicbrainz.org/ws/2/release/12345678-1234-5678-1234-567812345678?"
         "inc=artist-credits+recordings&fmt=json"
     )
-    assert request.get_header("User-agent").startswith("Apit-Nova-Tagger/")
+    assert request.get_header("User-agent").startswith("novatag-Nova-Tagger/")
     assert result == {"id": "12345678-1234-5678-1234-567812345678"}
 
 
 def test_read_release_id_supports_mp3_txxx_and_mp4_freeform():
     from unittest.mock import MagicMock, patch
 
-    from apit.store.musicbrainz import read_release_id
+    from novatag.store.musicbrainz import read_release_id
 
     mp3 = MagicMock()
     mp3.tags = {
@@ -216,7 +216,7 @@ def test_read_release_id_supports_mp3_txxx_and_mp4_freeform():
 def test_read_release_id_returns_none_when_tag_is_missing():
     from unittest.mock import MagicMock, patch
 
-    from apit.store.musicbrainz import read_release_id
+    from novatag.store.musicbrainz import read_release_id
 
     audio = MagicMock()
     audio.tags = {"TIT2": "title"}
@@ -227,8 +227,8 @@ def test_read_release_id_returns_none_when_tag_is_missing():
 def test_enrich_songs_uses_musicbrainz_for_individual_artists_only(
     monkeypatch, tmp_path
 ):
-    from apit.metadata import Album, Song
-    from apit.store import musicbrainz
+    from novatag.metadata import Album, Song
+    from novatag.store import musicbrainz
 
     songs = [
         Song(
@@ -291,8 +291,8 @@ def test_enrich_songs_uses_musicbrainz_for_individual_artists_only(
 
 
 def test_enrich_songs_skips_when_files_have_conflicting_release_ids(monkeypatch):
-    from apit.metadata import Album, Song
-    from apit.store import musicbrainz
+    from novatag.metadata import Album, Song
+    from novatag.store import musicbrainz
 
     song = Song(
         album=Album("Album Credit", "", ""),
@@ -329,7 +329,7 @@ def test_enrich_songs_skips_when_files_have_conflicting_release_ids(monkeypatch)
 
 
 def test_parse_contributor_audit_extracts_composer_and_producer_without_tag_writes():
-    from apit.store.musicbrainz import parse_contributor_audit
+    from novatag.store.musicbrainz import parse_contributor_audit
 
     payload = {
         "media": [
@@ -378,7 +378,7 @@ def test_parse_contributor_audit_extracts_composer_and_producer_without_tag_writ
 
 
 def test_parse_contributor_audit_handles_missing_relationships():
-    from apit.store.musicbrainz import parse_contributor_audit
+    from novatag.store.musicbrainz import parse_contributor_audit
 
     assert parse_contributor_audit({"media": []}).composers == {}
     assert parse_contributor_audit({}).producers == {}
@@ -387,7 +387,7 @@ def test_parse_contributor_audit_handles_missing_relationships():
 def test_read_release_id_supports_flac_vorbis_comments():
     from unittest.mock import MagicMock, patch
 
-    from apit.store.musicbrainz import read_release_id
+    from novatag.store.musicbrainz import read_release_id
 
     flac = MagicMock()
     flac.tags = {"MUSICBRAINZ_ALBUMID": ["mbid-flac"]}
@@ -401,7 +401,7 @@ def test_download_release_retries_temporary_service_unavailable(monkeypatch, tmp
     from unittest.mock import MagicMock, patch
     import urllib.error
 
-    from apit.store import musicbrainz
+    from novatag.store import musicbrainz
 
     monkeypatch.setattr(musicbrainz, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(musicbrainz, "_cache_maintenance_done", False)
@@ -415,11 +415,11 @@ def test_download_release_retries_temporary_service_unavailable(monkeypatch, tmp
     )
     with (
         patch(
-            "apit.store.musicbrainz.urllib.request.urlopen",
+            "novatag.store.musicbrainz.urllib.request.urlopen",
             side_effect=[unavailable, response],
         ) as urlopen,
-        patch("apit.store.musicbrainz.time.sleep"),
-        patch("apit.store.musicbrainz._last_request_at", 0.0),
+        patch("novatag.store.musicbrainz.time.sleep"),
+        patch("novatag.store.musicbrainz._last_request_at", 0.0),
     ):
         result = musicbrainz.download_release("12345678-1234-5678-1234-567812345678")
 
@@ -428,8 +428,8 @@ def test_download_release_retries_temporary_service_unavailable(monkeypatch, tmp
 
 
 def test_enrichment_does_not_replace_richer_existing_artist_list(monkeypatch, tmp_path):
-    from apit.metadata import Album, Song
-    from apit.store import musicbrainz
+    from novatag.metadata import Album, Song
+    from novatag.store import musicbrainz
 
     song = Song(
         album=Album("Album Artist", "", ""),
@@ -485,7 +485,7 @@ def test_download_release_saves_verified_response_to_cache(monkeypatch, tmp_path
     import json
     from unittest.mock import MagicMock, patch
 
-    from apit.store import musicbrainz
+    from novatag.store import musicbrainz
 
     release_id = "12345678-1234-5678-1234-567812345678"
     payload = {"id": release_id, "media": [{"tracks": []}]}
@@ -494,7 +494,7 @@ def test_download_release_saves_verified_response_to_cache(monkeypatch, tmp_path
     response.read.return_value = json.dumps(payload).encode()
     monkeypatch.setattr(musicbrainz, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(musicbrainz, "_last_request_at", 0.0)
-    with patch("apit.store.musicbrainz.urllib.request.urlopen", return_value=response):
+    with patch("novatag.store.musicbrainz.urllib.request.urlopen", return_value=response):
         assert musicbrainz.download_release(release_id) == payload
 
     cache_file = tmp_path / "MusicBrainzCache" / f"{release_id}.json"
@@ -509,7 +509,7 @@ def test_download_release_uses_cache_saved_during_network_failure(
     from unittest.mock import patch
     import urllib.error
 
-    from apit.store import musicbrainz
+    from novatag.store import musicbrainz
 
     release_id = "12345678-1234-5678-1234-567812345678"
     payload = {"id": release_id, "media": [{"tracks": []}]}
@@ -533,10 +533,10 @@ def test_download_release_uses_cache_saved_during_network_failure(
 
     with (
         patch(
-            "apit.store.musicbrainz.urllib.request.urlopen",
+            "novatag.store.musicbrainz.urllib.request.urlopen",
             side_effect=fail_after_another_process_saves_cache,
         ),
-        patch("apit.store.musicbrainz.time.sleep"),
+        patch("novatag.store.musicbrainz.time.sleep"),
     ):
         assert musicbrainz.download_release(release_id) == payload
 
@@ -551,8 +551,8 @@ def test_download_release_ignores_cache_for_a_different_release_id(
     from unittest.mock import patch
     import urllib.error
 
-    from apit.errors import ApitMusicBrainzConnectionError
-    from apit.store import musicbrainz
+    from novatag.errors import novatagMusicBrainzConnectionError
+    from novatag.store import musicbrainz
 
     release_id = "12345678-1234-5678-1234-567812345678"
     payload = {
@@ -568,9 +568,9 @@ def test_download_release_ignores_cache_for_a_different_release_id(
         "https://musicbrainz.org", 503, "Service Unavailable", Message(), None
     )
     with (
-        patch("apit.store.musicbrainz.urllib.request.urlopen", side_effect=unavailable),
-        patch("apit.store.musicbrainz.time.sleep"),
-        pytest.raises(ApitMusicBrainzConnectionError),
+        patch("novatag.store.musicbrainz.urllib.request.urlopen", side_effect=unavailable),
+        patch("novatag.store.musicbrainz.time.sleep"),
+        pytest.raises(novatagMusicBrainzConnectionError),
     ):
         musicbrainz.download_release(release_id)
 
@@ -579,7 +579,7 @@ def test_download_release_uses_fresh_cache_without_network(monkeypatch, tmp_path
     import json
     from unittest.mock import patch
 
-    from apit.store import musicbrainz
+    from novatag.store import musicbrainz
 
     release_id = "12345678-1234-5678-1234-567812345678"
     payload = {"id": release_id, "media": [{"tracks": []}]}
@@ -589,7 +589,7 @@ def test_download_release_uses_fresh_cache_without_network(monkeypatch, tmp_path
     monkeypatch.setattr(musicbrainz, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(musicbrainz, "_cache_maintenance_done", False)
     with patch(
-        "apit.store.musicbrainz.urllib.request.urlopen",
+        "novatag.store.musicbrainz.urllib.request.urlopen",
         side_effect=AssertionError("fresh cache should avoid a network request"),
     ):
         assert musicbrainz.download_release(release_id) == payload
@@ -601,7 +601,7 @@ def test_expired_musicbrainz_cache_is_removed_and_refreshed(monkeypatch, tmp_pat
     import time
     from unittest.mock import MagicMock, patch
 
-    from apit.store import musicbrainz
+    from novatag.store import musicbrainz
 
     release_id = "12345678-1234-5678-1234-567812345678"
     cache_dir = tmp_path / "MusicBrainzCache"
@@ -620,8 +620,8 @@ def test_expired_musicbrainz_cache_is_removed_and_refreshed(monkeypatch, tmp_pat
     monkeypatch.setattr(musicbrainz, "_cache_maintenance_done", False)
     monkeypatch.setattr(musicbrainz, "_last_request_at", 0.0)
     with (
-        patch("apit.store.musicbrainz.urllib.request.urlopen", return_value=response),
-        patch("apit.store.musicbrainz.time.sleep"),
+        patch("novatag.store.musicbrainz.urllib.request.urlopen", return_value=response),
+        patch("novatag.store.musicbrainz.time.sleep"),
     ):
         assert musicbrainz.download_release(release_id) == fresh_payload
 
@@ -633,7 +633,7 @@ def test_prune_musicbrainz_cache_removes_only_expired_json(monkeypatch, tmp_path
     import os
     import time
 
-    from apit.store import musicbrainz
+    from novatag.store import musicbrainz
 
     cache_dir = tmp_path / "MusicBrainzCache"
     cache_dir.mkdir()

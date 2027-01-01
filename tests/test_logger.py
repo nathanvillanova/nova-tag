@@ -1,8 +1,8 @@
 import logging
 
-from apit.color import Color
-from apit.color import to_colored_text
-from apit.logger import ColoredFormatter
+from novatag.color import Color
+from novatag.color import to_colored_text
+from novatag.logger import ColoredFormatter
 
 
 def test_colored_formatter():

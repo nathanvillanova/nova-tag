@@ -3,19 +3,19 @@ from unittest.mock import patch
 
 import pytest
 
-from apit.action import Action
-from apit.action import all_actions_successful
-from apit.action import any_action_needs_confirmation
-from apit.action import filter_errors
-from apit.action import filter_not_actionable
-from apit.action import filter_successes
-from apit.errors import ApitError
+from novatag.action import Action
+from novatag.action import all_actions_successful
+from novatag.action import any_action_needs_confirmation
+from novatag.action import filter_errors
+from novatag.action import filter_not_actionable
+from novatag.action import filter_successes
+from novatag.errors import novatagError
 
 
 class FakeAction(Action):
     def apply(self) -> None:
         if str(self.file) == "fail":
-            self.mark_as_fail(ApitError("fail"))
+            self.mark_as_fail(novatagError("fail"))
         elif str(self.file) == "success":
             self.mark_as_success("success")
 

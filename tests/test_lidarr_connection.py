@@ -4,7 +4,7 @@ from urllib.error import HTTPError
 from email.message import Message
 from io import BytesIO
 
-from apit.lidarr_connection import (
+from novatag.lidarr_connection import (
     LidarrConnection,
     discover_lidarr,
     check_lidarr_connection,
@@ -83,7 +83,7 @@ def test_ensure_lidarr_custom_script_creates_managed_release_and_upgrade_entry(
 ):
     import json
 
-    from apit.lidarr_connection import ensure_lidarr_custom_script
+    from novatag.lidarr_connection import ensure_lidarr_custom_script
 
     script = tmp_path / "Lidarr Custom Script.bat"
     script.write_text("@echo off\n", encoding="utf-8")
@@ -154,7 +154,7 @@ def test_ensure_lidarr_custom_script_creates_managed_release_and_upgrade_entry(
 def test_ensure_lidarr_custom_script_updates_only_its_managed_entry(tmp_path):
     import json
 
-    from apit.lidarr_connection import ensure_lidarr_custom_script
+    from novatag.lidarr_connection import ensure_lidarr_custom_script
 
     script = tmp_path / "Lidarr Custom Script.bat"
     script.touch()
@@ -213,7 +213,7 @@ def test_ensure_lidarr_custom_script_updates_only_its_managed_entry(tmp_path):
 def test_lidarr_custom_script_test_uses_test_endpoint():
     import json
 
-    from apit.lidarr_connection import test_lidarr_custom_script
+    from novatag.lidarr_connection import test_lidarr_custom_script
 
     notification = {"id": 9, "name": "Nova Tag (managed)"}
     calls = []
@@ -255,7 +255,7 @@ def test_lidarr_custom_script_test_uses_test_endpoint():
 def test_remove_lidarr_custom_script_deletes_only_nova_tag_managed_entry():
     import json
 
-    from apit.lidarr_connection import remove_lidarr_custom_script
+    from novatag.lidarr_connection import remove_lidarr_custom_script
 
     notifications = [
         {"id": 3, "name": "Other notification", "implementation": "CustomScript"},
@@ -295,7 +295,7 @@ def test_remove_lidarr_custom_script_deletes_only_nova_tag_managed_entry():
 
 
 def test_remove_lidarr_custom_script_does_nothing_when_not_registered():
-    from apit.lidarr_connection import remove_lidarr_custom_script
+    from novatag.lidarr_connection import remove_lidarr_custom_script
 
     class Response:
         def __enter__(self):
@@ -322,7 +322,7 @@ def test_remove_lidarr_custom_script_does_nothing_when_not_registered():
 def test_lidarr_script_diagnostics_reads_debug_and_error_logs():
     import json
 
-    from apit.lidarr_connection import get_lidarr_script_diagnostics
+    from novatag.lidarr_connection import get_lidarr_script_diagnostics
 
     calls = []
 
@@ -369,7 +369,7 @@ def test_lidarr_script_diagnostics_reads_debug_and_error_logs():
 def test_disable_lidarr_custom_script_turns_off_only_the_managed_notification():
     import json
 
-    from apit.lidarr_connection import disable_lidarr_custom_script
+    from novatag.lidarr_connection import disable_lidarr_custom_script
 
     calls = []
 
@@ -406,7 +406,7 @@ def test_disable_lidarr_custom_script_turns_off_only_the_managed_notification():
 def test_lidarr_script_diagnostics_includes_cmd_output_for_space_path_failures():
     import json
 
-    from apit.lidarr_connection import get_lidarr_script_diagnostics
+    from novatag.lidarr_connection import get_lidarr_script_diagnostics
 
     class Response:
         def __init__(self, payload):

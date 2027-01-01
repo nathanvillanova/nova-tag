@@ -1,6 +1,6 @@
 import subprocess
 
-from apit import process
+from novatag import process
 
 
 def test_run_hidden_disables_console_window_on_windows(monkeypatch):

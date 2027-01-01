@@ -1,9 +1,9 @@
-from apit.store.album_search import AlbumCandidate
-from apit.store.album_search import LocalAlbum
-from apit.store.album_search import LocalTrack
-from apit.store.album_search import rank_album_candidates
-from apit.store.album_search import score_album_candidate
-from apit.store.album_search import select_confident_candidate
+from novatag.store.album_search import AlbumCandidate
+from novatag.store.album_search import LocalAlbum
+from novatag.store.album_search import LocalTrack
+from novatag.store.album_search import rank_album_candidates
+from novatag.store.album_search import score_album_candidate
+from novatag.store.album_search import select_confident_candidate
 
 
 def candidate(
@@ -136,7 +136,7 @@ def test_score_ignores_different_explicit_featured_artist_annotations():
 
 
 def test_track_title_normalization_ignores_descriptive_annotations():
-    from apit.store.album_search import _normalize_track_title
+    from novatag.store.album_search import _normalize_track_title
 
     core = _normalize_track_title("Song")
     variants = (
@@ -152,7 +152,7 @@ def test_track_title_normalization_ignores_descriptive_annotations():
 
 
 def test_album_title_normalization_ignores_edition_annotations():
-    from apit.store.album_search import _normalize_album_title
+    from novatag.store.album_search import _normalize_album_title
 
     core = _normalize_album_title("Example Album")
     variants = (
@@ -330,7 +330,7 @@ def test_duplicate_apple_track_positions_prevent_automatic_selection():
 
 
 def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     audio = tmp_path / "01 - First Song.m4a"
     audio.touch()
@@ -367,7 +367,7 @@ def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
 
 
 def test_lookup_apple_music_url_requires_official_album_url(tmp_path):
-    from apit.store.album_search import lookup_album_candidate_url
+    from novatag.store.album_search import lookup_album_candidate_url
 
     local = LocalAlbum(
         tmp_path,
@@ -386,7 +386,7 @@ def test_lookup_apple_music_url_requires_official_album_url(tmp_path):
 
 
 def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     local = LocalAlbum(
         tmp_path,
@@ -429,7 +429,7 @@ def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
 
 
 def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tmp_path):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     local = LocalAlbum(
         tmp_path,
@@ -475,7 +475,7 @@ def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tm
 def test_discovery_uses_exact_artist_catalogue_when_text_search_misses(
     monkeypatch, tmp_path
 ):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     audio = tmp_path / "01 - Shut Up.m4a"
     audio.touch()
@@ -541,7 +541,7 @@ def test_discovery_uses_exact_artist_catalogue_when_text_search_misses(
 
 
 def test_search_artist_ids_rejects_similar_but_not_exact_artist_names(monkeypatch):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     monkeypatch.setattr(
         album_search,
@@ -567,7 +567,7 @@ def test_search_artist_ids_rejects_similar_but_not_exact_artist_names(monkeypatc
 
 
 def test_lookup_artist_albums_uses_id_lookup_and_filters_non_albums(monkeypatch):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     requested = []
 
@@ -605,7 +605,7 @@ def test_lookup_artist_albums_uses_id_lookup_and_filters_non_albums(monkeypatch)
 
 
 def test_track_search_recovers_album_by_collection_id(monkeypatch):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     def request(url):
         return {
@@ -653,7 +653,7 @@ def test_track_search_recovers_album_by_collection_id(monkeypatch):
 def test_discovery_uses_song_index_when_artist_and_album_search_miss(
     monkeypatch, tmp_path
 ):
-    from apit.store import album_search
+    from novatag.store import album_search
 
     audio = tmp_path / "01 - Original Business.m4a"
     audio.touch()

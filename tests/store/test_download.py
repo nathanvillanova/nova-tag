@@ -4,17 +4,17 @@ from unittest.mock import patch
 
 import pytest
 
-from apit.errors import ApitError
-from apit.errors import ApitStoreConnectionError
-from apit.mime_type import MimeType
-from apit.store.download import download_artwork
-from apit.store.download import download_metadata
-from apit.store.download import generate_lookup_url
+from novatag.errors import novatagError
+from novatag.errors import novatagStoreConnectionError
+from novatag.mime_type import MimeType
+from novatag.store.download import download_artwork
+from novatag.store.download import download_metadata
+from novatag.store.download import generate_lookup_url
 
 
 @pytest.fixture(autouse=True)
 def isolate_apple_music_cache(monkeypatch, tmp_path):
-    from apit.store import apple_music_cache
+    from novatag.store import apple_music_cache
 
     monkeypatch.setattr(apple_music_cache, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(apple_music_cache, "_maintenance_done", False)
@@ -45,7 +45,7 @@ def test_generate_lookup_url_valid_url(url: str):
     ],
 )
 def test_generate_lookup_url_using_invalid_url(url: str):
-    with pytest.raises(ApitError):
+    with pytest.raises(novatagError):
         generate_lookup_url(url)
 
 
@@ -64,7 +64,7 @@ def test_download_metadata():
 def test_download_metadata_with_url_error():
     with (
         patch("urllib.request.urlopen", side_effect=urllib.error.URLError("test-msg")),
-        pytest.raises(ApitStoreConnectionError, match="<urlopen error test-msg>"),
+        pytest.raises(novatagStoreConnectionError, match="<urlopen error test-msg>"),
     ):
         download_metadata("any-url")
 
@@ -79,7 +79,7 @@ def test_download_metadata_with_url_error():
                 fp=None,
             ),
         ),
-        pytest.raises(ApitStoreConnectionError, match="HTTP Error 500: test-msg"),
+        pytest.raises(novatagStoreConnectionError, match="HTTP Error 500: test-msg"),
     ):
         download_metadata("any-url")
 
@@ -101,7 +101,7 @@ def test_download_artwork():
 def test_download_artwork_with_url_error():
     with (
         patch("urllib.request.urlopen", side_effect=urllib.error.URLError("test-msg")),
-        pytest.raises(ApitStoreConnectionError, match="<urlopen error test-msg>"),
+        pytest.raises(novatagStoreConnectionError, match="<urlopen error test-msg>"),
     ):
         download_artwork("any-url")
 
@@ -116,6 +116,6 @@ def test_download_artwork_with_url_error():
                 fp=None,
             ),
         ),
-        pytest.raises(ApitStoreConnectionError, match="HTTP Error 500: test-msg"),
+        pytest.raises(novatagStoreConnectionError, match="HTTP Error 500: test-msg"),
     ):
         download_artwork("any-url")

@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from apit.commands.tag.action import TagAction
-from apit.commands.tag.reporter import TagActionReporter
-from apit.errors import ApitError
-from apit.metadata import Song
+from novatag.commands.tag.action import TagAction
+from novatag.commands.tag.reporter import TagActionReporter
+from novatag.errors import novatagError
+from novatag.metadata import Song
 
 
 def test_not_actionable_msg_not_file_matched():
@@ -61,7 +61,7 @@ def test_status_msg_tag_not_successful(test_song: Song):
     action = TagAction(
         file=Path("2-3 dummy.m4a"), song=test_song, should_backup=False, artwork=None
     )
-    action.mark_as_fail(ApitError("test-error"))
+    action.mark_as_fail(novatagError("test-error"))
 
     reporter = TagActionReporter(action, verbose=False)
 

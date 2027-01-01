@@ -1,11 +1,11 @@
 import pytest
 
-from apit.commands.tag import command
-from apit.errors import ApitStoreConnectionError
-from apit.metadata import Album
-from apit.metadata import Song
-from apit.types import DiscNumber
-from apit.types import TrackNumber
+from novatag.commands.tag import command
+from novatag.errors import novatagStoreConnectionError
+from novatag.metadata import Album
+from novatag.metadata import Song
+from novatag.types import DiscNumber
+from novatag.types import TrackNumber
 
 
 def _song(artwork_url: str) -> Song:
@@ -58,7 +58,7 @@ def test_to_artwork_falls_back_until_a_request_succeeds(monkeypatch):
     def fake_download(url):
         attempted_sizes.append(url)
         if "10000x10000" in url or "4000x4000" in url:
-            raise ApitStoreConnectionError("HTTP Error 400: Bad Request")
+            raise novatagStoreConnectionError("HTTP Error 400: Bad Request")
         return b"largest available fallback", "image/jpeg"
 
     monkeypatch.setattr(command, "download_artwork", fake_download)
@@ -89,9 +89,9 @@ def test_to_artwork_raises_when_every_size_fails(monkeypatch):
     song = _song("https://is1-ssl.mzstatic.com/image/thumb/Music/100x100bb.jpg")
 
     def failed_download(_url):
-        raise ApitStoreConnectionError("unavailable")
+        raise novatagStoreConnectionError("unavailable")
 
     monkeypatch.setattr(command, "download_artwork", failed_download)
 
-    with pytest.raises(ApitStoreConnectionError):
+    with pytest.raises(novatagStoreConnectionError):
         command.to_artwork([song], 10000)

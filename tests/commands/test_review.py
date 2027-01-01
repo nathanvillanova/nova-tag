@@ -6,21 +6,21 @@ from typing import ClassVar
 
 import pytest
 
-from apit.command_result import CommandResult
-from apit.commands import review
-from apit.commands.tag import command as tag_command
-from apit.commands.tag.action import TagAction
-from apit.metadata import Album, Song
-from apit.store.album_search import (
+from novatag.command_result import CommandResult
+from novatag.commands import review
+from novatag.commands.tag import command as tag_command
+from novatag.commands.tag.action import TagAction
+from novatag.metadata import Album, Song
+from novatag.store.album_search import (
     AlbumCandidate,
     CandidateScore,
     LocalAlbum,
     LocalTrack,
 )
-from apit.store.audio_conversion import ConversionResult
-from apit.store.processing_state import ProcessingStateStore
-from apit.types import DiscNumber, TrackNumber
-from apit.store.dependencies import resolve_executable
+from novatag.store.audio_conversion import ConversionResult
+from novatag.store.processing_state import ProcessingStateStore
+from novatag.types import DiscNumber, TrackNumber
+from novatag.store.dependencies import resolve_executable
 
 
 def _sample_result(folder: Path):
@@ -866,8 +866,8 @@ def test_artist_tag_verification_requires_identical_ordered_contributor_lists():
 def test_mp4_metadata_readback_verifies_title_artists_advisory_and_artwork(
     monkeypatch, tmp_path
 ):
-    from apit.metadata import Artwork
-    from apit.mime_type import MimeType
+    from novatag.metadata import Artwork
+    from novatag.mime_type import MimeType
 
     song = _sample_songs()[0]
     song.artists = ["Example Artist", "Guest Artist"]
@@ -1040,7 +1040,7 @@ def test_to_artwork_does_not_fall_back_to_webpage_preview_when_catalogue_artwork
 
 
 def test_to_artwork_uses_square_catalogue_image_instead_of_page_preview(monkeypatch):
-    from apit.mime_type import MimeType
+    from novatag.mime_type import MimeType
 
     song = _sample_songs()[0]
     song.album.artwork_url = (
@@ -1418,14 +1418,14 @@ def test_real_m4a_write_is_verified_from_raw_atoms_and_independent_ffprobe(
     ffmpeg = resolve_executable("ffmpeg")
     ffprobe = resolve_executable("ffprobe")
     assert ffmpeg is not None and ffprobe is not None, (
-        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+        "Install FFmpeg and FFprobe with `novatag dependencies install ffmpeg` before running tests."
     )
 
     from mutagen.mp4 import MP4, MP4FreeForm
 
-    from apit.file_types.mp4.atom_inspection import read_item_list_text_values
-    from apit.metadata import Artwork
-    from apit.mime_type import MimeType
+    from novatag.file_types.mp4.atom_inspection import read_item_list_text_values
+    from novatag.metadata import Artwork
+    from novatag.mime_type import MimeType
 
     audio_path = tmp_path / "01 - original.m4a"
     subprocess.run(  # noqa: S603 - Executable resolved with Nova Tag dependency discovery; arguments are fixed.

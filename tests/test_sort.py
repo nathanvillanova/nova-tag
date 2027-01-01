@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from apit.sort import sort_naturally
+from novatag.sort import sort_naturally
 
 
 def test_sort_naturally_digits():

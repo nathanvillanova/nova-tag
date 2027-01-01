@@ -124,7 +124,7 @@ After the coverage fix:
 
 - The designated repository and `main` branch are authoritative.
 - Use `main` as the sole active development branch.
-- Preserve the existing `apit` Python import namespace and CLI/package metadata for now. The desktop product/executable is Nova Tag; changing the underlying package name is a separate compatibility/migration decision and is not required for portable packaging.
+- Preserve the existing `novatag` Python import namespace and CLI/package metadata for now. The desktop product/executable is Nova Tag; changing the underlying package name is a separate compatibility/migration decision and is not required for portable packaging.
 - Do not create backups automatically before every code change. Assess risk and ask first when a separate backup is genuinely relevant.
 - Do not rebuild the portable executable for routine source-only changes; build it for packaging and acceptance.
 - Use copied/staged albums for tests. Never use destructive tests against the user's only copy of real music.

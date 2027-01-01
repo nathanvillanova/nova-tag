@@ -1,6 +1,6 @@
-from apit.string_utils import clean
-from apit.string_utils import compare_normalized_caseless
-from apit.string_utils import normalize_unicode
+from novatag.string_utils import clean
+from novatag.string_utils import compare_normalized_caseless
+from novatag.string_utils import normalize_unicode
 
 ACCENT_AS_DOUBLE_CHAR = "xúx"
 ACCENT_AS_SINGLE_CHAR = "xúx"

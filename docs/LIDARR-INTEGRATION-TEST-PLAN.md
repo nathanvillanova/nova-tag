@@ -20,7 +20,7 @@ Lidarr's AlbumDownload event is the trigger, but the adapter checks the imported
 3. If every track has a MusicBrainz tag and its tags can be read, pass the readiness check and start Nova Tag immediately. No six-second wait is added in this case.
 4. If one or more tracks lack a MusicBrainz tag, or their tags cannot be read, log the affected tracks and wait once for six seconds before continuing.
 5. The six-second fallback is a grace period, not a second readiness check: after it expires, the adapter continues to Nova Tag. It does not poll for tag arrival, re-check the tracks, monitor file sizes/timestamps, or time out waiting for a quiet period.
-6. The fallback delay is currently six seconds in the adapter. The former `APIT_LIDARR_START_DELAY_SECONDS`, `APIT_LIDARR_STABLE_SECONDS`, `APIT_LIDARR_POLL_INTERVAL_SECONDS` and `APIT_LIDARR_STABILITY_TIMEOUT_SECONDS` settings do not describe the current implementation.
+6. The fallback delay is currently six seconds in the adapter. The former `novatag_LIDARR_START_DELAY_SECONDS`, `novatag_LIDARR_STABLE_SECONDS`, `novatag_LIDARR_POLL_INTERVAL_SECONDS` and `novatag_LIDARR_STABILITY_TIMEOUT_SECONDS` settings do not describe the current implementation.
 
 This tag-aware gate avoids an unnecessary wait when Lidarr's MusicBrainz tags are already present, while retaining a short fallback when they are not yet readable. It is not a guarantee that another writer has finished or will not start later. Keep Lidarr's **Tag Audio Files with Metadata** setting at **For new downloads only** and do not configure another post-import metadata writer to run concurrently.
 

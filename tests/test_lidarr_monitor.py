@@ -2,8 +2,8 @@ from datetime import datetime, UTC
 import json
 from pathlib import Path
 
-from apit.lidarr_connection import LidarrConnection
-from apit.lidarr_monitor import (
+from novatag.lidarr_connection import LidarrConnection
+from novatag.lidarr_monitor import (
     LidarrAlbumImport,
     LidarrHistoryMonitor,
     LidarrMonitorState,

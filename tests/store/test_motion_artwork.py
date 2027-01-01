@@ -6,12 +6,12 @@ from urllib.error import HTTPError
 
 import pytest
 
-from apit.store import motion_artwork
+from novatag.store import motion_artwork
 
 
 @pytest.fixture(autouse=True)
 def isolate_apple_music_cache(monkeypatch, tmp_path):
-    from apit.store import apple_music_cache
+    from novatag.store import apple_music_cache
 
     monkeypatch.setattr(apple_music_cache, "app_data_directory", lambda: tmp_path)
     monkeypatch.setattr(apple_music_cache, "_maintenance_done", False)
@@ -522,7 +522,7 @@ def test_real_ffmpeg_encoder_produces_valid_bounded_animated_webp(tmp_path):
     ffmpeg = motion_artwork.resolve_executable("ffmpeg")
     ffprobe = motion_artwork.resolve_executable("ffprobe")
     assert ffmpeg is not None and ffprobe is not None, (
-        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+        "Install FFmpeg and FFprobe with `novatag dependencies install ffmpeg` before running tests."
     )
 
     source = tmp_path / "source.mp4"
@@ -565,7 +565,7 @@ def test_real_ffmpeg_encoder_can_reduce_to_24fps(tmp_path):
     ffmpeg = motion_artwork.resolve_executable("ffmpeg")
     ffprobe = motion_artwork.resolve_executable("ffprobe")
     assert ffmpeg is not None and ffprobe is not None, (
-        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+        "Install FFmpeg and FFprobe with `novatag dependencies install ffmpeg` before running tests."
     )
 
     source = tmp_path / "source-30fps.mp4"
@@ -631,7 +631,7 @@ def test_real_ffmpeg_encoder_preserves_non_square_webp_dimensions(tmp_path):
     ffmpeg = motion_artwork.resolve_executable("ffmpeg")
     ffprobe = motion_artwork.resolve_executable("ffprobe")
     assert ffmpeg is not None and ffprobe is not None, (
-        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+        "Install FFmpeg and FFprobe with `novatag dependencies install ffmpeg` before running tests."
     )
 
     source = tmp_path / "source-portrait-ratio.mp4"
@@ -941,7 +941,7 @@ def test_existing_album_local_original_is_reused_and_validated(monkeypatch, tmp_
 
 
 def test_legacy_cached_original_is_moved_into_album(monkeypatch, tmp_path):
-    from apit.store import dependencies
+    from novatag.store import dependencies
 
     app_data = tmp_path / "app-data"
     legacy = app_data / "MotionArtworkCache" / "apple-motion-us-123.mp4"
@@ -1006,7 +1006,7 @@ def test_source_video_validation_probes_and_decodes_the_original(monkeypatch, tm
 def test_existing_animated_sidecar_also_moves_legacy_original_into_album(
     monkeypatch, tmp_path
 ):
-    from apit.store import dependencies
+    from novatag.store import dependencies
 
     sidecar = tmp_path / "cover-animated.webp"
     sidecar.write_bytes(b"existing animation")

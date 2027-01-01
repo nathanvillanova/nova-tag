@@ -1,6 +1,6 @@
-from apit.types import DiscNumber
-from apit.types import TrackNumber
-from apit.utils import generate_padded_track_number
+from novatag.types import DiscNumber
+from novatag.types import TrackNumber
+from novatag.utils import generate_padded_track_number
 
 
 def test_generate_padded_track_number():

@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from apit.commands.list.action import ReadAction
-from apit.commands.list.reporter import ReadActionReporter
-from apit.errors import ApitError
+from novatag.commands.list.action import ReadAction
+from novatag.commands.list.reporter import ReadActionReporter
+from novatag.errors import novatagError
 
 
 def test_init():
@@ -23,7 +23,7 @@ def test_successful():
 
 def test_not_successful():
     action = ReadAction(Path("dummy.m4a"))
-    action.mark_as_fail(ApitError("test-error"))
+    action.mark_as_fail(novatagError("test-error"))
     reporter = ReadActionReporter(action, verbose=False)
 
     assert reporter.status_msg == "<error>"

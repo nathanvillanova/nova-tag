@@ -7,9 +7,9 @@ from pathlib import Path
 
 from mutagen.mp4 import MP4
 
-from apit.file_types.mp4.atom_inspection import read_item_list_container_info
-from apit.file_types.mp4.atom_inspection import read_item_list_text_values
-from apit.file_types.mp4.id3_atoms import has_id32_unsynced_lyrics
+from novatag.file_types.mp4.atom_inspection import read_item_list_container_info
+from novatag.file_types.mp4.atom_inspection import read_item_list_text_values
+from novatag.file_types.mp4.id3_atoms import has_id32_unsynced_lyrics
 
 
 def main() -> int:

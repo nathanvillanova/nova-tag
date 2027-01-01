@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from apit.lidarr_monitor import LidarrAlbumImport, LidarrPendingQueueStore
+from novatag.lidarr_monitor import LidarrAlbumImport, LidarrPendingQueueStore
 
 
 def _album(tmp_path: Path, album_id: int, event_id: int, first: str):
@@ -64,7 +64,7 @@ def test_deferred_queue_ignores_invalid_records_and_keeps_valid_ones(tmp_path):
 
 
 def test_only_first_poll_of_lidarr_launched_session_auto_approves():
-    from apit.lidarr_monitor import should_auto_process_lidarr_import
+    from novatag.lidarr_monitor import should_auto_process_lidarr_import
 
     assert should_auto_process_lidarr_import(
         launched_by_lidarr=True, initial_history_poll=True
@@ -78,7 +78,7 @@ def test_only_first_poll_of_lidarr_launched_session_auto_approves():
 
 
 def test_automatic_new_import_does_not_release_older_deferred_album(tmp_path):
-    from apit.lidarr_monitor import order_approved_imports_fifo
+    from novatag.lidarr_monitor import order_approved_imports_fifo
 
     deferred = _album(tmp_path, 11, 101, "2026-12-28T20:01:00+00:00")
     new_import = _album(tmp_path, 22, 202, "2026-12-28T20:02:00+00:00")

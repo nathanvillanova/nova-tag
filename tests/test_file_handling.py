@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from apit.file_handling import backup_file
-from apit.file_handling import collect_files
-from apit.file_handling import extract_disc_and_track_number
+from novatag.file_handling import backup_file
+from novatag.file_handling import collect_files
+from novatag.file_handling import extract_disc_and_track_number
 
 
 def test_collect_files_using_folder(tmp_path, make_tmp_file):

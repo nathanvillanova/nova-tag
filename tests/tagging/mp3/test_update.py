@@ -6,11 +6,11 @@ import pytest
 import mutagen.id3
 import mutagen.mp3
 
-from apit.commands.review import _verify_mp4_metadata
-from apit.commands.tag.action import TagAction
-from apit.file_types.mp3.update import update_metadata
-from apit.metadata import Song
-from apit.store.dependencies import resolve_executable
+from novatag.commands.review import _verify_mp4_metadata
+from novatag.commands.tag.action import TagAction
+from novatag.file_types.mp3.update import update_metadata
+from novatag.metadata import Song
+from novatag.store.dependencies import resolve_executable
 
 
 def test_mp3_unsynchronised_lyrics_are_removed_but_synced_lyrics_are_kept():
@@ -41,7 +41,7 @@ def test_mp3_unsynchronised_lyrics_are_removed_but_synced_lyrics_are_kept():
         )
     )
 
-    from apit.file_types.mp3.update import _remove_unsynced_lyrics
+    from novatag.file_types.mp3.update import _remove_unsynced_lyrics
 
     _remove_unsynced_lyrics(tags)
 
@@ -61,7 +61,7 @@ def test_real_mp3_update_removes_embedded_unsynchronised_lyrics(
     ffmpeg = resolve_executable("ffmpeg")
     ffprobe = resolve_executable("ffprobe")
     assert ffmpeg is not None and ffprobe is not None, (
-        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+        "Install FFmpeg and FFprobe with `novatag dependencies install ffmpeg` before running tests."
     )
 
     path = tmp_path / "track.mp3"

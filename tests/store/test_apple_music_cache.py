@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from apit.store import apple_music_cache as cache
+from novatag.store import apple_music_cache as cache
 
 
 def test_catalogue_cache_reuses_successful_response_for_exact_url(

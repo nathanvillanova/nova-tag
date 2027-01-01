@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from apit.store.album_search import LocalAlbum, LocalTrack
-from apit.store.processing_state import ProcessingStateStore
+from novatag.store.album_search import LocalAlbum, LocalTrack
+from novatag.store.processing_state import ProcessingStateStore
 
 
 def _album(folder: Path) -> LocalAlbum:
@@ -113,10 +113,10 @@ def test_approval_fingerprint_keeps_durations_attached_to_track_positions(tmp_pa
 
 
 def test_default_state_database_uses_shared_app_data_override(monkeypatch, tmp_path):
-    from apit.store.processing_state import default_state_database_path
+    from novatag.store.processing_state import default_state_database_path
 
     shared = tmp_path / "shared-runtime"
-    monkeypatch.setenv("APIT_DATA_DIR", str(shared))
+    monkeypatch.setenv("novatag_DATA_DIR", str(shared))
     assert default_state_database_path() == shared / "processing-state.sqlite3"
 
 

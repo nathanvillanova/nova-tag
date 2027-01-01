@@ -7,17 +7,17 @@ import mutagen
 import mutagen.mp4
 import pytest
 
-from apit.errors import ApitError
-from apit.file_types.mp4.atom_inspection import _collect_item_list_details
-from apit.file_types.mp4.atom_inspection import read_item_list_container_info
-from apit.file_types.mp4.atom_inspection import read_item_list_text_values
-from apit.file_types.mp4.constants import Mp4Mapping
-from apit.file_types.mp4.update import _modify_mp4_file
-from apit.file_types.mp4.update import _to_artwork
-from apit.file_types.mp4.update import update_metadata
-from apit.metadata import Artwork
-from apit.metadata import Song
-from apit.mime_type import MimeType
+from novatag.errors import novatagError
+from novatag.file_types.mp4.atom_inspection import _collect_item_list_details
+from novatag.file_types.mp4.atom_inspection import read_item_list_container_info
+from novatag.file_types.mp4.atom_inspection import read_item_list_text_values
+from novatag.file_types.mp4.constants import Mp4Mapping
+from novatag.file_types.mp4.update import _modify_mp4_file
+from novatag.file_types.mp4.update import _to_artwork
+from novatag.file_types.mp4.update import update_metadata
+from novatag.metadata import Artwork
+from novatag.metadata import Song
+from novatag.mime_type import MimeType
 
 
 def test_modify_mp4_file(test_song: Song):
@@ -99,7 +99,7 @@ def test_modify_mp4_file_with_cover(test_song: Song):
 def test_metadata_updating(monkeypatch, test_song: Song):
     mock_mp4_file = MagicMock()
     monkeypatch.setattr(
-        "apit.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
+        "novatag.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
     )
 
     result = update_metadata(Path("dummy.m4a"), test_song)
@@ -112,11 +112,11 @@ def test_metadata_updating_with_artwork(monkeypatch, test_song: Song):
     artwork = Artwork(b"artwork-value", MimeType.JPEG)
     mock_mp4_file = MagicMock()
     monkeypatch.setattr(
-        "apit.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
+        "novatag.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
     )
     mock_modify_mp4_file = MagicMock()
     monkeypatch.setattr(
-        "apit.file_types.mp4.update._modify_mp4_file", mock_modify_mp4_file
+        "novatag.file_types.mp4.update._modify_mp4_file", mock_modify_mp4_file
     )
 
     result = update_metadata(Path("dummy.m4a"), test_song, artwork)
@@ -130,11 +130,11 @@ def test_metadata_updating_with_artwork(monkeypatch, test_song: Song):
 
 def test_metadata_updating_file_read_error(monkeypatch, test_song):
     def _raise(*args):
-        raise ApitError("read-error")
+        raise novatagError("read-error")
 
-    monkeypatch.setattr("apit.file_types.mp4.update.read_metadata_raw", _raise)
+    monkeypatch.setattr("novatag.file_types.mp4.update.read_metadata_raw", _raise)
 
-    with pytest.raises(ApitError, match="read-error"):
+    with pytest.raises(novatagError, match="read-error"):
         update_metadata(Path("dummy.m4a"), test_song)
 
 
@@ -142,10 +142,10 @@ def test_metadata_updating_file_save_error(monkeypatch, test_song):
     mock_mp4_file = MagicMock()
     mock_mp4_file.save.side_effect = mutagen.MutagenError("save-error")
     monkeypatch.setattr(
-        "apit.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
+        "novatag.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
     )
 
-    with pytest.raises(ApitError, match="save-error"):
+    with pytest.raises(novatagError, match="save-error"):
         update_metadata(Path("dummy.m4a"), test_song)
     assert mock_mp4_file.save.call_args == call()
 
@@ -173,17 +173,17 @@ def test_to_artwork_with_png():
 def test_to_artwork_with_unsupported_filetype():
     artwork = Artwork(content=b"artwork-value", mimetype="unknown")  # type: ignore[ty:invalid-argument-type]
 
-    with pytest.raises(ApitError, match="Unknown artwork mime type"):
+    with pytest.raises(novatagError, match="Unknown artwork mime type"):
         _to_artwork(artwork)
 
 
 def test_update_fails_for_original_file(monkeypatch, test_song: Song):
     mock_mp4_file = MagicMock(tags={"apID": "owner information"})
     monkeypatch.setattr(
-        "apit.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
+        "novatag.file_types.mp4.update.read_metadata_raw", lambda *args: mock_mp4_file
     )
 
-    with pytest.raises(ApitError, match="original iTunes Store file"):
+    with pytest.raises(novatagError, match="original iTunes Store file"):
         update_metadata(Path("dummy.m4a"), test_song)
 
 
@@ -259,7 +259,7 @@ def test_mp4_genres_serialize_inside_one_standard_atom():
 
 
 def test_mp4_musicbrainz_id_values_serialize_inside_one_atom(test_song: Song):
-    from apit.file_types.mp4.update import _modify_mp4_file
+    from novatag.file_types.mp4.update import _modify_mp4_file
 
     test_song.artist_ids = ["artist-mbid-one", "artist-mbid-two"]
     test_song.album.album_artist_ids = ["album-artist-mbid"]
@@ -346,9 +346,9 @@ def test_independent_mp4_atom_reader_reads_every_standard_and_freeform_value(
 ):
     import struct
 
-    from apit.file_types.mp4.atom_inspection import read_item_list_data_atoms
-    from apit.file_types.mp4.atom_inspection import read_item_list_data_values
-    from apit.file_types.mp4.atom_inspection import read_item_list_text_values
+    from novatag.file_types.mp4.atom_inspection import read_item_list_data_atoms
+    from novatag.file_types.mp4.atom_inspection import read_item_list_data_values
+    from novatag.file_types.mp4.atom_inspection import read_item_list_text_values
 
     def atom(name: bytes, payload: bytes) -> bytes:
         return struct.pack(">I4s", len(payload) + 8, name) + payload
@@ -423,8 +423,8 @@ def test_independent_mp4_atom_reader_reads_every_standard_and_freeform_value(
 
 
 def test_independent_mp4_atom_reader_rejects_truncated_atom(tmp_path):
-    from apit.file_types.mp4.atom_inspection import Mp4AtomError
-    from apit.file_types.mp4.atom_inspection import read_item_list_text_values
+    from novatag.file_types.mp4.atom_inspection import Mp4AtomError
+    from novatag.file_types.mp4.atom_inspection import read_item_list_text_values
 
     path = tmp_path / "truncated.m4a"
     path.write_bytes(b"\x00\x00\x00\x20moov")
@@ -470,15 +470,15 @@ def test_mp4_writer_replaces_case_variant_managed_freeform_fields(test_song: Son
 
 def test_real_m4a_roundtrip_is_readable_by_ffprobe(test_song: Song, tmp_path):
     import json
-    from apit.store.dependencies import resolve_executable
+    from novatag.store.dependencies import resolve_executable
     import subprocess
 
-    from apit.file_types.mp4.atom_inspection import read_item_list_text_values
+    from novatag.file_types.mp4.atom_inspection import read_item_list_text_values
 
     ffmpeg = resolve_executable("ffmpeg")
     ffprobe = resolve_executable("ffprobe")
     assert ffmpeg is not None and ffprobe is not None, (
-        "Install FFmpeg and FFprobe with `apit dependencies install ffmpeg` before running tests."
+        "Install FFmpeg and FFprobe with `novatag dependencies install ffmpeg` before running tests."
     )
 
     path = tmp_path / "synthetic-roundtrip.m4a"
@@ -588,7 +588,7 @@ def test_real_m4a_update_removes_id32_unsynchronised_lyrics_and_preserves_other_
     test_song: Song, tmp_path, monkeypatch
 ):
     import io
-    from apit.store.dependencies import resolve_executable
+    from novatag.store.dependencies import resolve_executable
     import struct
     import subprocess
 
@@ -597,11 +597,11 @@ def test_real_m4a_update_removes_id32_unsynchronised_lyrics_and_preserves_other_
     from mutagen.id3 import TXXX
     from mutagen.id3 import USLT
 
-    from apit.file_types.mp4.id3_atoms import has_id32_unsynced_lyrics
+    from novatag.file_types.mp4.id3_atoms import has_id32_unsynced_lyrics
 
     ffmpeg = resolve_executable("ffmpeg")
     assert ffmpeg is not None, (
-        "Install FFmpeg with `apit dependencies install ffmpeg` before running tests."
+        "Install FFmpeg with `novatag dependencies install ffmpeg` before running tests."
     )
 
     def atom(name: bytes, payload: bytes) -> bytes:
@@ -677,7 +677,7 @@ def test_real_m4a_update_removes_id32_unsynchronised_lyrics_and_preserves_other_
     path.write_bytes(b"".join(rebuilt_top_level))
 
     assert has_id32_unsynced_lyrics(path)
-    from apit.file_types.mp4 import update as mp4_update
+    from novatag.file_types.mp4 import update as mp4_update
 
     removed_counts = []
     original_remove = mp4_update.remove_id32_unsynced_lyrics

@@ -1,8 +1,8 @@
-from apit.metadata import Album
-from apit.metadata import find_song
-from apit.metadata import Song
-from apit.types import DiscNumber
-from apit.types import TrackNumber
+from novatag.metadata import Album
+from novatag.metadata import find_song
+from novatag.metadata import Song
+from novatag.types import DiscNumber
+from novatag.types import TrackNumber
 from tests.conftest import dummy_song
 
 
@@ -127,7 +127,7 @@ def test_structured_artist_and_genre_values_are_preserved():
 
 
 def test_compound_genres_use_only_controlled_mappings():
-    from apit.metadata.genre import genre_values
+    from novatag.metadata.genre import genre_values
 
     assert genre_values("R&B/Hip-Hop") == ["R&B", "Hip-Hop"]
     assert genre_values("Hip-Hop/Rap") == ["Hip-Hop", "Rap"]
@@ -138,7 +138,7 @@ def test_compound_genres_use_only_controlled_mappings():
 
 
 def test_genre_values_deduplicate_without_reordering():
-    from apit.metadata.genre import genre_values
+    from novatag.metadata.genre import genre_values
 
     assert genre_values(["R&B/Hip-Hop", "Hip-Hop", "Electronic"]) == [
         "R&B",
@@ -148,7 +148,7 @@ def test_genre_values_deduplicate_without_reordering():
 
 
 def test_additional_explicit_genre_separators_are_supported():
-    from apit.metadata.genre import genre_values
+    from novatag.metadata.genre import genre_values
 
     assert genre_values("Genre One/ Genre Two") == ["Genre One", "Genre Two"]
     assert genre_values("Genre One / Genre Two") == ["Genre One", "Genre Two"]
@@ -158,7 +158,7 @@ def test_additional_explicit_genre_separators_are_supported():
 
 
 def test_semicolon_separated_genres_become_individual_values():
-    from apit.metadata.genre import genre_values
+    from novatag.metadata.genre import genre_values
 
     assert genre_values("Drum And Bass; Electronic") == [
         "Drum And Bass",

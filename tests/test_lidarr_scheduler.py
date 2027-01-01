@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from apit import lidarr_scheduler
+from novatag import lidarr_scheduler
 
 
 def test_lidarr_launcher_uses_stable_programdata_path(monkeypatch):
@@ -24,7 +24,7 @@ def test_lidarr_launcher_rejects_programdata_path_with_spaces(monkeypatch):
 def test_task_registration_script_grants_localservice_only_task_execution():
     script = lidarr_scheduler.build_task_registration_script(
         r"C:\Nova Tag\python.exe",
-        "-m apit.gui --lidarr-wake",
+        "-m novatag.gui --lidarr-wake",
         r"C:\Nova Tag",
     )
 

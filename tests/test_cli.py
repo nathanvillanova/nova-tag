@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from apit.cli import _to_exit_code, parse_args
-from apit.command_result import CommandResult
-from apit.exit_code import ExitCode
+from novatag.cli import _to_exit_code, parse_args
+from novatag.command_result import CommandResult
+from novatag.exit_code import ExitCode
 
 
 def test_list_command():

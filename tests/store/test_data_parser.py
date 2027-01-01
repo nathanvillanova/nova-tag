@@ -1,16 +1,16 @@
 import pytest
 
-from apit.errors import ApitError
-from apit.metadata import find_song
-from apit.store.constants import StoreKey
-from apit.store.data_parser import _find_album
-from apit.store.data_parser import _find_songs
-from apit.store.data_parser import extract_by_key
-from apit.store.data_parser import extract_songs
-from apit.store.data_parser import to_album
-from apit.store.data_parser import to_song
-from apit.types import DiscNumber
-from apit.types import TrackNumber
+from novatag.errors import novatagError
+from novatag.metadata import find_song
+from novatag.store.constants import StoreKey
+from novatag.store.data_parser import _find_album
+from novatag.store.data_parser import _find_songs
+from novatag.store.data_parser import extract_by_key
+from novatag.store.data_parser import extract_songs
+from novatag.store.data_parser import to_album
+from novatag.store.data_parser import to_song
+from novatag.types import DiscNumber
+from novatag.types import TrackNumber
 from tests.conftest import assert_dummy_test_album
 from tests.conftest import assert_dummy_test_song
 from tests.conftest import dummy_album
@@ -36,7 +36,7 @@ def test_extract_songs(test_metadata):
 
 
 def test_extract_songs_using_invalid_metadata_with_format_error():
-    with pytest.raises(ApitError, match="format error"):
+    with pytest.raises(novatagError, match="format error"):
         extract_songs("")
 
 
@@ -49,7 +49,7 @@ def test_extract_songs_using_invalid_metadata_with_format_error():
     ],
 )
 def test_extract_songs_using_invalid_metadata_with_empty_results(json_str: str):
-    with pytest.raises(ApitError, match="results empty"):
+    with pytest.raises(novatagError, match="results empty"):
         extract_songs(json_str)
 
 
@@ -60,9 +60,9 @@ def test_find_album(album_metadata_as_json_obj):
 
 
 def test_find_album_using_invalid_metadata():
-    with pytest.raises(ApitError, match="No album found"):
+    with pytest.raises(novatagError, match="No album found"):
         _find_album([])
-    with pytest.raises(ApitError, match="No album found"):
+    with pytest.raises(novatagError, match="No album found"):
         _find_album([{"collectionType": "Not Album"}])
 
 
@@ -73,7 +73,7 @@ def test_to_album(album_metadata_as_json_obj):
 
 
 def test_to_album_using_invalid_metadata():
-    with pytest.raises(ApitError):
+    with pytest.raises(novatagError):
         to_album({"invalid-key": "value"})
 
 
@@ -101,7 +101,7 @@ def test_to_song(song_metadata_as_json_obj, test_album):
 
 
 def test_to_song_using_invalid_metadata(test_album):
-    with pytest.raises(ApitError):
+    with pytest.raises(novatagError):
         to_song(test_album, {"invalid-key": "value"})
 
 
@@ -110,9 +110,9 @@ def test_extract_by_key():
 
 
 def test_extract_by_key_using_invalid_metadata():
-    with pytest.raises(ApitError, match="Unknown metadata key"):
+    with pytest.raises(novatagError, match="Unknown metadata key"):
         extract_by_key("invalid-key", {"kind": "song"})  # type: ignore[ty:invalid-argument-type]
-    with pytest.raises(ApitError, match="Metadata key not found"):
+    with pytest.raises(novatagError, match="Metadata key not found"):
         extract_by_key(StoreKey.MEDIA_KIND, {"invalid-key": "song"})
 
 

@@ -1,7 +1,7 @@
 from .conftest import FakeTag
-from apit.file_tags import FileTags
-from apit.readable_names import ReadableTagName
-from apit.tag_id import TagId
+from novatag.file_tags import FileTags
+from novatag.readable_names import ReadableTagName
+from novatag.tag_id import TagId
 
 
 def test_file_tags_has_tags():

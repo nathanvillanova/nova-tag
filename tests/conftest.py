@@ -4,16 +4,16 @@ from typing import override
 
 import pytest
 
-from apit.file_tags import FileTags
-from apit.file_types.audio_file import AudioFile
-from apit.metadata import Album
-from apit.metadata import Artwork
-from apit.metadata import Song
-from apit.readable_names import ReadableTagName
-from apit.store.data_parser import to_album
-from apit.store.data_parser import to_song
-from apit.tag_id import TagId
-from apit.tagged_value import TaggedValue
+from novatag.file_tags import FileTags
+from novatag.file_types.audio_file import AudioFile
+from novatag.metadata import Album
+from novatag.metadata import Artwork
+from novatag.metadata import Song
+from novatag.readable_names import ReadableTagName
+from novatag.store.data_parser import to_album
+from novatag.store.data_parser import to_song
+from novatag.tag_id import TagId
+from novatag.tagged_value import TaggedValue
 
 
 class MockAction(NamedTuple):

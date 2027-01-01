@@ -44,7 +44,7 @@ def main() -> None:
     if os.name != "nt":
         raise SystemExit("The portable Nova Tag build currently requires Windows.")
 
-    from apit.store.dependencies import install_ffmpeg_windows
+    from novatag.store.dependencies import install_ffmpeg_windows
 
     output_directory = ROOT / "dist"
     executable = output_directory / "NovaTag.exe"

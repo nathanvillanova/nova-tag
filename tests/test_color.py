@@ -1,5 +1,5 @@
-from apit.color import Color
-from apit.color import to_colored_text
+from novatag.color import Color
+from novatag.color import to_colored_text
 
 
 def test_to_colored_text_no_color():
