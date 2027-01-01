@@ -784,10 +784,7 @@ def _verify_mp4_metadata(action: TagAction) -> dict[str, list[str]]:
     # Mutagen writes large signed MP4 integer values (including modern Apple
     # catalogue IDs) as 8-byte payloads. Do not assume cnID is always 4 bytes.
     content_id_payload = raw_single_payload("cnID", 21)
-    if (
-        content_id_payload is None
-        or len(content_id_payload) not in {1, 2, 3, 4, 8}
-    ):
+    if content_id_payload is None or len(content_id_payload) not in {1, 2, 3, 4, 8}:
         failures.append(
             f"cnID: expected one valid integer payload for {song.content_id!r}, "
             f"read back {content_id_payload!r}"
