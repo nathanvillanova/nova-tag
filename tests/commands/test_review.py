@@ -1452,6 +1452,8 @@ def test_real_m4a_write_is_verified_from_raw_atoms_and_independent_ffprobe(
     )
 
     song = _sample_songs()[0]
+    # Exercise Mutagen's 8-byte integer encoding for current Apple catalogue IDs.
+    song.content_id = 6_836_912_103
     song.title = "Shut Up (feat. Suku)"
     song.artist = "Example Artist"
     song.artists = ["Example Artist", "Suku"]
@@ -1492,6 +1494,7 @@ def test_real_m4a_write_is_verified_from_raw_atoms_and_independent_ffprobe(
     assert reopened.tags["©ART"] == ["Example Artist", "Suku"]
     assert reopened.tags["©day"] == ["2019"]
     assert reopened.tags["©gen"] == ["Drum And Bass", "Electronic"]
+    assert reopened.tags["cnID"] == [6_836_912_103]
     assert verified["title"] == ["Shut Up (feat. Suku)"]
     assert verified["artist"] == ["Example Artist", "Suku"]
     assert verified["year"] == ["2019"]
