@@ -21,6 +21,24 @@ def _run(command: list[str]) -> None:
     )
 
 
+def _stop_process_tree(process: subprocess.Popen) -> None:
+    """Stop a PyInstaller one-file parent and its spawned application process."""
+    if process.poll() is not None:
+        return
+    subprocess.run(  # noqa: S603 - fixed Windows process-management command.
+        ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
 def main() -> None:
     if os.name != "nt":
         raise SystemExit("The portable Nova Tag build currently requires Windows.")
@@ -102,13 +120,7 @@ def main() -> None:
                 )
             )
     finally:
-        if process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
+        _stop_process_tree(process)
 
     persistence_marker = runtime_data / "portable-persistence-smoke-test.txt"
     persistence_marker.write_text(
@@ -133,13 +145,7 @@ def main() -> None:
                 "The persistent Lidarr launcher changed unexpectedly on relaunch."
             )
     finally:
-        if second_process.poll() is None:
-            second_process.terminate()
-            try:
-                second_process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                second_process.kill()
-                second_process.wait(timeout=5)
+        _stop_process_tree(second_process)
         persistence_marker.unlink(missing_ok=True)
 
     lidarr_environment = os.environ.copy()
