@@ -99,6 +99,28 @@ def main() -> None:
                 process.kill()
                 process.wait(timeout=5)
 
+    lidarr_environment = os.environ.copy()
+    lidarr_environment["LIDARR_EVENTTYPE"] = "Test"
+    lidarr_test = subprocess.run(
+        [str(executable), "--lidarr-event"],
+        cwd=output_directory,
+        env=lidarr_environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    if lidarr_test.returncode != 0:
+        raise RuntimeError(
+            "The packaged Lidarr test event failed with exit code "
+            f"{lidarr_test.returncode}. Output: {lidarr_test.stdout} {lidarr_test.stderr}"
+        )
+    integration_log = runtime_data / "lidarr-integration.log"
+    if not integration_log.is_file() or "script test succeeded" not in integration_log.read_text(
+        encoding="utf-8", errors="replace"
+    ).casefold():
+        raise RuntimeError("The packaged executable did not complete its Lidarr test event.")
+
     (output_directory / "PORTABLE-README.txt").write_text(
         "Nova Tag | Enhanced Apple Music Tagging\\n\\n"
         "NovaTag.exe is the Nova Tag application itself. Open it to start Nova Tag.\\n"
