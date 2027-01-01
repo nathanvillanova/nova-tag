@@ -1814,14 +1814,8 @@ def _run_lidarr_connection_self_test() -> int:
 
     connection = discover_lidarr()
     if connection is None:
-        print("Portable Lidarr self-test could not discover the configured instance.")
         return 1
-    result = check_lidarr_connection(connection)
-    if not result.success:
-        print(f"Portable Lidarr API self-test failed: {result.message}")
-        return 1
-    print("Portable Lidarr API connection test succeeded.")
-    return 0
+    return 0 if check_lidarr_connection(connection).success else 1
 
 
 def _run_lidarr_event() -> int:
