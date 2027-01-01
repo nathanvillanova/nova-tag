@@ -194,7 +194,7 @@ def test_soundtrack_suffix_variants_allow_confident_album_match():
         apple,
         local_album_artist="Hans Zimmer",
         local_album_title="Dune: Part Three: Original Motion Picture Soundtrack",
-        local_year=2026,
+        local_year=2024,
     )
 
     assert result.album_title_match is True
