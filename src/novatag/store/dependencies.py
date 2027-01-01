@@ -62,7 +62,7 @@ REGISTRY: tuple[DependencySpec, ...] = (
         "python",
         "Python",
         DependencyKind.PYTHON_RUNTIME,
-        "Running Nova Tagger",
+        "Running Nova Tag",
         minimum_version=(3, 12),
     ),
     DependencySpec(
@@ -101,21 +101,21 @@ REGISTRY: tuple[DependencySpec, ...] = (
 
 
 def app_data_directory() -> Path:
-    """Return Nova Tagger's shared or per-user writable application-data directory."""
-    configured = os.environ.get("novatag_DATA_DIR")
+    """Return Nova Tag's shared or per-user writable application-data directory."""
+    configured = os.environ.get("NOVATAG_DATA_DIR")
     if configured:
         return Path(configured).expanduser()
     if os.name == "nt":
         root = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
-        return root / "novatag-Nova-Tagger"
+        return root / "novatag-Nova-Tag"
     if sys.platform == "darwin":
-        return Path.home() / "Library/Application Support/novatag-Nova-Tagger"
+        return Path.home() / "Library/Application Support/novatag-Nova-Tag"
     root = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
     return root / "novatag"
 
 
 def dependency_directory() -> Path:
-    """Return the directory used for Nova Tagger-managed runtime dependencies."""
+    """Return the directory used for Nova Tag-managed runtime dependencies."""
     return app_data_directory() / "Dependencies"
 
 
@@ -167,7 +167,7 @@ def check_dependency(spec: DependencySpec) -> DependencyCheck:
             return DependencyCheck(
                 spec,
                 DependencyStatus.MISSING,
-                message="Executable not found on PATH or in Nova Tagger's managed dependency folder.",
+                message="Executable not found on PATH or in Nova Tag's managed dependency folder.",
             )
         try:
             # The executable comes from the managed folder or PATH; no shell is used.
