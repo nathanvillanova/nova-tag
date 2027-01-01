@@ -116,7 +116,7 @@ def test_default_state_database_uses_shared_app_data_override(monkeypatch, tmp_p
     from novatag.store.processing_state import default_state_database_path
 
     shared = tmp_path / "shared-runtime"
-    monkeypatch.setenv("novatag_DATA_DIR", str(shared))
+    monkeypatch.setenv("NOVATAG_DATA_DIR", str(shared))
     assert default_state_database_path() == shared / "processing-state.sqlite3"
 
 
