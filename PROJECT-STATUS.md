@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; portable acceptance is not yet complete
+**Release state:** Development; latest portable build passed automated validation and is ready for user retesting
 
 ## 1. Identity refactor
 
@@ -52,11 +52,11 @@ The 2027-01-01 Dune: Part Three test exposed two independent issues:
 - Lidarr supplied the core title “Dune: Part Three”, while Apple Music appended “Original Motion Picture Soundtrack”. Album comparison now ignores a wider set of recognized release descriptors (including Single, EP and soundtrack labels), not just this Dune-specific wording. The normalizer preserves meaningful parenthetical title text.
 - The Apple catalogue track ID exceeded the 32-bit range. Mutagen saved the M4A integer atom using its supported 8-byte representation, but Nova Tag's independent read-back check incorrectly forced a 4-byte conversion. Verification now decodes the serialized integer at its actual supported width.
 
-Regression tests cover both cases. The Python 3.12–3.15 test matrix, Prek, and Windows test/quality checks have passed; the Windows portable smoke test is still running.
+Regression tests cover both cases. Both fixes are included in commit `d1141789f10fa5bbcd016d84021133b1f141f74c`. The Python 3.12–3.15 test matrix, Prek, Windows full validation and one-file portable build/smoke test all passed for this commit.
 
 ## 5. Validation and packaging
 
-The identity refactor commit is `ebb11685cc370c21df61803157878afec717c195`.
+The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e550b08d0`.
 
 - The package builds as `novatag`.
 - Imports from `novatag.gui` and `novatag.cli` passed.
@@ -64,8 +64,10 @@ The identity refactor commit is `ebb11685cc370c21df61803157878afec717c195`.
 - The first complete Windows test attempt reported 450 passed and 9 failed. Those nine tests require FFmpeg/FFprobe, which were not installed in that temporary validation job; this was a CI setup omission, not an import or package-rename failure.
 - A dedicated Windows validation workflow now installs the managed FFmpeg/FFprobe dependency, runs the complete test suite and Prek, checks all tracked files for the former identifier, builds the one-file executable and smoke-tests the portable/Lidarr paths.
 - The existing Linux test matrix and Prek workflows are also being rerun after the refactor.
-- Latest validation commit `1749de8c7922fbc2ffabbf8bed655cf674c1eea7`: Python 3.12–3.15 tests, Prek, Windows full test suite and Windows quality checks passed. The one-file portable smoke test and artifact upload are still in progress.
-- A portable build is not considered accepted until its Windows workflow and artifact are verified.
+- Latest validated source commit: `d1141789f10fa5bbcd016d84021133b1f141f74c`.
+- For that commit, Python 3.12–3.15 tests, Prek, Windows full validation, one-file portable build and smoke test all passed.
+- The `NovaTag-Windows-Portable` artifact was uploaded successfully (GitHub Actions run `53217237253`, artifact ID `18432785900`).
+- The automated build is validated; user retesting of the Dune album and portable behaviour remains outstanding.
 
 ## 6. Portable application design
 
@@ -78,13 +80,12 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 
 ## 7. Remaining acceptance work
 
-1. Confirm the repository-wide identity scan reports no old identifiers in tracked paths or text files.
-2. Complete the Windows test suite, Prek checks and one-file portable build.
-3. Inspect the uploaded `NovaTag.exe` artifact and record its SHA-256.
-4. Test clean-folder launch and moving the portable folder to another location.
-5. Validate representative album processing, conversion, static artwork and animated artwork in the portable build.
-6. Validate the packaged Lidarr hand-off, Task Scheduler wake-up, permissions and actual configured Windows process identity.
-7. Publish release notes and the executable checksum only after acceptance.
+1. User retest the latest portable build against the Dune: Part Three album, which already exists as converted M4A files and needs manual reprocessing because the failed Lidarr event is terminal.
+2. Confirm clean-folder launch and moving the portable folder to another location.
+3. Validate representative album processing, conversion, static artwork and animated artwork in the latest portable build.
+4. Validate the packaged Lidarr hand-off, Task Scheduler wake-up, permissions and actual configured Windows process identity under the latest build.
+5. Inspect the final `NovaTag.exe` and record its SHA-256.
+6. Publish release notes and the executable checksum only after acceptance.
 
 ## 8. Project rules
 
