@@ -144,9 +144,16 @@ def _raw_atom_values_for_song(
         if rating_override is not None
         else review.RATING_MAPPING[review.to_rating(song.rating)]
     )
+    content_id = int(song.content_id)
+    content_id_width = (
+        4 if -(2**31) <= content_id <= (2**31 - 1) else 8
+    )
+    content_id_payload = content_id.to_bytes(
+        content_id_width, "big", signed=True
+    )
     values = {
         "cpil": [(21, b"\x01" if song.compilation else b"\x00")],
-        "cnID": [(21, int(song.content_id).to_bytes(4, "big"))],
+        "cnID": [(21, content_id_payload)],
         "stik": [
             (
                 21,
@@ -969,10 +976,11 @@ def test_mp4_metadata_readback_fails_when_title_or_advisory_is_wrong(
         review._verify_mp4_metadata(action)
 
 
-def test_mp4_metadata_readback_verifies_release_genre_and_catalogue_fields(
+def test_mp4_metadata_readback_verifies_release_genre_and_large_catalogue_id(
     monkeypatch, tmp_path
 ):
     song = _sample_songs()[0]
+    song.content_id = 6_836_912_103
     song.genres = ["Electronic", "Drum & Bass"]
     song.artist_ids = ["artist-id-1", "artist-id-2"]
     song.album.album_artist_ids = ["album-artist-id"]

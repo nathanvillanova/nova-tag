@@ -1,9 +1,12 @@
 """Regression tests for polite and resilient MusicBrainz API requests."""
 
+from datetime import UTC, datetime
 from email.message import Message
 import json
 from unittest.mock import MagicMock, patch
 import urllib.error
+
+import pytest
 
 from novatag.store import musicbrainz
 
@@ -51,10 +54,9 @@ def test_retry_after_seconds_is_respected_and_request_lock_covers_network_call(
 
 
 def test_retry_after_http_date_is_converted_to_a_nonnegative_delay(monkeypatch):
-    from datetime import datetime, timezone
     from email.utils import format_datetime
 
-    retry_at = datetime.fromtimestamp(1_900_000_000, tz=timezone.utc)
+    retry_at = datetime.fromtimestamp(1_900_000_000, tz=UTC)
     headers = Message()
     headers["Retry-After"] = format_datetime(retry_at, usegmt=True)
     error = _http_error(503, headers)
@@ -90,10 +92,8 @@ def test_every_failed_attempt_updates_shared_request_timestamp(monkeypatch, tmp_
         ),
         patch("novatag.store.musicbrainz.time.sleep"),
     ):
-        try:
+        with pytest.raises(musicbrainz.novatagMusicBrainzConnectionError):
             musicbrainz.download_release(RELEASE_ID)
-        except Exception:
-            pass
 
     assert musicbrainz._last_request_at == 106.0
     assert not musicbrainz._request_lock.locked()

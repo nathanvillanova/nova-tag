@@ -771,7 +771,6 @@ def _verify_mp4_metadata(action: TagAction) -> dict[str, list[str]]:
 
     expected_binary_tags = {
         "cpil": (21, b"\x01" if song.compilation else b"\x00"),
-        "cnID": (21, int(song.content_id).to_bytes(4, "big")),
         "stik": (
             21,
             int(ITEM_KIND_MAPPING[to_item_kind(song.media_kind)]).to_bytes(1, "big"),
@@ -781,6 +780,22 @@ def _verify_mp4_metadata(action: TagAction) -> dict[str, list[str]]:
         actual = raw_single_payload(key, data_type)
         if actual != expected:
             failures.append(f"{key}: expected {expected!r}, read back {actual!r}")
+
+    # Mutagen writes large signed MP4 integer values (including modern Apple
+    # catalogue IDs) as 8-byte payloads. Do not assume cnID is always 4 bytes.
+    content_id_payload = raw_single_payload("cnID", 21)
+    if content_id_payload is None or len(content_id_payload) not in {1, 2, 3, 4, 8}:
+        failures.append(
+            f"cnID: expected one valid integer payload for {song.content_id!r}, "
+            f"read back {content_id_payload!r}"
+        )
+    else:
+        actual_content_id = int.from_bytes(content_id_payload, "big", signed=True)
+        if actual_content_id != int(song.content_id):
+            failures.append(
+                f"cnID: expected {int(song.content_id)!r}, "
+                f"read back {actual_content_id!r}"
+            )
 
     expected_genres = genre_values(song.genres or song.genre)
     actual_genres = raw_values("\xa9gen")

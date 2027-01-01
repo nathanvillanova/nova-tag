@@ -181,6 +181,28 @@ def test_album_edition_annotation_does_not_block_confident_core_match():
     assert select_confident_candidate([result]) is result
 
 
+def test_soundtrack_suffix_variants_allow_confident_album_match():
+    local = [LocalTrack("Main Theme", 1, 1)]
+    apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Main Theme"}]
+    result = score_album_candidate(
+        candidate(
+            16,
+            1,
+            title="Dune: Part Three (Original Motion Picture Soundtrack)",
+        ),
+        local,
+        apple,
+        local_album_artist="Hans Zimmer",
+        local_album_title="Dune: Part Three: Original Motion Picture Soundtrack",
+        local_year=2026,
+    )
+
+    assert result.album_title_match is True
+    assert result.matched_tracks == 1
+    assert result.score == 95
+    assert select_confident_candidate([result]) is result
+
+
 def test_rank_keeps_candidates_ordered_by_evidence_without_selecting_one():
     local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
     candidates = [candidate(20), candidate(21, 3)]

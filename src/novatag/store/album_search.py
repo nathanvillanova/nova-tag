@@ -487,6 +487,15 @@ def _normalize_album_title(value: str) -> str:
         value,
         flags=re.IGNORECASE,
     )
+    # Lidarr and Apple sometimes place this generic soundtrack descriptor
+    # differently: after a colon locally, but in parentheses in Apple Music.
+    value = re.sub(
+        r"\s*[:\-\u2013\u2014]\s*(?:original\s+)?"
+        r"(?:motion\s+picture\s+)?soundtrack$",
+        "",
+        value,
+        flags=re.IGNORECASE,
+    )
     return _normalize_title(value)
 
 

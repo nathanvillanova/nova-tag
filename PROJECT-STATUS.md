@@ -27,6 +27,8 @@ Nova Tag's core tagging, artwork, review and Lidarr source workflows are impleme
 
 - Apple Music catalogue search, edition selection and track matching.
 - MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata.
+- Album matching recognizes the generic “Original Motion Picture Soundtrack” suffix whether it appears parenthetically in Apple Music or after a colon in local/Lidarr tags. Automatic selection still requires complete track-position matches and decisive evidence.
+- M4A read-back verification accepts the 8-byte signed integer representation Mutagen uses for large Apple catalogue IDs, as well as the usual 4-byte form.
 - FLAC conversion to AAC M4A 400 kbps or ALAC.
 - Static cover-art embedding and optional Apple Music animated artwork retrieval/conversion.
 - Persistent processing state and user preferences.
@@ -43,7 +45,16 @@ MusicBrainz enrichment is an optional supplementary lookup. Lidarr has already a
 
 The request client now serializes requests within the Nova Tag process, uses a conservative 1.1-second minimum interval (including failed attempts), applies exponential backoff to transient HTTP and network errors, and honours valid `Retry-After` values in either seconds or HTTP-date format. The process-local limiter cannot coordinate with Lidarr or other clients behind the same public IP. Automated regression coverage has been added; the changes still require CI validation.
 
-## 4. Validation and packaging
+## 4. Recent album-processing fixes
+
+The 2027-01-01 Dune: Part Three test exposed two independent issues:
+
+- Lidarr supplied the album title with a colon-separated “Original Motion Picture Soundtrack” suffix, while Apple Music placed that descriptor in parentheses. The title normalizer now treats that exact generic suffix as equivalent; it does not relax track, artist, year or position checks.
+- The Apple catalogue track ID exceeded the 32-bit range. Mutagen saved the M4A integer atom using its supported 8-byte representation, but Nova Tag's independent read-back check incorrectly forced a 4-byte conversion. Verification now decodes the serialized integer at its actual supported width.
+
+Regression tests cover both cases. The fix and the outstanding MusicBrainz-test lint cleanup are awaiting a fresh CI run.
+
+## 5. Validation and packaging
 
 The identity refactor commit is `ebb11685cc370c21df61803157878afec717c195`.
 
@@ -55,7 +66,7 @@ The identity refactor commit is `ebb11685cc370c21df61803157878afec717c195`.
 - The existing Linux test matrix and Prek workflows are also being rerun after the refactor.
 - A portable build is not considered accepted until its Windows workflow and artifact are verified.
 
-## 5. Portable application design
+## 6. Portable application design
 
 The intended distribution is one actual application executable: `dist/NovaTag.exe`. It is not an outer launcher that extracts a second application executable.
 
@@ -64,7 +75,7 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 - The executable itself is Nova Tag; there is no second Nova Tag application EXE.
 - The build smoke test checks first launch, persistence across relaunch, a single-EXE distribution and headless Lidarr event/API paths.
 
-## 6. Remaining acceptance work
+## 7. Remaining acceptance work
 
 1. Confirm the repository-wide identity scan reports no old identifiers in tracked paths or text files.
 2. Complete the Windows test suite, Prek checks and one-file portable build.
@@ -74,7 +85,7 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 6. Validate the packaged Lidarr hand-off, Task Scheduler wake-up, permissions and actual configured Windows process identity.
 7. Publish release notes and the executable checksum only after acceptance.
 
-## 7. Project rules
+## 8. Project rules
 
 - The designated repository and `main` branch are authoritative.
 - Do not create backups automatically; ask first when a separate backup is genuinely relevant.
