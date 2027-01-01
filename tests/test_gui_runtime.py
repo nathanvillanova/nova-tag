@@ -120,6 +120,7 @@ def test_frozen_app_creates_portable_data_directory(tmp_path):
     result = configure_portable_data_directory(
         executable=tmp_path / "NovaTag.exe", environ=environment, frozen=True
     )
+    assert result is not None
     assert result == tmp_path / "RuntimeData"
     assert result.is_dir()
 
@@ -140,7 +141,5 @@ def test_portable_lidarr_script_is_persisted_and_updated(tmp_path):
     assert result.read_bytes() == source.read_bytes()
 
     source.write_bytes(b"@echo off\r\necho updated\r\n")
-    ensure_portable_lidarr_script(
-        data_directory=data, resource_directory=resources
-    )
+    ensure_portable_lidarr_script(data_directory=data, resource_directory=resources)
     assert result.read_bytes() == source.read_bytes()
