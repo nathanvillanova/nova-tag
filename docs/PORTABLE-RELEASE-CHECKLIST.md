@@ -1,6 +1,6 @@
 # Nova Tag — Portable Windows release checklist
 
-**Status:** Packaging implementation exists; final portable acceptance is pending.  
+**Status:** One-file packaging implementation exists; final portable acceptance is pending.  
 **Latest code revision:** `b68cb3327412742dead30e810d9350045d584eb9` (subsequent commits are documentation-only)  
 **Authority:** [PROJECT-STATUS.md](../PROJECT-STATUS.md)
 
@@ -20,10 +20,9 @@ See [ALBUM-MATCHING-TEST-PLAN.md](ALBUM-MATCHING-TEST-PLAN.md).
 
 ## 2. Build outputs and workflows
 
-- [x] PyInstaller one-folder definition exists in `NovaTag.spec`.
+- [x] PyInstaller one-file definition exists in `NovaTag.spec`.
 - [x] Windows build script exists in `tools/build_windows_portable.py`.
 - [x] Build script bundles FFmpeg and FFprobe under `Dependencies`, checks both executables and performs a GUI startup smoke test.
-- [x] Self-extracting launcher exists in `tools/portable_bootstrap.py`; it rejects unsafe archive paths and refuses to overwrite existing files.
 - [x] Manual Windows build workflow exists in `.github/workflows/build-windows.yml`.
 - [x] Beta packaging/release workflow exists in `.github/workflows/beta-release.yml`.
 - [ ] Run the final packaging workflow from the intended release commit and retain its artifact.
@@ -33,8 +32,8 @@ See [ALBUM-MATCHING-TEST-PLAN.md](ALBUM-MATCHING-TEST-PLAN.md).
 
 Use a disposable Windows test location. Do not test by overwriting an existing application or user-data folder.
 
-- [ ] Launch the self-extracting EXE from a new, empty folder with no project `.venv` and no separately installed Python dependency.
-- [ ] Confirm the launcher creates the expected portable application layout and starts the GUI.
+- [ ] Launch `NovaTag.exe` directly from a new, empty folder with no project `.venv` and no separately installed Python dependency.
+- [ ] Confirm the executable itself starts the GUI; it must not unpack or launch a second Nova Tag application EXE.
 - [ ] Confirm FFmpeg and FFprobe resolve from the bundled `Dependencies` directory.
 - [ ] Complete a representative copied-album workflow: matching, review, metadata write/readback and finalization.
 - [ ] Test FLAC conversion using each supported GUI option (AAC 400 kbps and ALAC).
@@ -75,6 +74,6 @@ If packaged service-identity or scheduled-task behaviour differs from the source
 ## 6. Known release qualifications
 
 - Animated Apple Music artwork relies on an undocumented/experimental endpoint. It is optional and must not block otherwise successful audio tagging.
-- The Python package/import namespace remains `novatag` for compatibility even though the desktop application is Nova Tag.
-- The current Prek workflow explicitly skips `ty`; do not claim type-checker success without a separate clean run.
+- The Python package/import namespace, CLI and runtime identity are all `novatag`; the desktop application title is `Nova Tag | Enhanced Apple Music Tagging`.
+- The configured Prek workflow skips `ty`; do not claim type-checker success without a separate clean run.
 - The transaction design document is a proposal and must not be used to claim full journaled multi-file rollback or crash-recovery guarantees.
