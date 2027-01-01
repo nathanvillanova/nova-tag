@@ -1,6 +1,24 @@
 # Nova Tag | Enhanced Apple Music Tagging
 
-Nova Tag is a Windows desktop application for reviewing and preparing music albums with Apple Music catalogue metadata. It supports a manual desktop workflow and an optional Lidarr post-import integration.
+My personal substitute for MusicBrainz Picard.
+
+Nova Tag can be used on top of MusicBrainz Picard as well as by itself. Nova Tag gathers metadata from the Apple Music catalogue and tags music automatically. It has established rules to be able to properly tag information that the Apple Tool doesn't provide, like individual tags for artists (ARTIST, ARTISTS), and create proper links within Navidrome or your preferred music player.
+
+MusicBrainz's library is truly great and I'm glad it exists. I understand that much of the data library is the result of contributions by users themselves and I'm thankful for all contributions. My issue with MusicBrainz is that there are often inconsistencies with the data present there in comparison to streaming data. It's not usually actual errors, that's rare, it's more so inconsistencies relating to track titles, album titles, contributing artists, year (sometimes it's a re-release, or remastered release), etc. I had to constantly edit tags when working with MusicBrainz. With Nova Tag, I can relax and trust it to write tags that is coherent with most streaming sites, including artist links (ARTISTS tag), high quality artwork and even animated artwork from Apple Music.
+
+This application was built to be implemented in my Lidarr music downloading automation. It is placed at the very end, after MusicBrainz tags have been applied by Lidarr. That's when Nova Tag gathers and improves the metadata using the Apple Music catalogue and the application's rules.
+
+I hope this can be helpful to you as it is to me.
+
+Yes. This is 100% a vibe-coded project. I'm not a programmer. I'd hire one but I make 5€ an hour so... not a possibility.
+
+I used ChatGPT 6 for this project and put a lot of effort into making it secure, private, and having the code meet standards set by GitHub and the programming community. Of course an actual programmer could even vibe-code this way better than I.
+
+For now, the GUI looks kinda like shit and I apologize for that. It's really ugly. But it's functioning correctly.
+
+Alright. That's about all text that I have personally written for this project. The rest of the text is written by ChatGPT 6 based on my instructions, and the code is entirely written by ChatGPT 6 based on my instructions.
+
+Thank you and enjoy.
 
 ## Current capabilities
 
