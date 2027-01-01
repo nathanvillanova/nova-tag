@@ -22,12 +22,10 @@ def _run(command: list[str]) -> None:
 
 
 def _stop_process_tree(process: subprocess.Popen) -> None:
-    """Stop a PyInstaller one-file parent and its spawned application process."""
-    if process.poll() is not None:
-        return
+    """Stop the Nova Tag one-file bootloader and its detached GUI child."""
     taskkill = Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "taskkill.exe"
     subprocess.run(  # noqa: S603 - fixed Windows process-management command.
-        [str(taskkill), "/PID", str(process.pid), "/T", "/F"],
+        [str(taskkill), "/IM", "NovaTag.exe", "/T", "/F"],
         capture_output=True,
         text=True,
         timeout=15,
