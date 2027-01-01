@@ -23,9 +23,7 @@ from novatag.store.dependencies import app_data_directory
 MUSICBRAINZ_API = (
     "https://musicbrainz.org/ws/2/release/{}?inc=artist-credits+recordings&fmt=json"
 )
-MUSICBRAINZ_USER_AGENT = (
-    "NovaTag/0.11.0 (https://github.com/nathanvillanova/nova-tag)"
-)
+MUSICBRAINZ_USER_AGENT = "NovaTag/0.11.0 (https://github.com/nathanvillanova/nova-tag)"
 _REQUEST_INTERVAL_SECONDS = 1.0
 MUSICBRAINZ_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60
 _last_request_at = 0.0
