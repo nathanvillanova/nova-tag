@@ -24,7 +24,35 @@ def configure_portable_data_directory(
         / "RuntimeData"
     )
     environment.setdefault("APIT_DATA_DIR", str(data_directory))
-    return Path(environment["APIT_DATA_DIR"]).expanduser()
+    result = Path(environment["APIT_DATA_DIR"]).expanduser()
+    result.mkdir(parents=True, exist_ok=True)
+    return result
+
+
+
+def ensure_portable_lidarr_script(
+    *,
+    data_directory: str | Path,
+    resource_directory: str | Path,
+) -> Path:
+    """Copy the bundled Lidarr launcher into persistent, writable app data."""
+    source = Path(resource_directory) / "Lidarr Custom Script.bat"
+    if not source.is_file():
+        raise FileNotFoundError(
+            f"The bundled Lidarr integration script is missing: {source}"
+        )
+    destination_directory = Path(data_directory)
+    destination_directory.mkdir(parents=True, exist_ok=True)
+    destination = destination_directory / "Lidarr Custom Script.bat"
+    source_bytes = source.read_bytes()
+    if not destination.is_file() or destination.read_bytes() != source_bytes:
+        temporary = destination.with_name(destination.name + ".tmp")
+        try:
+            temporary.write_bytes(source_bytes)
+            temporary.replace(destination)
+        finally:
+            temporary.unlink(missing_ok=True)
+    return destination
 
 
 def configure_tcl_tk_environment(
