@@ -2,6 +2,9 @@ name: Windows portable build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -29,7 +32,7 @@ jobs:
         run: uv sync --frozen --group dev --python 3.13
 
       - name: Install pinned PyInstaller build dependency
-        run: uv pip install --python .venv\\Scripts\\python.exe -r tools/requirements-build.txt
+        run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
 
       - name: Build and smoke-test the one-file application
         run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
