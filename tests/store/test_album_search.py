@@ -160,8 +160,25 @@ def test_album_title_normalization_ignores_edition_annotations():
         "Example Album [Remastered]",
         "Example Album - Expanded Edition",
         "Example Album (2024 Anniversary Edition)",
+        "Example Album (Single)",
+        "Example Album: Single",
+        "Example Album (Soundtrack from the Motion Picture)",
+        "Example Album: Soundtrack from the Motion Picture",
+        "Example Album (Original Soundtrack)",
+        "Example Album (Original Motion Picture Soundtrack)",
+        "Example Album (Music from the Motion Picture)",
+        "Example Album (EP)",
     )
     assert all(_normalize_album_title(value) == core for value in variants)
+
+
+def test_album_title_normalization_preserves_meaningful_parenthetical_title_text():
+    from novatag.store.album_search import _normalize_album_title
+
+    assert _normalize_album_title("Everything (But the Girl)") != _normalize_album_title(
+        "Everything"
+    )
+    assert _normalize_album_title("Album (Part Two)") != _normalize_album_title("Album")
 
 
 def test_album_edition_annotation_does_not_block_confident_core_match():
@@ -182,24 +199,41 @@ def test_album_edition_annotation_does_not_block_confident_core_match():
 
 
 def test_soundtrack_suffix_variants_allow_confident_album_match():
-    local = [LocalTrack("Main Theme", 1, 1)]
-    apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Main Theme"}]
+    local = [
+        LocalTrack("Main Theme", 1, 1, 180000),
+        LocalTrack("Second Theme", 1, 2, 210000),
+    ]
+    apple = [
+        {
+            "discNumber": 1,
+            "trackNumber": 1,
+            "trackName": "Main Theme",
+            "trackTimeMillis": 180000,
+        },
+        {
+            "discNumber": 1,
+            "trackNumber": 2,
+            "trackName": "Second Theme",
+            "trackTimeMillis": 210000,
+        },
+    ]
     result = score_album_candidate(
         candidate(
             16,
-            1,
+            2,
             title="Dune: Part Three (Original Motion Picture Soundtrack)",
         ),
         local,
         apple,
         local_album_artist="Example Artist",
-        local_album_title="Dune: Part Three: Original Motion Picture Soundtrack",
+        local_album_title="Dune: Part Three",
         local_year=2024,
     )
 
     assert result.album_title_match is True
-    assert result.matched_tracks == 1
-    assert result.score == 95
+    assert result.matched_tracks == 2
+    assert result.duration_matches == 2
+    assert result.score == 100
     assert select_confident_candidate([result]) is result
 
 

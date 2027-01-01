@@ -27,7 +27,7 @@ Nova Tag's core tagging, artwork, review and Lidarr source workflows are impleme
 
 - Apple Music catalogue search, edition selection and track matching.
 - MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata.
-- Album matching recognizes the generic “Original Motion Picture Soundtrack” suffix whether it appears parenthetically in Apple Music or after a colon in local/Lidarr tags. Automatic selection still requires complete track-position matches and decisive evidence.
+- Album matching compares core titles and ignores recognized trailing release descriptors such as Single, EP, Deluxe Edition, Remastered, Original Soundtrack and Soundtrack from the Motion Picture, regardless of whether Apple/Lidarr present them in parentheses, brackets or after a separator. Meaningful title text remains significant. Automatic selection still requires the correct artist, complete track count, unique disc/track positions and every core track title to match; duration and year provide additional confidence.
 - M4A read-back verification accepts the 8-byte signed integer representation Mutagen uses for large Apple catalogue IDs, as well as the usual 4-byte form.
 - FLAC conversion to AAC M4A 400 kbps or ALAC.
 - Static cover-art embedding and optional Apple Music animated artwork retrieval/conversion.
@@ -49,7 +49,7 @@ The request client now serializes requests within the Nova Tag process, uses a c
 
 The 2027-01-01 Dune: Part Three test exposed two independent issues:
 
-- Lidarr supplied the album title with a colon-separated “Original Motion Picture Soundtrack” suffix, while Apple Music placed that descriptor in parentheses. The title normalizer now treats that exact generic suffix as equivalent; it does not relax track, artist, year or position checks.
+- Lidarr supplied the core title “Dune: Part Three”, while Apple Music appended “Original Motion Picture Soundtrack”. Album comparison now ignores a wider set of recognized release descriptors (including Single, EP and soundtrack labels), not just this Dune-specific wording. The normalizer preserves meaningful parenthetical title text.
 - The Apple catalogue track ID exceeded the 32-bit range. Mutagen saved the M4A integer atom using its supported 8-byte representation, but Nova Tag's independent read-back check incorrectly forced a 4-byte conversion. Verification now decodes the serialized integer at its actual supported width.
 
 Regression tests cover both cases. The Python 3.12–3.15 test matrix, Prek, and Windows test/quality checks have passed; the Windows portable smoke test is still running.

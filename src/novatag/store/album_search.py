@@ -477,25 +477,43 @@ def _normalize_track_title(value: str) -> str:
     return _normalize_title(value)
 
 
+def _is_album_release_annotation(value: str) -> bool:
+    """Return whether a trailing label describes a release, not its core title."""
+    annotation = re.sub(r"\s+", " ", value).strip(" .")
+    patterns = (
+        r"(?:original\s+)?(?:motion\s+picture\s+)?soundtrack"
+        r"(?:\s+from\s+(?:the|a)\s+motion\s+picture)?",
+        r"soundtrack\s+from\s+(?:the|a)\s+motion\s+picture",
+        r"(?:original\s+)?(?:motion\s+picture\s+)?score",
+        r"music\s+from\s+(?:the\s+)?(?:original\s+)?motion\s+picture",
+        r"from\s+the\s+motion\s+picture",
+        r"single|double\s+single|maxi\s+single|ep|e\.p\.|ost",
+        r"(?:deluxe|expanded|special|complete|limited|anniversary)\s+edition",
+        r"(?:19|20)\d{2}\s+anniversary\s+edition",
+        r"remaster(?:ed)?|bonus\s+tracks?|clean\s+version|explicit\s+version",
+        r"radio\s+edit|instrumental\s+version",
+    )
+    return any(re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns)
+
+
 def _normalize_album_title(value: str) -> str:
-    """Normalize album identity while ignoring edition/version annotations."""
-    value = _remove_title_annotations(value)
-    value = re.sub(
-        r"\s+[-\u2013\u2014]\s+(?:deluxe|expanded|special|complete|anniversary|"
-        r"remaster(?:ed)?|bonus tracks?)(?:\s+.*)?$",
-        "",
-        value,
-        flags=re.IGNORECASE,
-    )
-    # Lidarr and Apple sometimes place this generic soundtrack descriptor
-    # differently: after a colon locally, but in parentheses in Apple Music.
-    value = re.sub(
-        r"\s*[:\-\u2013\u2014]\s*(?:original\s+)?"
-        r"(?:motion\s+picture\s+)?soundtrack$",
-        "",
-        value,
-        flags=re.IGNORECASE,
-    )
+    """Compare core album titles while ignoring trailing release descriptors.
+
+    Labels such as Single, Deluxe Edition and soundtrack descriptions are
+    catalogue metadata, not part of the album's identity. Only recognized
+    trailing release labels are removed; meaningful title text in brackets
+    remains part of the comparison.
+    """
+    previous = None
+    while value != previous:
+        previous = value
+        bracketed = re.search(r"\s*[([]([^()\[\]]+)[)]]\s*$", value)
+        if bracketed and _is_album_release_annotation(bracketed.group(1)):
+            value = value[: bracketed.start()]
+            continue
+        separated = re.search(r"\s*[:\-\u2013\u2014]\s*([^:\-\u2013\u2014]+)$", value)
+        if separated and _is_album_release_annotation(separated.group(1)):
+            value = value[: separated.start()]
     return _normalize_title(value)
 
 
