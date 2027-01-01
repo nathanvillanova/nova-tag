@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import os
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,6 +135,69 @@ def main() -> None:
         raise RuntimeError(
             "The packaged executable did not complete its Lidarr test event."
         )
+
+    api_key = "nova-tag-portable-smoke-test-key"
+
+    class LidarrSmokeTestHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path != "/api/v1/system/status":
+                self.send_error(404)
+                return
+            if self.headers.get("X-Api-Key") != api_key:
+                self.send_error(401)
+                return
+            payload = json.dumps(
+                {"version": "0.0.0", "instanceName": "Nova Tag portable smoke test"}
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, _format: str, *_args: object) -> None:
+            return
+
+    lidarr_server = ThreadingHTTPServer(("127.0.0.1", 0), LidarrSmokeTestHandler)
+    lidarr_thread = threading.Thread(
+        target=lidarr_server.serve_forever, daemon=True
+    )
+    lidarr_thread.start()
+    try:
+        with tempfile.TemporaryDirectory(prefix="nova-tag-lidarr-smoke-") as temp_dir:
+            config_directory = Path(temp_dir) / "Lidarr"
+            config_directory.mkdir()
+            (config_directory / "config.xml").write_text(
+                "<Config>"
+                f"<Port>{lidarr_server.server_port}</Port>"
+                f"<ApiKey>{api_key}</ApiKey>"
+                "</Config>",
+                encoding="utf-8",
+            )
+            lidarr_environment = os.environ.copy()
+            lidarr_environment["PROGRAMDATA"] = temp_dir
+            connection_test = subprocess.run(  # noqa: S603 - fixed packaged executable and self-test arguments.
+                [str(executable), "--lidarr-self-test"],
+                cwd=output_directory,
+                env=lidarr_environment,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            if connection_test.returncode != 0:
+                raise RuntimeError(
+                    "The packaged Lidarr API connection test failed: "
+                    f"{connection_test.stdout} {connection_test.stderr}"
+                )
+            if "connection test succeeded" not in connection_test.stdout.casefold():
+                raise RuntimeError(
+                    "The packaged executable did not confirm its Lidarr API connection."
+                )
+    finally:
+        lidarr_server.shutdown()
+        lidarr_thread.join(timeout=5)
+        lidarr_server.server_close()
 
     (output_directory / "PORTABLE-README.txt").write_text(
         "Nova Tag | Enhanced Apple Music Tagging\\n\\n"
