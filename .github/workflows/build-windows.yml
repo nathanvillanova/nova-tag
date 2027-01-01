@@ -8,9 +8,9 @@ permissions:
 
 jobs:
   build:
-    name: Build Windows portable application
+    name: Build Windows one-file portable application
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -29,15 +29,17 @@ jobs:
         run: uv sync --frozen --group dev --python 3.13
 
       - name: Install pinned PyInstaller build dependency
-        run: uv pip install --python .venv\Scripts\python.exe -r tools/requirements-build.txt
+        run: uv pip install --python .venv\\Scripts\\python.exe -r tools/requirements-build.txt
 
-      - name: Build portable application and bundle FFmpeg
+      - name: Build and smoke-test the one-file application
         run: uv run --no-sync --python 3.13 python tools/build_windows_portable.py
 
-      - name: Upload portable application
+      - name: Upload the actual Nova Tag executable
         uses: actions/upload-artifact@v4
         with:
           name: NovaTag-Windows-Portable
-          path: dist/NovaTag/
+          path: |
+            dist/NovaTag.exe
+            dist/PORTABLE-README.txt
           if-no-files-found: error
           retention-days: 7
