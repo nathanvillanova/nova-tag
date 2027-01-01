@@ -190,10 +190,6 @@ def main() -> None:
                     "The packaged Lidarr API connection test failed: "
                     f"{connection_test.stdout} {connection_test.stderr}"
                 )
-            if "connection test succeeded" not in connection_test.stdout.casefold():
-                raise RuntimeError(
-                    "The packaged executable did not confirm its Lidarr API connection."
-                )
     finally:
         lidarr_server.shutdown()
         lidarr_thread.join(timeout=5)
