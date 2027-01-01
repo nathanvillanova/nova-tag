@@ -23,7 +23,9 @@ def _run(command: list[str]) -> None:
 
 def _stop_process_tree(process: subprocess.Popen) -> None:
     """Stop the Nova Tag one-file bootloader and its detached GUI child."""
-    taskkill = Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "taskkill.exe"
+    taskkill = (
+        Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "taskkill.exe"
+    )
     subprocess.run(  # noqa: S603 - fixed Windows process-management command.
         [str(taskkill), "/IM", "NovaTag.exe", "/T", "/F"],
         capture_output=True,
