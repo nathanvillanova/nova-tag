@@ -231,10 +231,21 @@ def main(*, wake_on_start: bool = False) -> None:
     from apit.gui_runtime import (
         configure_portable_data_directory,
         configure_tcl_tk_environment,
+        ensure_portable_lidarr_script,
     )
 
-    configure_portable_data_directory()
+    portable_data_directory = configure_portable_data_directory()
     configure_tcl_tk_environment()
+    if getattr(sys, "frozen", False):
+        if portable_data_directory is None:
+            raise RuntimeError("Nova Tag could not prepare its portable data directory.")
+        lidarr_resource_directory = Path(
+            getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent)
+        )
+        ensure_portable_lidarr_script(
+            data_directory=portable_data_directory,
+            resource_directory=lidarr_resource_directory,
+        )
     try:
         logs_directory = default_logs_directory()
         expired_log_count = cleanup_expired_logs(logs_directory)
@@ -737,8 +748,8 @@ def main(*, wake_on_start: bool = False) -> None:
     )
     ttk.Label(lidarr_frame, textvariable=lidarr_version).pack(anchor="w", pady=(0, 4))
     lidarr_source_script_path = (
-        Path(sys.executable).resolve().parent / "Lidarr Custom Script.bat"
-        if getattr(sys, "frozen", False)
+        portable_data_directory / "Lidarr Custom Script.bat"
+        if portable_data_directory is not None
         else Path(__file__).resolve().parents[2] / "Lidarr Custom Script.bat"
     )
     lidarr_script_path = default_lidarr_script_path()
