@@ -5,12 +5,14 @@ MusicBrainz artist credits are structured records.  In particular, their
 """
 
 from collections.abc import Mapping, Sequence
+from email.utils import parsedate_to_datetime
 from dataclasses import dataclass, field
 import json
 import logging
 import os
 from pathlib import Path
 import tempfile
+import threading
 import time
 from typing import Any
 import urllib.error
@@ -24,7 +26,9 @@ MUSICBRAINZ_API = (
     "https://musicbrainz.org/ws/2/release/{}?inc=artist-credits+recordings&fmt=json"
 )
 MUSICBRAINZ_USER_AGENT = "NovaTag/0.11.0 (https://github.com/nathanvillanova/nova-tag)"
-_REQUEST_INTERVAL_SECONDS = 1.0
+_REQUEST_INTERVAL_SECONDS = 1.1
+_RETRY_BACKOFF_SECONDS = 2.0
+_request_lock = threading.Lock()
 MUSICBRAINZ_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60
 _last_request_at = 0.0
 _cache_maintenance_done = False
@@ -367,13 +371,39 @@ def _save_cached_release(release_id: str, payload: Mapping[str, Any]) -> None:
             temporary_path.unlink(missing_ok=True)
 
 
-def download_release(release_id: str) -> Mapping[str, Any]:
-    """Fetch one MusicBrainz release with its recording artist credits.
+def _retry_after_seconds(error: urllib.error.HTTPError) -> float | None:
+    """Return a valid Retry-After delay (seconds or HTTP date), if supplied."""
+    value = error.headers.get("Retry-After") if error.headers else None
+    if not value:
+        return None
+    try:
+        return max(0.0, float(value.strip()))
+    except (AttributeError, ValueError):
+        try:
+            retry_at = parsedate_to_datetime(value)
+            return max(0.0, retry_at.timestamp() - time.time())
+        except (TypeError, ValueError, OverflowError):
+            return None
 
-    MusicBrainz requests are limited to approximately one per second.
-    A descriptive User-Agent is sent as required by the service.
-    """
+
+def _wait_for_musicbrainz_slot() -> None:
+    """Serialize this process's requests and maintain a conservative request gap."""
     global _last_request_at
+    with _request_lock:
+        elapsed = time.monotonic() - _last_request_at
+        if _last_request_at and elapsed < _REQUEST_INTERVAL_SECONDS:
+            time.sleep(_REQUEST_INTERVAL_SECONDS - elapsed)
+        # Record the attempt, not only successful responses. Errors count too.
+        _last_request_at = time.monotonic()
+
+
+def download_release(release_id: str) -> Mapping[str, Any]:
+    """Fetch one MusicBrainz release with pacing and resilient transient retries.
+
+    Requests from this process are serialized and spaced by at least 1.1
+    seconds. This cannot coordinate with other applications sharing the same
+    public IP (for example Lidarr), so Retry-After is also respected.
+    """
     if not release_id or not isinstance(release_id, str):
         raise ValueError("A MusicBrainz release ID is required")
     try:
@@ -401,36 +431,40 @@ def download_release(release_id: str) -> Mapping[str, Any]:
     payload: Any = None
     last_error: Exception | None = None
     for attempt in range(3):
-        elapsed = time.monotonic() - _last_request_at
-        if _last_request_at and elapsed < _REQUEST_INTERVAL_SECONDS:
-            time.sleep(_REQUEST_INTERVAL_SECONDS - elapsed)
+        _wait_for_musicbrainz_slot()
         try:
             with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
                 payload = json.loads(response.read().decode("utf-8"))
-            _last_request_at = time.monotonic()
             break
         except urllib.error.HTTPError as error:
             last_error = error
             if error.code not in {429, 500, 502, 503, 504} or attempt == 2:
                 break
+            backoff = _RETRY_BACKOFF_SECONDS * (2**attempt)
+            retry_after = _retry_after_seconds(error)
+            delay = max(backoff, retry_after or 0.0)
             logging.warning(
                 "MusicBrainz temporarily returned HTTP %s; retrying release lookup "
-                "(attempt %d/3).",
+                "(attempt %d/3) after %.1f seconds%s.",
                 error.code,
                 attempt + 2,
+                delay,
+                " (Retry-After)" if retry_after is not None else "",
             )
-            time.sleep(2 ** (attempt + 1))
+            time.sleep(delay)
         except (urllib.error.URLError, TimeoutError) as error:
             last_error = error
             if attempt == 2:
                 break
+            delay = _RETRY_BACKOFF_SECONDS * (2**attempt)
             logging.warning(
                 "MusicBrainz connection failed temporarily; retrying release lookup "
-                "(attempt %d/3): %s",
+                "(attempt %d/3) after %.1f seconds: %s",
                 attempt + 2,
+                delay,
                 error,
             )
-            time.sleep(2 ** (attempt + 1))
+            time.sleep(delay)
         except json.JSONDecodeError as error:
             last_error = error
             break
