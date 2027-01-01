@@ -509,7 +509,7 @@ def _normalize_album_title(value: str) -> str:
     previous = None
     while value != previous:
         previous = value
-        bracketed = re.search(r"\s*[([]([^()\[\]]+)[)]]\s*$", value)
+        bracketed = re.search(r"\s*[\(\[]([^\(\)\[\]]+)[\)\]]\s*$", value)
         if bracketed and _is_album_release_annotation(bracketed.group(1)):
             value = value[: bracketed.start()]
             continue
