@@ -31,11 +31,19 @@ Nova Tag's core tagging, artwork, review and Lidarr source workflows are impleme
 - Static cover-art embedding and optional Apple Music animated artwork retrieval/conversion.
 - Persistent processing state and user preferences.
 - Lidarr import monitoring, event handling, deferred FIFO queueing, user-controlled resumption and diagnostic logging.
+- Optional MusicBrainz artist-credit enrichment using release IDs already embedded in files. MusicBrainz is supplementary: Lidarr's existing MusicBrainz-derived tags and Nova Tag's Apple Music tagging remain usable when the lookup service is unavailable.
+- MusicBrainz requests within one Nova Tag process are serialized and spaced by at least 1.1 seconds. Transient HTTP/network failures use exponential backoff; HTTP `Retry-After` seconds or dates are respected. This cannot coordinate with Lidarr or other applications sharing the public IP, so MusicBrainz enrichment remains best-effort and must never block album tagging.
 - Windows dependency management and portable packaging.
 
 The desktop application title is exactly **Nova Tag | Enhanced Apple Music Tagging**. The Python package and CLI use the compact identifier `novatag`.
 
-## 3. Validation and packaging
+## 3. MusicBrainz reliability
+
+MusicBrainz enrichment is an optional supplementary lookup. Lidarr has already applied MusicBrainz metadata to imported tracks, and Nova Tag reads the embedded release ID to retrieve structured individual artist credits. If the lookup fails, Nova Tag keeps the metadata already present and continues Apple Music tagging; a failed enrichment is not a failed album operation.
+
+The request client now serializes requests within the Nova Tag process, uses a conservative 1.1-second minimum interval (including failed attempts), applies exponential backoff to transient HTTP and network errors, and honours valid `Retry-After` values in either seconds or HTTP-date format. The process-local limiter cannot coordinate with Lidarr or other clients behind the same public IP. Automated regression coverage has been added; the changes still require CI validation.
+
+## 4. Validation and packaging
 
 The identity refactor commit is `ebb11685cc370c21df61803157878afec717c195`.
 
@@ -47,7 +55,7 @@ The identity refactor commit is `ebb11685cc370c21df61803157878afec717c195`.
 - The existing Linux test matrix and Prek workflows are also being rerun after the refactor.
 - A portable build is not considered accepted until its Windows workflow and artifact are verified.
 
-## 4. Portable application design
+## 5. Portable application design
 
 The intended distribution is one actual application executable: `dist/NovaTag.exe`. It is not an outer launcher that extracts a second application executable.
 
@@ -56,7 +64,7 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 - The executable itself is Nova Tag; there is no second Nova Tag application EXE.
 - The build smoke test checks first launch, persistence across relaunch, a single-EXE distribution and headless Lidarr event/API paths.
 
-## 5. Remaining acceptance work
+## 6. Remaining acceptance work
 
 1. Confirm the repository-wide identity scan reports no old identifiers in tracked paths or text files.
 2. Complete the Windows test suite, Prek checks and one-file portable build.
@@ -66,7 +74,7 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 6. Validate the packaged Lidarr hand-off, Task Scheduler wake-up, permissions and actual configured Windows process identity.
 7. Publish release notes and the executable checksum only after acceptance.
 
-## 6. Project rules
+## 7. Project rules
 
 - The designated repository and `main` branch are authoritative.
 - Do not create backups automatically; ask first when a separate backup is genuinely relevant.
