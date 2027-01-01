@@ -14,17 +14,17 @@ def test_frozen_app_uses_runtime_data_beside_executable(tmp_path):
     )
     expected = tmp_path / "RuntimeData"
     assert result == expected
-    assert environment["novatag_DATA_DIR"] == str(expected)
+    assert environment["NOVATAG_DATA_DIR"] == str(expected)
 
 
 def test_portable_data_directory_preserves_explicit_override(tmp_path):
     custom = tmp_path / "custom-data"
-    environment = {"novatag_DATA_DIR": str(custom)}
+    environment = {"NOVATAG_DATA_DIR": str(custom)}
     result = configure_portable_data_directory(
         executable=tmp_path / "NovaTag.exe", environ=environment, frozen=True
     )
     assert result == custom
-    assert environment["novatag_DATA_DIR"] == str(custom)
+    assert environment["NOVATAG_DATA_DIR"] == str(custom)
 
 
 def test_source_mode_does_not_change_data_directory():
