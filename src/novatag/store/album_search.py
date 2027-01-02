@@ -873,15 +873,20 @@ def _lookup_discovered_apple_candidate(link: AppleMusicLink) -> AlbumCandidate |
         query = urlencode({"id": item_id, "entity": "song", "country": storefront})
         payload = _request_json(f"{ITUNES_LOOKUP_URL}?{query}")
         results = payload.get("results", [])
-        track = next(
-            (
-                item for item in results
-                if isinstance(item, Mapping)
-                and item.get("wrapperType") == "track"
-                and int(item.get("trackId", 0) or 0) == item_id
-            ),
-            None,
-        ) if isinstance(results, list) else None
+        track = (
+            next(
+                (
+                    item
+                    for item in results
+                    if isinstance(item, Mapping)
+                    and item.get("wrapperType") == "track"
+                    and int(item.get("trackId", 0) or 0) == item_id
+                ),
+                None,
+            )
+            if isinstance(results, list)
+            else None
+        )
         if track is None:
             return None
         try:
@@ -898,7 +903,8 @@ def _lookup_discovered_apple_candidate(link: AppleMusicLink) -> AlbumCandidate |
         return None
     collection = next(
         (
-            item for item in results
+            item
+            for item in results
             if isinstance(item, Mapping)
             and item.get("wrapperType") == "collection"
             and int(item.get("collectionId", 0) or 0) == collection_id
@@ -921,7 +927,11 @@ def _lookup_discovered_apple_candidate(link: AppleMusicLink) -> AlbumCandidate |
         release_date=str(collection.get("releaseDate", "")),
         country=storefront.upper(),
         url=str(collection.get("collectionViewUrl") or link.url),
-        raw={**collection, "_novatag_storefront": storefront, "_novatag_discovery": "duckduckgo"},
+        raw={
+            **collection,
+            "_novatag_storefront": storefront,
+            "_novatag_discovery": "duckduckgo",
+        },
     )
 
 
@@ -961,7 +971,9 @@ def discover_album_editions(
             for candidate in lookup_artist_albums(
                 artist_id, country=storefront, limit=200
             ):
-                if _normalize_title(candidate.artist) == _normalize_title(local_album.artist):
+                if _normalize_title(candidate.artist) == _normalize_title(
+                    local_album.artist
+                ):
                     candidates_by_id.setdefault(candidate.collection_id, candidate)
 
     search_queries = list(
@@ -1022,8 +1034,11 @@ def discover_album_editions(
             key=lambda candidate: (
                 _normalize_album_title(candidate.title)
                 != _normalize_album_title(local_album.album),
-                _normalize_title(candidate.artist) != _normalize_title(local_album.artist),
-                abs((_parse_year(candidate.release_date) or 0) - (local_album.year or 0)),
+                _normalize_title(candidate.artist)
+                != _normalize_title(local_album.artist),
+                abs(
+                    (_parse_year(candidate.release_date) or 0) - (local_album.year or 0)
+                ),
                 candidate.collection_id,
             ),
         )[: max(limit, 1)]
@@ -1058,9 +1073,7 @@ def discover_album_editions(
         # Rule 1: Apple Music + main artist + full release title.
         # Rule 2: Apple Music + main artist + core release title.
         release_titles = _track_title_search_terms(local_album.album)
-        queries = [
-            f"Apple Music {local_album.artist} {release_titles[0]}".strip()
-        ]
+        queries = [f"Apple Music {local_album.artist} {release_titles[0]}".strip()]
         if len(release_titles) > 1:
             queries.append(
                 f"Apple Music {local_album.artist} {release_titles[1]}".strip()
@@ -1074,7 +1087,12 @@ def discover_album_editions(
             )
             try:
                 candidate = _lookup_discovered_apple_candidate(link)
-            except (novatagStoreConnectionError, TypeError, ValueError, KeyError) as error:
+            except (
+                novatagStoreConnectionError,
+                TypeError,
+                ValueError,
+                KeyError,
+            ) as error:
                 # A flaky search/lookup fallback must not break normal Apple discovery.
                 _LOG.warning(
                     "Apple lookup rejected DuckDuckGo %s ID %s: %s",
