@@ -879,3 +879,58 @@ def test_track_title_normalization_keeps_medley_as_part_of_core_title():
     assert _normalize_track_title("Medley of Samba Classics") == (
         "medleyofsambaclassics"
     )
+
+
+def test_single_title_difference_is_accepted_only_with_strong_album_evidence():
+    local = [
+        LocalTrack(f"Track {index}", 1, index, 180000 + index * 1000)
+        for index in range(1, 15)
+    ]
+    apple = [
+        {
+            "discNumber": 1,
+            "trackNumber": index,
+            "trackName": "Different Medley Description" if index == 14 else f"Track {index}",
+            "trackTimeMillis": 180000 + index * 1000 if index < 14 else 240000,
+        }
+        for index in range(1, 15)
+    ]
+    result = score_album_candidate(
+        candidate(990, 14, title="Apoteose Ao Samba"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Apoteose Ao Samba",
+        local_year=2024,
+    )
+    assert result.matched_tracks == 13
+    assert result.duration_compared == 14
+    assert result.duration_matches == 13
+    assert select_confident_candidate([result]) is result
+
+
+def test_single_title_difference_is_not_accepted_without_strong_duration_evidence():
+    local = [
+        LocalTrack(f"Track {index}", 1, index, 180000 + index * 1000)
+        for index in range(1, 15)
+    ]
+    apple = [
+        {
+            "discNumber": 1,
+            "trackNumber": index,
+            "trackName": "Different Song" if index == 14 else f"Track {index}",
+            "trackTimeMillis": 180000 + index * 1000 if index < 12 else 240000,
+        }
+        for index in range(1, 15)
+    ]
+    result = score_album_candidate(
+        candidate(991, 14, title="Apoteose Ao Samba"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Apoteose Ao Samba",
+        local_year=2024,
+    )
+    assert result.matched_tracks == 13
+    assert result.duration_matches == 11
+    assert select_confident_candidate([result]) is None
