@@ -300,24 +300,24 @@ def search_track_candidates(
 
 def _recording_version_signature(value: str) -> tuple[str, ...]:
     """Keep recording-defining suffixes distinct while ignoring guest credits."""
-    annotations = re.findall(r"[\\(\\[]([^()\\[\\]]+)[\\)\\]]", value)
-    separated = re.search(r"\\s+[-\\u2013\\u2014:]\\s+(.+)$", value)
+    annotations = re.findall(r"[\(\[]([^()\[\]]+)[\)\]]", value)
+    separated = re.search(r"\s+[-\u2013\u2014:]\s+(.+)$", value)
     if separated:
         annotations.append(separated.group(1))
     folded = " ".join(annotations).casefold()
     checks = (
-        ("remix", r"\\bremix(?:ed)?\\b"),
-        ("live", r"\\blive\\b|\\bao vivo\\b"),
-        ("acoustic", r"\\bacoustic\\b"),
-        ("instrumental", r"\\binstrumental\\b"),
-        ("karaoke", r"\\bkaraoke\\b"),
-        ("demo", r"\\bdemo\\b"),
-        ("radio-edit", r"\\bradio\\s+edit\\b"),
-        ("extended", r"\\bextended\\s+(?:mix|version|edit)\\b"),
-        ("original", r"\\boriginal\\s+(?:mix|version|recording)\\b"),
-        ("remaster", r"\\bremaster(?:ed)?\\b"),
-        ("clean", r"\\bclean\\s+(?:ver(?:sion)?|edit)\\b"),
-        ("explicit", r"\\bexplicit\\s+(?:ver(?:sion)?|edit)\\b"),
+        ("remix", r"\bremix(?:ed)?\b"),
+        ("live", r"\blive\b|\bao vivo\b"),
+        ("acoustic", r"\bacoustic\b"),
+        ("instrumental", r"\binstrumental\b"),
+        ("karaoke", r"\bkaraoke\b"),
+        ("demo", r"\bdemo\b"),
+        ("radio-edit", r"\bradio\s+edit\b"),
+        ("extended", r"\bextended\s+(?:mix|version|edit)\b"),
+        ("original", r"\boriginal\s+(?:mix|version|recording)\b"),
+        ("remaster", r"\bremaster(?:ed)?\b"),
+        ("clean", r"\bclean\s+(?:ver(?:sion)?|edit)\b"),
+        ("explicit", r"\bexplicit\s+(?:ver(?:sion)?|edit)\b"),
     )
     return tuple(label for label, pattern in checks if re.search(pattern, folded))
 
