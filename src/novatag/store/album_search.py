@@ -496,7 +496,7 @@ def _normalize_track_title(value: str) -> str:
             continue
         # A leading Medley/Pot-pourri label is not part of the core title.
         prefix = re.match(
-            r"^(?:medley|pot[\s-]?pourri|potpourri)\b\s*(?:[:\-\u2013\u2014]\s*)?",
+            r"^(?:medley|pot[\s-]?pourri|potpourri)\s*[:\-\u2013\u2014]\s*",
             value,
             flags=re.IGNORECASE,
         )

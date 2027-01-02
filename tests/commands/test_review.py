@@ -1963,7 +1963,13 @@ def test_mp3_artwork_verification_accepts_jpeg_mime_alias_and_preserves_other_pi
             "TPOS": [f"{song.disc_number}/{song.disc_total}"],
         }.get(frame_id, []),
     )
-    monkeypatch.setattr(review, "_id3_txxx_values", lambda tags, desc: [])
+    monkeypatch.setattr(
+        review,
+        "_id3_txxx_values",
+        lambda tags, desc: ["Example Artist"]
+        if desc in {"ARTISTS", "ALBUMARTISTS"}
+        else [],
+    )
 
     verified = review._verify_mp3_metadata(action)
 
