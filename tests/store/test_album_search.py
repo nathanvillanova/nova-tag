@@ -474,10 +474,11 @@ def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
         (),
         2024,
     )
-    monkeypatch.setattr(
-        album_search,
-        "_request_json",
-        lambda url: {
+    requested = []
+
+    def request(url):
+        requested.append(url)
+        return {
             "results": [
                 {
                     "wrapperType": "collection",
@@ -495,15 +496,17 @@ def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
                     "trackName": "First Song (Medley)",
                 },
             ]
-        },
-    )
-    requested = []\n    original_request = album_search._request_json\n    def request(url):\n        requested.append(url)\n        return original_request(url)\n    monkeypatch.setattr(album_search, "_request_json", request)\n    result = album_search.lookup_album_candidate_url(
+        }
+
+    monkeypatch.setattr(album_search, "_request_json", request)
+    result = album_search.lookup_album_candidate_url(
         "https://music.apple.com/sa/album/example/123?uo=4", local
     )
 
     assert result.candidate.collection_id == 123
     assert result.matched_tracks == 1
-    assert result.track_count_match\n    assert "country=sa" in requested[0]
+    assert result.track_count_match
+    assert "country=sa" in requested[0]
 
 
 def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tmp_path):

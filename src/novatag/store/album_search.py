@@ -94,7 +94,7 @@ def _album_candidates_from_results(
                 release_date=str(item.get("releaseDate", "")),
                 country=str(item.get("country", country)).upper(),
                 url=str(item.get("collectionViewUrl", "")),
-                raw=item,
+                raw={**item, "_novatag_storefront": country.lower()},
             )
         )
     return candidates
@@ -770,7 +770,7 @@ def discover_album_editions(
     )[: max(limit, 1)]
     tracks_by_collection = {
         candidate.collection_id: lookup_album_tracks(
-            candidate.collection_id, country=candidate.country.lower()
+            candidate.collection_id, country=str(candidate.raw.get("_novatag_storefront", country)).lower()
         )
         for candidate in candidates
     }
