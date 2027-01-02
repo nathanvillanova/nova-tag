@@ -884,7 +884,7 @@ def test_track_title_normalization_keeps_medley_as_part_of_core_title():
     )
 
 
-def test_single_title_difference_is_accepted_only_with_strong_album_evidence():
+def test_minor_spelling_difference_is_accepted_only_with_strong_album_evidence():
     local = [
         LocalTrack(f"Track {index}", 1, index, 180000 + index * 1000)
         for index in range(1, 15)
@@ -893,7 +893,7 @@ def test_single_title_difference_is_accepted_only_with_strong_album_evidence():
         {
             "discNumber": 1,
             "trackNumber": index,
-            "trackName": "Different Medley Description"
+            "trackName": "Trak 14"
             if index == 14
             else f"Track {index}",
             "trackTimeMillis": 180000 + index * 1000 if index < 14 else 240000,
@@ -941,7 +941,7 @@ def test_single_title_difference_is_not_accepted_without_strong_duration_evidenc
     assert select_confident_candidate([result]) is None
 
 
-def test_single_title_difference_is_accepted_by_shared_review_gate():
+def test_minor_spelling_difference_is_accepted_by_shared_review_gate():
     local = [
         LocalTrack(f"Track {index}", 1, index, 180000 + index * 1000)
         for index in range(1, 15)
@@ -970,5 +970,142 @@ def test_single_title_difference_is_accepted_by_shared_review_gate():
     assert candidate_track_match_is_acceptable(result)
     assert result.track_mismatches == (
         "disc 1, track 14: local='Track 14' (core='track14'); "
-        "Apple='Different Medley Description' (core='different')",
+        "Apple='Trak 14' (core='trak14')",
     )
+
+
+def test_golden_explicit_and_clean_versions_match_and_wrong_count_ranks_lower():
+    titles = [
+        "Standing Next to You",
+        "Yes or No",
+        "Seven",
+        "3D",
+        "Please Don't Change",
+        "Hate You",
+        "Somebody",
+        "Too Sad to Dance",
+        "Shot Glass of Tears",
+        "Closer to You",
+        "Seven",
+    ]
+    local = [
+        LocalTrack(title, 1, index, 180000 + index * 1000)
+        for index, title in enumerate(titles, 1)
+    ]
+    apple = [
+        {
+            "discNumber": 1,
+            "trackNumber": index,
+            "trackName": (
+                "Seven (Explicit Ver.)"
+                if index == 3
+                else "Seven (Clean Ver.)"
+                if index == 11
+                else title
+            ),
+            "trackTimeMillis": 180000 + index * 1000,
+        }
+        for index, title in enumerate(titles, 1)
+    ]
+    correct = score_album_candidate(
+        candidate(1001, 11, title="GOLDEN"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="GOLDEN",
+        local_year=2024,
+    )
+    expanded_tracks = apple + [
+        {
+            "discNumber": 1,
+            "trackNumber": index,
+            "trackName": f"Bonus Track {index}",
+            "trackTimeMillis": 200000 + index * 1000,
+        }
+        for index in range(12, 15)
+    ]
+    expanded = score_album_candidate(
+        candidate(1002, 14, title="GOLDEN"),
+        local,
+        expanded_tracks,
+        local_album_artist="Example Artist",
+        local_album_title="GOLDEN",
+        local_year=2024,
+    )
+
+    assert correct.matched_tracks == 11
+    assert correct.track_mismatches == ()
+    assert correct.score == 100
+    assert expanded.track_count_match is False
+    assert correct.score - expanded.score >= 8
+    assert select_confident_candidate([correct, expanded]) is correct
+
+
+def test_dynamic_parenthetical_suffix_is_inferred_from_matching_core_and_album_evidence():
+    local = [
+        LocalTrack("First Song", 1, 1, 180000),
+        LocalTrack("Second Song", 1, 2, 200000),
+        LocalTrack("Third Song", 1, 3, 220000),
+    ]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
+        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song (Recorded for the film)"},
+        {"discNumber": 1, "trackNumber": 3, "trackName": "Third Song"},
+    ]
+    apple[0]["trackTimeMillis"] = 180000
+    apple[1]["trackTimeMillis"] = 200000
+    apple[2]["trackTimeMillis"] = 220000
+    result = score_album_candidate(
+        candidate(1003, 3, title="Example Album"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Example Album",
+        local_year=2024,
+    )
+
+    assert result.matched_tracks == 2
+    assert result.track_title_similarities == (1.0,)
+    assert candidate_track_match_is_acceptable(result)
+
+
+def test_multiple_minor_spelling_differences_are_accepted_with_full_corroboration():
+    local_titles = [
+        "Lua do Meus Sonhos",
+        "Another Song",
+        "Third Song",
+        "Fourth Song",
+    ]
+    apple_titles = [
+        "Lua dos Meus Sonhos",
+        "Anothr Song",
+        "Third Song",
+        "Fourth Song",
+    ]
+    local = [
+        LocalTrack(title, 1, index, 180000 + index * 1000)
+        for index, title in enumerate(local_titles, 1)
+    ]
+    apple = [
+        {
+            "discNumber": 1,
+            "trackNumber": index,
+            "trackName": title,
+            "trackTimeMillis": 180000 + index * 1000,
+        }
+        for index, title in enumerate(apple_titles, 1)
+    ]
+    result = score_album_candidate(
+        candidate(1004, 4, title="Example Album"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Example Album",
+        local_year=2024,
+    )
+
+    assert result.matched_tracks == 2
+    assert len(result.track_title_similarities) == 2
+    assert all(value >= 0.90 for value in result.track_title_similarities)
+    assert candidate_track_match_is_acceptable(result)
+    assert select_confident_candidate([result]) is result
