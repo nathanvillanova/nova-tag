@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; album-wide artist-credit reconciliation passed automated validation and the Dune real-album retest; broader acceptance testing remains
+**Release state:** Development; album matching and richer artist-credit reconciliation are implemented and have passed the Python test matrix and Prek; Windows portable acceptance is pending
 
 ## 1. Identity refactor
 
@@ -26,7 +26,7 @@ There is no settings/data migration requirement for this single-user project. Th
 Nova Tag's core tagging, artwork, review and Lidarr source workflows are implemented.
 
 - Apple Music catalogue search, edition selection and track matching.
-- MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata. Artist credits are reconciled album-wide: combined credits are expanded only when they uniquely match known whole artist names, and an album artist is added to a track only when independently corroborated as a track artist on at least half the album (minimum two tracks). Standard ARTIST and structured ARTISTS are completed without splitting genuine compound names.
+- MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata. Track and album artist credits are reconciled across Apple Music, existing embedded tags and MusicBrainz. Richer individual credits are retained; display tags are expanded only when they omit known artists. Combined credits are expanded only when they uniquely match known whole artist names, and album-wide evidence is used to complete missing track credits without blindly splitting genuine compound names.
 - Album matching compares core titles and ignores recognized trailing release descriptors such as Single, EP, Deluxe Edition, Remastered, Original Soundtrack and Soundtrack from the Motion Picture, regardless of whether Apple/Lidarr present them in parentheses, brackets or after a separator. Meaningful title text remains significant. A differing album-artist display no longer blocks automatic selection when the core album title, complete track count, unique positions, every track title and all comparable durations match. A weak alternative candidate does not override that complete match.
 - Artist credits from Apple Music, existing embedded tags and MusicBrainz are merged rather than replaced. The richer set of individual track artists and album artists wins. ARTIST/ARTISTS and ALBUMARTIST/ALBUMARTISTS are expanded into individual values only when the display credit omits one or more known individual identities; complete display credits remain unchanged when their structured tags already contain the same artists.
 - M4A read-back verification accepts the 8-byte signed integer representation Mutagen uses for large Apple catalogue IDs, as well as the usual 4-byte form.
@@ -56,7 +56,18 @@ The 2027-01-01 Dune: Part Three test exposed two independent issues:
 
 Regression tests cover the Dune title suffix, large Apple catalogue ID, missing standard ARTIST credit and missing structured ARTISTS credit. The title/ID fixes are in commit `d1141789f10fa5bbcd016d84021133b1f141f74c`; album-wide artist reconciliation is in commit `cb14cdb7bf23dcaab20687ce40d8d9465f30a96f`. The reconciliation no longer uses the preservation-only workaround.
 
-## 5. Validation and packaging
+## 5. Wanda Sá matching and richer-credit correction
+
+The 2027-01-02 Wanda Sá — *Swingueira* test exposed two artist-credit issues:
+
+- Apple Music returned Wanda Sá, while MusicBrainz supplied Wanda Sá and Roberto Menescal. The candidate had matching album title, all 13 track titles and positions, and all 13 comparable durations, but the artist-display difference downgraded the score and forced manual selection. Complete core evidence now makes this a full match; a low-scoring alternative cannot force a manual choice.
+- Artist credits from Apple Music, existing embedded tags and MusicBrainz are merged. The richest individual track and album artist sets are retained. ARTIST/ARTISTS and ALBUMARTIST/ALBUMARTISTS are expanded only when the display credit omits known contributors. When the display is already complete and the structured tags contain the same artists, the display is left unchanged. Both MP3 and M4A writers and read-back verification support multi-value ALBUMARTIST output.
+
+Regression coverage includes a full match despite differing album-artist credits, automatic selection with a weak alternative, richer MusicBrainz/existing credits, conditional track and album display expansion, and preservation of complete combined display credits. The full Python test matrix passed on 3.12–3.15 and Prek passed in commit `4ae94a9d`. Windows validation and the new one-file portable smoke test were still running when this status was recorded.
+
+The separate MP3 artwork verification failure seen in the same Wanda Sá run is not part of this artist-credit correction and remains open for its own investigation.
+
+## 6. Validation and packaging
 
 The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e550b08d0`.
 
