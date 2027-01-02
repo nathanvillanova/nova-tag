@@ -327,21 +327,24 @@ def score_single_track_candidate(
     version_match = _recording_version_signature(local_track.title) == (
         _recording_version_signature(remote_title)
     )
-    artist_match = bool(local_artist.strip()) and (
+    artist_match = bool(local_artist.strip() and remote_artist) and (
         _normalize_title(local_artist) == _normalize_title(remote_artist)
     )
     remote_duration = candidate.raw.get("trackTimeMillis")
-    duration_compared = bool(
-        local_track.duration_ms
-        and isinstance(remote_duration, (int, float))
-        and remote_duration > 0
+    local_duration = local_track.duration_ms
+    remote_duration_ms = (
+        int(remote_duration)
+        if isinstance(remote_duration, (int, float)) and remote_duration > 0
+        else None
     )
-    duration_matches = int(
-        duration_compared and abs(local_track.duration_ms - int(remote_duration)) <= 3000
+    duration_compared = bool(local_duration and remote_duration_ms)
+    duration_difference = (
+        abs(local_duration - remote_duration_ms)
+        if local_duration is not None and remote_duration_ms is not None
+        else None
     )
-    duration_close = bool(
-        duration_compared and abs(local_track.duration_ms - int(remote_duration)) <= 10000
-    )
+    duration_matches = int(duration_difference is not None and duration_difference <= 3000)
+    duration_close = bool(duration_difference is not None and duration_difference <= 10000)
     reasons: list[str] = []
     score = 0.0
     if title_match:
@@ -369,10 +372,6 @@ def score_single_track_candidate(
         reasons.append("track duration differs by more than 10 seconds")
     else:
         reasons.append("no comparable track duration")
-    local_year = None
-    if candidate.raw.get("releaseDate"):
-        local_year = _parse_year(str(candidate.raw.get("releaseDate")))
-    # Album year is corroborating evidence only; it cannot replace recording identity.
     if title_match and version_match and artist_match and (not duration_compared or duration_close):
         matched = 1
     else:
@@ -508,10 +507,15 @@ def score_album_candidate(
         else:
             local_normalized = _normalize_track_title(local.title)
             remote_normalized = _normalize_track_title(remote_title)
+            version_note = (
+                " (recording version differs)"
+                if core_titles_match and not version_matches
+                else ""
+            )
             track_mismatches.append(
                 f"disc {local.disc_number}, track {local.track_number}: "
                 f"local={local.title!r} (core={local_normalized!r}); "
-                f"Apple={remote_title!r} (core={remote_normalized!r})"
+                f"Apple={remote_title!r} (core={remote_normalized!r}){version_note}"
             )
             track_title_similarities.append(
                 _track_title_similarity(local.title, remote_title)
