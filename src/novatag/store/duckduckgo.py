@@ -43,7 +43,7 @@ class _ResultParser(HTMLParser):
 def _unwrap_result_url(value: str) -> str:
     absolute = urljoin("https://duckduckgo.com", value)
     parsed = urlsplit(absolute)
-    if parsed.hostname and parsed.hostname.endswith("duckduckgo.com"):
+    if parsed.hostname in {"duckduckgo.com", "www.duckduckgo.com"}:
         target = parse_qs(parsed.query).get("uddg", [])
         if target:
             return unquote(target[0])
@@ -67,7 +67,13 @@ def extract_apple_music_links(
             parsed = urlsplit(url)
         except ValueError:
             continue
-        if parsed.scheme != "https" or parsed.hostname != "music.apple.com":
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname != "music.apple.com"
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.port is not None
+        ):
             continue
         parts = [part for part in parsed.path.split("/") if part]
         if len(parts) < 4 or parts[1] not in {"album", "song"} or not parts[-1].isdigit():
