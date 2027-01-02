@@ -244,3 +244,13 @@ The real-folder retest still omitted the correct I Remember (John Summit Remix) 
 - Added a regression test using the real Apple collection ID 1694391509 and combined artist credit. It verifies the fallback query and that the collaborative Single is recovered.
 - Full edition validation and automatic-selection confidence rules remain unchanged. The new fallback only improves candidate retrieval.
 - CI and portable build validation are pending for this follow-up.
+
+
+## 17. January 2 Apple song-search candidate merge
+
+The artist-assisted song query now always runs alongside the original title-only query, even when the first query returns one or more valid candidates. Both result sets are filtered using the same normalized local track title and artist-credit checks, then merged and deduplicated by Apple collection ID. This ensures downstream edition scoring can compare candidates surfaced by either search rather than prematurely stopping at the first non-empty result set.
+
+- Added regression coverage where the title-only query returns an incomplete candidate set and the artist-assisted query adds the correct collaborative Single while repeating an existing candidate.
+- Added explicit deduplication coverage for the same collection appearing in both query responses.
+- Exact track-title and local artist-credit filtering remains in place. Edition scoring, track-count/position checks, duration checks, ambiguity handling and manual URL validation are unchanged.
+- Validation and portable build for this follow-up are pending.
