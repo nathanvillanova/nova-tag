@@ -862,6 +862,26 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
     )
 
 
+def _release_title_search_terms(value: str) -> tuple[str, ...]:
+    """Return the full release title and its core title without trailing labels."""
+    full_title = value.strip()
+    core_title = full_title
+    while core_title:
+        bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", core_title)
+        separated = re.search(r"\s+[-\u2013\u2014:]\s+(.+)$", core_title)
+        match = bracketed or separated
+        if not match:
+            break
+        annotation = match.group(1).strip()
+        if not (
+            _is_album_release_annotation(annotation)
+            or _is_track_title_annotation(annotation)
+        ):
+            break
+        core_title = core_title[: match.start()].strip()
+    return tuple(dict.fromkeys(title for title in (full_title, core_title) if title))
+
+
 def _lookup_discovered_apple_candidate(link: AppleMusicLink) -> AlbumCandidate | None:
     """Resolve a DuckDuckGo Apple Music link through Apple's catalogue API."""
     storefront = link.storefront.lower()
@@ -1070,7 +1090,7 @@ def discover_album_editions(
     if not has_credible_edition:
         # Rule 1: Apple Music + main artist + full release title.
         # Rule 2: Apple Music + main artist + core release title.
-        release_titles = _track_title_search_terms(local_album.album)
+        release_titles = _release_title_search_terms(local_album.album)
         queries = [f"Apple Music {local_album.artist} {release_titles[0]}".strip()]
         if len(release_titles) > 1:
             queries.append(
