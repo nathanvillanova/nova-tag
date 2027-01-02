@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 from collections.abc import Iterable
 from collections.abc import Mapping
@@ -26,7 +27,11 @@ def extract_songs(metadata_json: str) -> list[Song]:
     if "results" not in itunes_data or not itunes_data["results"]:
         raise novatagError("Apple Music/iTunes Store metadata results empty")
 
-    return _find_songs(itunes_data["results"], _find_album(itunes_data["results"]))
+    album = _find_album(itunes_data["results"])
+    album.content_rating = _collection_content_rating(itunes_data["results"], album.content_rating)
+    songs = _find_songs(itunes_data["results"], album)
+    _log_content_rating_conflicts(songs, album.content_rating)
+    return songs
 
 
 def _find_album(music_data: Iterable[Mapping[str, Any]]) -> Album:
@@ -53,7 +58,84 @@ def to_album(item: Mapping[str, Any]) -> Album:
         copyright=extract_by_key(StoreKey.COPYRIGHT, item),
         artwork_url=extract_by_key(StoreKey.ARTWORK_URL, item),
         release_date=str(item.get("releaseDate", "") or ""),
+        content_rating=_normalise_content_rating(
+            item.get("contentRating")
+            or item.get("contentAdvisoryRating")
+            or item.get("collectionExplicitness")
+        ),
     )
+
+
+def _normalise_content_rating(value: Any) -> str:
+    """Map Apple album/song rating fields to the iTunes advisory values."""
+    normalized = re.sub(r"[^a-z]", "", str(value or "").casefold())
+    if normalized == "explicit":
+        return "explicit"
+    if normalized in {"clean", "cleaned"}:
+        return "cleaned"
+    if normalized in {"notexplicit", "none"}:
+        return "notExplicit"
+    return ""
+
+
+def _collection_content_rating(
+    items: Iterable[Mapping[str, Any]], album_rating: str = ""
+) -> str:
+    """Resolve the collection rating, preferring an explicit signal over clean."""
+    ratings = [album_rating]
+    ratings.extend(
+        _normalise_content_rating(
+            item.get("collectionExplicitness")
+            or item.get("collectionContentRating")
+        )
+        for item in items
+    )
+    normalized = [rating for rating in ratings if rating]
+    if "explicit" in normalized:
+        return "explicit"
+    if "cleaned" in normalized:
+        return "cleaned"
+    if "notExplicit" in normalized:
+        return "notExplicit"
+    return ""
+
+
+def _track_content_rating(album: Album, item: Mapping[str, Any]) -> str:
+    """Keep track-level ratings authoritative; use collection rating only as fallback."""
+    track_values = [
+        _normalise_content_rating(item.get(key))
+        for key in ("trackExplicitness", "contentRating", "contentAdvisoryRating")
+    ]
+    track_values = [value for value in track_values if value]
+    if "explicit" in track_values:
+        return "explicit"
+    if track_values:
+        return track_values[0]
+    return album.content_rating or "notExplicit"
+
+
+def _log_content_rating_conflicts(songs: list[Song], album_rating: str) -> None:
+    """Make catalogue-level and per-track rating disagreements visible in logs."""
+    if not album_rating:
+        return
+    for song in songs:
+        if album_rating == "cleaned" and song.rating == "explicit":
+            logging.warning(
+                "Apple content-rating conflict at disc %s, track %s (%s): "
+                "collection is clean but track is explicit; preserving explicit track rating.",
+                song.disc_number,
+                song.track_number,
+                song.title,
+            )
+        elif album_rating == "explicit" and song.rating != "explicit":
+            logging.warning(
+                "Apple content-rating conflict at disc %s, track %s (%s): "
+                "collection is explicit but track is %s; preserving track-level rating.",
+                song.disc_number,
+                song.track_number,
+                song.title,
+                song.rating,
+            )
 
 
 def _has_feature_credit(value: str) -> bool:
@@ -96,7 +178,7 @@ def to_song(album: Album, item: Mapping[str, Any]) -> Song:
         content_id=extract_by_key(StoreKey.CONTENT_ID, item),
         collection_id=extract_by_key(StoreKey.COLLECTION_ID, item),
         # TODO convert to enum?
-        rating=extract_by_key(StoreKey.RATING, item),
+        rating=_track_content_rating(album, item),
         # TODO convert to enum?
         media_kind=extract_by_key(StoreKey.MEDIA_KIND, item),
         compilation=is_compilation,

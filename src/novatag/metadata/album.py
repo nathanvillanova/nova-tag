@@ -12,6 +12,7 @@ class Album:
     release_date: str = ""
     original_release_date: str = ""
     original_release_year: str = ""
+    content_rating: str = ""
 
     def __post_init__(self) -> None:
         # Legacy iTunes lookup data has only a combined display credit.

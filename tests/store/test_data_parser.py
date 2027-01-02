@@ -200,3 +200,79 @@ def test_to_song_prefers_featured_credit_from_censored_title_when_needed(test_al
     )
 
     assert song.title == "Shut Up (feat. Suku)"
+
+
+
+def test_to_album_reads_collection_explicitness():
+    album = to_album(
+        {
+            "artistName": "Artist",
+            "copyright": "Copyright",
+            "artworkUrl100": "cover",
+            "collectionExplicitness": "explicit",
+        }
+    )
+    assert album.content_rating == "explicit"
+
+
+def test_track_explicit_rating_overrides_clean_collection_and_logs_conflict(
+    caplog, test_album
+):
+    test_album.content_rating = "cleaned"
+    song = to_song(
+        test_album,
+        {
+            "kind": "song",
+            "trackNumber": 1,
+            "trackCount": 1,
+            "discNumber": 1,
+            "discCount": 1,
+            "trackCensoredName": "Explicit Track",
+            "artistName": "Artist",
+            "releaseDate": "2025-01-01T00:00:00Z",
+            "primaryGenreName": "Rock",
+            "collectionCensoredName": "Album",
+            "trackId": 10,
+            "collectionId": 20,
+            "trackExplicitness": "explicit",
+        },
+    )
+    from novatag.store.data_parser import _log_content_rating_conflicts
+
+    _log_content_rating_conflicts([song], test_album.content_rating)
+    assert song.rating == "explicit"
+    assert "collection is clean but track is explicit" in caplog.text
+
+
+def test_missing_track_rating_falls_back_to_collection_rating(test_album):
+    test_album.content_rating = "explicit"
+    song = to_song(
+        test_album,
+        {
+            "kind": "song",
+            "trackNumber": 1,
+            "trackCount": 1,
+            "discNumber": 1,
+            "discCount": 1,
+            "trackCensoredName": "Track",
+            "artistName": "Artist",
+            "releaseDate": "2025-01-01T00:00:00Z",
+            "primaryGenreName": "Rock",
+            "collectionCensoredName": "Album",
+            "trackId": 10,
+            "collectionId": 20,
+        },
+    )
+    assert song.rating == "explicit"
+
+
+def test_collection_rating_is_resolved_from_track_lookup_rows():
+    from novatag.store.data_parser import _collection_content_rating
+
+    assert _collection_content_rating(
+        [
+            {"collectionExplicitness": "cleaned"},
+            {"collectionExplicitness": "explicit"},
+            {"collectionExplicitness": "notExplicit"},
+        ]
+    ) == "explicit"

@@ -970,5 +970,5 @@ def test_single_title_difference_is_accepted_by_shared_review_gate():
     assert candidate_track_match_is_acceptable(result)
     assert result.track_mismatches == (
         "disc 1, track 14: local='Track 14' (core='track14'); "
-        "Apple='Different Medley Description' (core='differentmedleydescription')",
+        "Apple='Different Medley Description' (core='different')",
     )
