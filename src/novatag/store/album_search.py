@@ -57,13 +57,13 @@ class CandidateScore:
     compared_tracks: int
     track_count_match: bool
     duration_matches: int
-    duration_compared: int
     reasons: tuple[str, ...]
     album_artist_match: bool | None = None
     year_match: bool | None = None
     total_local_tracks: int = 0
     positions_unambiguous: bool = True
     album_title_match: bool | None = None
+    duration_compared: int = 0
 
 
 def _album_candidates_from_results(
