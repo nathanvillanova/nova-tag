@@ -1,9 +1,9 @@
 from novatag.store.album_search import AlbumCandidate
+from novatag.store.album_search import candidate_track_match_is_acceptable
 from novatag.store.album_search import LocalAlbum
 from novatag.store.album_search import LocalTrack
 from novatag.store.album_search import rank_album_candidates
 from novatag.store.album_search import score_album_candidate
-from novatag.store.album_search import candidate_track_match_is_acceptable
 from novatag.store.album_search import select_confident_candidate
 
 
@@ -1068,8 +1068,6 @@ def test_dynamic_parenthetical_suffix_is_inferred_from_matching_core_and_album_e
     )
 
     assert result.matched_tracks == 2
-    from novatag.store.album_search import candidate_track_match_is_acceptable
-
     assert result.track_title_similarities == (1.0,)
     assert candidate_track_match_is_acceptable(result)
 
