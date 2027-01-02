@@ -7,6 +7,7 @@ never silently chooses an edition when the evidence is ambiguous.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from difflib import SequenceMatcher
 import stat
@@ -23,9 +24,11 @@ from mutagen import File as MutagenFile
 
 from novatag.errors import novatagStoreConnectionError
 from novatag.store.apple_music_cache import get_json
+from novatag.store.duckduckgo import AppleMusicLink, search_apple_music_links
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
 ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup"
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,7 @@ class LocalTrack:
     disc_number: int = 1
     track_number: int = 0
     duration_ms: int | None = None
+    artist: str = ""
 
 
 @dataclass(frozen=True)
@@ -180,53 +184,129 @@ def lookup_artist_albums(
     return _album_candidates_from_results(payload.get("results"), country)
 
 
+def _artist_credit_matches(local_artist: str, apple_credits: Sequence[str]) -> bool:
+    """Match one local artist identity within Apple combined display credits."""
+    target = _normalize_title(local_artist)
+    if not target:
+        return False
+    for credit in apple_credits:
+        if _normalize_title(credit) == target:
+            return True
+        parts = re.split(
+            r"\s*(?:,|&|\band\b|\bfeat(?:uring)?\.?|\bft\.?)\s*",
+            credit,
+            flags=re.IGNORECASE,
+        )
+        if any(_normalize_title(part) == target for part in parts):
+            return True
+    return False
+
+
+def _track_title_search_terms(track_title: str) -> tuple[str, ...]:
+    """Return the full title and its core title for broader Apple song search."""
+    core = track_title.strip()
+    previous = None
+    while core != previous:
+        previous = core
+        bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", core)
+        separated = re.search(r"\s*[-\u2013\u2014:]\s*(.+)$", core)
+        match = bracketed or separated
+        if match and _is_track_title_annotation(match.group(1)):
+            core = core[: match.start()].strip()
+            continue
+        suffix = re.search(
+            r"\s+(medley|pot[\s-]?pourri|potpourri)\b.*$",
+            core,
+            re.IGNORECASE,
+        )
+        if suffix:
+            core = core[: suffix.start()].strip()
+            continue
+        prefix = re.match(
+            r"^(?:medley|pot[\s-]?pourri|potpourri)\s*[:\-\u2013\u2014]\s*",
+            core,
+            re.IGNORECASE,
+        )
+        if prefix:
+            core = core[prefix.end() :].strip()
+    return tuple(dict.fromkeys(term for term in (track_title.strip(), core) if term))
+
+
 def search_track_album_candidates(
     track_title: str,
     local_album_artist: str,
     country: str = "us",
     limit: int = 50,
+    *,
+    local_track_artist: str = "",
+    search_term: str | None = None,
 ) -> list[AlbumCandidate]:
-    """Reverse-discover albums through exact local track titles in Apple's song index."""
-    if not track_title.strip() or not local_album_artist.strip():
+    """Reverse-discover releases through title-only and artist-assisted song searches."""
+    local_artists = list(
+        dict.fromkeys(
+            value.strip()
+            for value in (local_album_artist, local_track_artist)
+            if value and value.strip()
+        )
+    )
+    if not track_title.strip() or not local_artists:
         return []
-    query = urlencode(
-        {
-            "term": track_title,
+
+    title_term = search_term or track_title
+    # Run both queries even when the first finds candidates. Apple's
+    # songTerm-only ranking can return an incomplete set, while the broader
+    # artist-assisted query can surface collaborative editions. Merge by
+    # collection ID so downstream edition scoring sees the complete set.
+    queries = (
+        (title_term, "songTerm", max(1, min(int(limit), 200))),
+        (" ".join((title_term, *local_artists)), None, 200),
+    )
+    candidates_by_id: dict[int, AlbumCandidate] = {}
+    for term, attribute, query_limit in queries:
+        parameters: dict[str, str | int] = {
+            "term": term,
             "media": "music",
             "entity": "song",
-            "attribute": "songTerm",
-            "limit": max(1, min(int(limit), 200)),
+            "limit": query_limit,
             "country": country.lower(),
         }
-    )
-    payload = _request_json(f"{ITUNES_SEARCH_URL}?{query}")
-    results = payload.get("results", [])
-    if not isinstance(results, list):
-        return []
-    candidates: list[AlbumCandidate] = []
-    seen: set[int] = set()
-    for item in results:
-        if not isinstance(item, Mapping) or item.get("wrapperType") != "track":
+        if attribute:
+            parameters["attribute"] = attribute
+        payload = _request_json(f"{ITUNES_SEARCH_URL}?{urlencode(parameters)}")
+        results = payload.get("results", [])
+        if not isinstance(results, list):
             continue
-        if _normalize_track_title(
-            str(item.get("trackName", ""))
-        ) != _normalize_track_title(track_title):
-            continue
-        album_artist = str(
-            item.get("collectionArtistName") or item.get("artistName") or ""
-        )
-        if _normalize_title(album_artist) != _normalize_title(local_album_artist):
-            continue
-        try:
-            collection_id = int(item["collectionId"])
-            track_count = int(item.get("trackCount", 0))
-        except (KeyError, TypeError, ValueError):
-            continue
-        if collection_id in seen or not str(item.get("collectionName", "")).strip():
-            continue
-        seen.add(collection_id)
-        candidates.append(
-            AlbumCandidate(
+
+        for item in results:
+            if not isinstance(item, Mapping) or item.get("wrapperType") != "track":
+                continue
+            if _normalize_track_title(
+                str(item.get("trackName", ""))
+            ) != _normalize_track_title(track_title):
+                continue
+            album_artist = str(
+                item.get("collectionArtistName") or item.get("artistName") or ""
+            )
+            apple_credits = [
+                str(item.get("artistName") or ""),
+                str(item.get("collectionArtistName") or ""),
+            ]
+            if not any(
+                _artist_credit_matches(local_artist, apple_credits)
+                for local_artist in local_artists
+            ):
+                continue
+            try:
+                collection_id = int(item["collectionId"])
+                track_count = int(item.get("trackCount", 0))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (
+                collection_id in candidates_by_id
+                or not str(item.get("collectionName", "")).strip()
+            ):
+                continue
+            candidates_by_id[collection_id] = AlbumCandidate(
                 collection_id=collection_id,
                 title=str(item["collectionName"]),
                 artist=album_artist,
@@ -236,8 +316,7 @@ def search_track_album_candidates(
                 url=str(item.get("collectionViewUrl", "")),
                 raw={**item, "_novatag_storefront": country.lower()},
             )
-        )
-    return candidates
+    return list(candidates_by_id.values())
 
 
 def lookup_album_tracks(
@@ -379,9 +458,7 @@ def score_album_candidate(
 
     artist_match: bool | None = None
     if local_album_artist:
-        artist_match = _normalize_title(local_album_artist) == _normalize_title(
-            candidate.artist
-        )
+        artist_match = _artist_credit_matches(local_album_artist, [candidate.artist])
         if artist_match:
             score += 20
             reasons.append("album artist matches")
@@ -771,7 +848,7 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
         length = getattr(info, "length", None)
         if isinstance(length, (int, float)) and length > 0:
             duration_ms = round(length * 1000)
-        local_tracks.append(LocalTrack(title, disc, track, duration_ms))
+        local_tracks.append(LocalTrack(title, disc, track, duration_ms, track_artist))
 
     artist = (
         _consistent_value(album_artists, "album artist")
@@ -785,17 +862,106 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
     )
 
 
+def _release_title_search_terms(value: str) -> tuple[str, ...]:
+    """Return the full release title and its core title without trailing labels."""
+    full_title = value.strip()
+    core_title = full_title
+    while core_title:
+        bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", core_title)
+        separated = re.search(r"\s+[-\u2013\u2014:]\s+(.+)$", core_title)
+        match = bracketed or separated
+        if not match:
+            break
+        annotation = match.group(1).strip()
+        if not (
+            _is_album_release_annotation(annotation)
+            or _is_track_title_annotation(annotation)
+        ):
+            break
+        core_title = core_title[: match.start()].strip()
+    return tuple(dict.fromkeys(title for title in (full_title, core_title) if title))
+
+
+def _lookup_discovered_apple_candidate(link: AppleMusicLink) -> AlbumCandidate | None:
+    """Resolve a DuckDuckGo Apple Music link through Apple's catalogue API."""
+    storefront = link.storefront.lower()
+    item_id = int(link.item_id)
+    item_type = link.item_type
+    if item_type == "song":
+        query = urlencode({"id": item_id, "entity": "song", "country": storefront})
+        payload = _request_json(f"{ITUNES_LOOKUP_URL}?{query}")
+        results = payload.get("results", [])
+        track = (
+            next(
+                (
+                    item
+                    for item in results
+                    if isinstance(item, Mapping)
+                    and item.get("wrapperType") == "track"
+                    and int(item.get("trackId", 0) or 0) == item_id
+                ),
+                None,
+            )
+            if isinstance(results, list)
+            else None
+        )
+        if track is None:
+            return None
+        try:
+            collection_id = int(track["collectionId"])
+        except (KeyError, TypeError, ValueError):
+            return None
+    else:
+        collection_id = item_id
+
+    query = urlencode({"id": collection_id, "entity": "song", "country": storefront})
+    payload = _request_json(f"{ITUNES_LOOKUP_URL}?{query}")
+    results = payload.get("results", [])
+    if not isinstance(results, list):
+        return None
+    collection = next(
+        (
+            item
+            for item in results
+            if isinstance(item, Mapping)
+            and item.get("wrapperType") == "collection"
+            and int(item.get("collectionId", 0) or 0) == collection_id
+        ),
+        None,
+    )
+    if collection is None:
+        return None
+    try:
+        track_count = int(collection.get("trackCount", 0))
+    except (TypeError, ValueError):
+        return None
+    if track_count < 1:
+        return None
+    return AlbumCandidate(
+        collection_id=collection_id,
+        title=str(collection.get("collectionName", "")),
+        artist=str(collection.get("artistName", "")),
+        track_count=track_count,
+        release_date=str(collection.get("releaseDate", "")),
+        country=storefront.upper(),
+        url=str(collection.get("collectionViewUrl") or link.url),
+        raw={
+            **collection,
+            "_novatag_storefront": storefront,
+            "_novatag_discovery": "duckduckgo",
+        },
+    )
+
+
 def discover_album_editions(
     folder: Path,
     country: str = "us",
     limit: int = 50,
 ) -> tuple[LocalAlbum, list[CandidateScore]]:
-    """Search Apple's artist catalogue first, then broaden text discovery."""
+    """Search Apple first; use DuckDuckGo IDs only when Apple finds no credible edition."""
     local_album = inspect_local_album(folder)
     candidates_by_id: dict[int, AlbumCandidate] = {}
 
-    # A text album search can omit an otherwise available release. Resolve the
-    # exact artist identity first, then enumerate its Apple catalogue by ID.
     artist_terms = list(
         dict.fromkeys(
             term
@@ -806,8 +972,6 @@ def discover_album_editions(
             if term
         )
     )
-    # Apple Music catalogues are storefront-specific. Search the supplied
-    # storefront first, then principal markets including Brazil and Portugal.
     storefronts = tuple(
         dict.fromkeys((country.lower(), "br", "pt", "us", "gb", "es", "sa"))
     )
@@ -830,8 +994,6 @@ def discover_album_editions(
                 ):
                     candidates_by_id.setdefault(candidate.collection_id, candidate)
 
-    # Keep several independent Apple Search API query shapes. The explicit
-    # albumTerm query reduces unrelated track/artist matches in broad results.
     search_queries = list(
         dict.fromkeys(
             (term, attribute)
@@ -854,9 +1016,6 @@ def discover_album_editions(
             ):
                 candidates_by_id.setdefault(candidate.collection_id, candidate)
 
-    # Reverse-search several distinctive local song titles. Apple's song
-    # results expose collection IDs, allowing album recovery even when the
-    # artist album catalogue and album-name index both omit a release.
     track_titles = list(
         dict.fromkeys(
             track.title
@@ -868,39 +1027,114 @@ def discover_album_editions(
             if track.title.strip()
         )
     )[:4]
-    for storefront in tuple(dict.fromkeys((country.lower(), "br"))):
+    for storefront in storefronts:
         for track_title in track_titles:
-            for candidate in search_track_album_candidates(
-                track_title, local_album.artist, country=storefront, limit=50
-            ):
-                candidates_by_id.setdefault(candidate.collection_id, candidate)
+            local_track = next(
+                track for track in local_album.tracks if track.title == track_title
+            )
+            for search_term in _track_title_search_terms(track_title):
+                for candidate in search_track_album_candidates(
+                    track_title,
+                    local_album.artist,
+                    country=storefront,
+                    limit=50,
+                    local_track_artist=local_track.artist,
+                    search_term=search_term,
+                ):
+                    candidates_by_id.setdefault(candidate.collection_id, candidate)
 
-    # Search all artist-catalogue results before truncating. Exact title and
-    # artist matches are prioritised, but every candidate is still track-checked.
-    candidates = sorted(
-        candidates_by_id.values(),
-        key=lambda candidate: (
-            _normalize_title(candidate.title) != _normalize_title(local_album.album),
-            _normalize_title(candidate.artist) != _normalize_title(local_album.artist),
-            abs((_parse_year(candidate.release_date) or 0) - (local_album.year or 0)),
-            candidate.collection_id,
-        ),
-    )[: max(limit, 1)]
-    tracks_by_collection = {
-        candidate.collection_id: lookup_album_tracks(
-            candidate.collection_id,
-            country=str(candidate.raw.get("_novatag_storefront", country)).lower(),
+    def rank_current_candidates() -> list[CandidateScore]:
+        # Prefer core-title-equivalent releases before broad artist-catalogue
+        # entries. This prevents unrelated releases from filling the 50-item
+        # window before their track listings are checked.
+        ordered = sorted(
+            candidates_by_id.values(),
+            key=lambda candidate: (
+                _normalize_album_title(candidate.title)
+                != _normalize_album_title(local_album.album),
+                _normalize_title(candidate.artist)
+                != _normalize_title(local_album.artist),
+                abs(
+                    (_parse_year(candidate.release_date) or 0) - (local_album.year or 0)
+                ),
+                candidate.collection_id,
+            ),
+        )[: max(limit, 1)]
+        tracks_by_collection = {
+            candidate.collection_id: lookup_album_tracks(
+                candidate.collection_id,
+                country=str(candidate.raw.get("_novatag_storefront", country)).lower(),
+            )
+            for candidate in ordered
+        }
+        return rank_album_candidates(
+            ordered,
+            local_album.tracks,
+            tracks_by_collection,
+            local_album_artist=local_album.artist,
+            local_album_title=local_album.album,
+            local_year=local_album.year,
         )
-        for candidate in candidates
-    }
-    ranked = rank_album_candidates(
-        candidates,
-        local_album.tracks,
-        tracks_by_collection,
-        local_album_artist=local_album.artist,
-        local_album_title=local_album.album,
-        local_year=local_album.year,
+
+    ranked = rank_current_candidates()
+    has_credible_edition = any(
+        score.score >= 90
+        and score.album_title_match is True
+        and score.track_count_match
+        and score.positions_unambiguous
+        and score.compared_tracks == score.total_local_tracks
+        and candidate_track_match_is_acceptable(score)
+        for score in ranked
     )
+
+    if not has_credible_edition:
+        # Rule 1: Apple Music + main artist + full release title.
+        # Rule 2: Apple Music + main artist + core release title.
+        release_titles = _release_title_search_terms(local_album.album)
+        queries = [f"Apple Music {local_album.artist} {release_titles[0]}".strip()]
+        if len(release_titles) > 1:
+            queries.append(
+                f"Apple Music {local_album.artist} {release_titles[1]}".strip()
+            )
+        for link in search_apple_music_links(queries):
+            _LOG.info(
+                "DuckDuckGo discovered Apple Music %s ID %s (%s)",
+                link.item_type,
+                link.item_id,
+                link.url,
+            )
+            try:
+                candidate = _lookup_discovered_apple_candidate(link)
+            except (
+                novatagStoreConnectionError,
+                TypeError,
+                ValueError,
+                KeyError,
+            ) as error:
+                # A flaky search/lookup fallback must not break normal Apple discovery.
+                _LOG.warning(
+                    "Apple lookup rejected DuckDuckGo %s ID %s: %s",
+                    link.item_type,
+                    link.item_id,
+                    error,
+                )
+                continue
+            if candidate is not None:
+                _LOG.info(
+                    "Apple lookup resolved DuckDuckGo ID %s to collection %s: %s",
+                    link.item_id,
+                    candidate.collection_id,
+                    candidate.title,
+                )
+                candidates_by_id.setdefault(candidate.collection_id, candidate)
+            else:
+                _LOG.warning(
+                    "Apple lookup returned no collection for DuckDuckGo %s ID %s",
+                    link.item_type,
+                    link.item_id,
+                )
+        ranked = rank_current_candidates()
+
     return local_album, ranked
 
 

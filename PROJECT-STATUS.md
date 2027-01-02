@@ -219,3 +219,54 @@ The first CI run exposed one stale MP3 read-back test that still expected a back
 
 
 The validated portable artifact is `NovaTag-Windows-Portable` (artifact ID `18467721347`), produced by Windows portable build run `53302156953` from commit `df614381ce566aa909bd9cd53669d9b7830cca3f`. It expires 2027-01-09. Automated validation is complete; real-library acceptance of the single-cover enforcement remains to be performed with this build.
+
+## 15. January 2 single-track discovery correction
+
+The I Remember (John Summit Remix) investigation identified a discovery gap: the exact Apple Music edition (single ID 1694391509) could be processed when its URL was supplied manually, but automatic reverse-discovery could miss it when Apple's song result exposed a combined track/collection artist credit. The previous search compared only one collection-artist field against the local album artist.
+
+- Local track artist credits are now retained during read-only folder inspection and passed into Apple song-index discovery.
+- Song discovery checks both Apple's track artist and collection artist fields, and can match a local artist as one complete identity inside a combined display credit. Exact normalized track-title matching remains required; unrelated artists are filtered out.
+- Reverse song discovery now checks the same international storefront set as album text discovery, beginning with the user's selected storefront. It searches both the full local track title and its normalized core title when descriptive annotations such as remix/version labels are present. Results must still match the original local title after annotation normalization and the local artist credit, so the broader query does not admit a different song.
+- The album candidate and full edition validation rules are unchanged. This improves candidate discovery only; it does not relax track-count, position, title, duration, ambiguity or manual-URL validation.
+- Regression tests cover retaining local track artist metadata, combined Apple artist credits, full-title/core-title search, rejection of a different core track title, and international storefront coverage.
+- Implementation is on branch fix/single-track-apple-discovery, latest code commit `da93e4995d3421347401d785cba535e746273a28`. Regression coverage includes local track-artist preservation, combined Apple artist credits, full-title/core-title search, rejection of a different core title, and storefront coverage.
+- Validation passed: Python 3.12, 3.13, 3.14 and 3.15 test matrix; Windows full test suite (497 passed); Prek; Nova Tag identity check; managed FFmpeg/FFprobe setup; and the Windows one-file portable build and smoke test.
+- Portable artifact: `NovaTag-Windows-Portable`, ID `18488915244`, from Windows validation run `53353633398`. SHA-256: `115601e22bfbde217517a2bb7fd35f88e8e90bf2f6e9c88e08ceb2785fa63e95`. Expires 2027-01-09.
+- The pull request remains open and unmerged. Real-library acceptance is still required: test the portable with the folder containing the failed remix case and confirm the automatically selected edition. Do not merge until that test is confirmed.
+
+
+## 16. January 2 collaborative-release discovery follow-up
+
+The real-folder retest still omitted the correct I Remember (John Summit Remix) Single. The log showed that automatic discovery presented unrelated deadmau5 catalogue releases, while the official Apple Music URL validated the intended one-track edition at 100/100. Apple credits the release to deadmau5 and Kaskade, so it is not present in the exact deadmau5-only artist catalogue results.
+
+- Keep the existing title-only Apple song search and exact normalized title/artist filtering.
+- When that search returns no valid candidate, retry the same title with the local artist credit included in an unrestricted song search. This is a general discovery fallback for collaborative releases and catalogue search ranking; it does not add a release ID or URL exception.
+- Added a regression test using the real Apple collection ID 1694391509 and combined artist credit. It verifies the fallback query and that the collaborative Single is recovered.
+- Full edition validation and automatic-selection confidence rules remain unchanged. The new fallback only improves candidate retrieval.
+- CI and portable build validation are pending for this follow-up.
+
+
+## 17. January 2 Apple song-search candidate merge
+
+The artist-assisted song query now always runs alongside the original title-only query, even when the first query returns one or more valid candidates. Both result sets are filtered using the same normalized local track title and artist-credit checks, then merged and deduplicated by Apple collection ID. This ensures downstream edition scoring can compare candidates surfaced by either search rather than prematurely stopping at the first non-empty result set.
+
+- Added regression coverage where the title-only query returns an incomplete candidate set and the artist-assisted query adds the correct collaborative Single while repeating an existing candidate.
+- Added explicit deduplication coverage for the same collection appearing in both query responses.
+- Exact track-title and local artist-credit filtering remains in place. Edition scoring, track-count/position checks, duration checks, ambiguity handling and manual URL validation are unchanged.
+- Validation completed successfully on January 2, 2027: the Python test matrix passed on 3.12, 3.13, 3.14 and 3.15; Prek checks passed; Windows validation, one-file portable build and smoke test passed. Portable artifact: `NovaTag-Windows-Portable`, artifact ID `18488922743`, SHA-256 `58427e69f3496d5e3d99df5cf6a4595092b4ec297cdf8fd7bfb7878ca4072eef` (expires January 9, 2027).
+
+
+
+## 18. January 2 DuckDuckGo Apple Music fallback
+
+The second real-folder failure showed that the Apple artist-catalogue enumeration could fill the 50-candidate shortlist with unrelated releases before full track validation. The new fallback addresses both discovery and shortlist quality.
+
+- Added an isolated DuckDuckGo HTML search provider. It runs the user's two queries in order: `Apple Music {main artist} {full release title}`, then `Apple Music {main artist} {core release title}`.
+- The provider extracts only official HTTPS `music.apple.com` album/song links, unwraps DuckDuckGo redirect URLs, and deduplicates IDs. Search result snippets are not treated as metadata evidence.
+- Every discovered ID is resolved through Apple's iTunes lookup API. Song IDs are first resolved to their collection ID; the collection and full track listing are then retrieved from Apple.
+- DuckDuckGo runs only when Apple's initial candidates contain no credible edition (strong score, matching core album title, exact track count, unambiguous positions and acceptable track-title evidence). A search-provider or lookup failure does not interrupt normal Apple discovery.
+- Broad artist-catalogue candidates are now ordered by normalized core release-title match before the shortlist limit, preventing unrelated catalogue entries from displacing a likely edition.
+- Apple album-artist matching now recognizes the local main artist as one complete identity inside a combined Apple credit (for example, `deadmau5 & Kaskade`), rather than requiring exact whole-string equality. Regression coverage confirms this is a valid artist match.
+- All discovered candidates still pass the existing album/track scoring and confidence rules. DuckDuckGo does not select or approve a release.
+- Regression tests cover redirect unwrapping, album/song ID extraction, URL host/path validation, duplicate results, snippet URLs, the exact full/core query sequence and recovery of the known collaborative Single through Apple's lookup response.
+- Implementation is on `fix/single-track-apple-discovery`. Validation completed successfully on January 2, 2027: Python test matrix 3.12–3.15, Prek, Windows full test suite, repository quality checks, one-file portable build and smoke test all passed. Portable artifact: `NovaTag-Windows-Portable`, artifact ID `18490601944`, SHA-256 `e2c9bbe6ce3ce6d1d9415eeb67ee5248e3e9cba891f06ff040a6d1f5e65cac65` (expires January 9, 2027). The build contains source commit `600a799`; subsequent branch changes only updated Project Status and PR description. Live DuckDuckGo network behaviour and real-library acceptance remain pending. Real-library acceptance is also pending; do not merge PR #2 until the user confirms the new portable finds the correct release.

@@ -739,6 +739,90 @@ def test_track_search_recovers_album_by_collection_id(monkeypatch):
     assert found[0].title == "RTRN II JUNGLE"
 
 
+def test_track_search_merges_title_and_artist_queries_even_when_first_has_results(
+    monkeypatch,
+):
+    from urllib.parse import parse_qs, urlsplit
+
+    from novatag.store import album_search
+
+    requested = []
+
+    def result(collection_id, artist, title):
+        return {
+            "wrapperType": "track",
+            "trackName": "I Remember (John Summit Remix)",
+            "artistName": artist,
+            "collectionArtistName": artist,
+            "collectionId": collection_id,
+            "collectionName": title,
+            "trackCount": 1,
+            "releaseDate": "2023-07-07T12:00:00Z",
+            "collectionViewUrl": f"https://music.apple.com/us/album/release/{collection_id}",
+        }
+
+    def request(url):
+        params = parse_qs(urlsplit(url).query)
+        requested.append(params)
+        if len(requested) == 1:
+            return {
+                "results": [
+                    result(
+                        111,
+                        "deadmau5",
+                        "I Remember (John Summit Remix) - Other Release",
+                    )
+                ]
+            }
+        return {
+            "results": [
+                result(
+                    1694391509,
+                    "deadmau5 & Kaskade",
+                    "I Remember (John Summit Remix) - Single",
+                ),
+                result(
+                    111, "deadmau5", "I Remember (John Summit Remix) - Other Release"
+                ),
+            ]
+        }
+
+    monkeypatch.setattr(album_search, "_request_json", request)
+    found = album_search.search_track_album_candidates(
+        "I Remember (John Summit Remix)",
+        "deadmau5",
+        local_track_artist="deadmau5",
+    )
+
+    assert len(requested) == 2
+    assert requested[0]["attribute"] == ["songTerm"]
+    assert requested[1]["term"] == ["I Remember (John Summit Remix) deadmau5"]
+    assert "attribute" not in requested[1]
+    assert {candidate.collection_id for candidate in found} == {111, 1694391509}
+    assert next(c for c in found if c.collection_id == 1694391509).artist == (
+        "deadmau5 & Kaskade"
+    )
+
+
+def test_track_search_deduplicates_same_collection_across_both_queries(monkeypatch):
+    from novatag.store import album_search
+
+    item = {
+        "wrapperType": "track",
+        "trackName": "I Remember (John Summit Remix)",
+        "artistName": "deadmau5 & Kaskade",
+        "collectionArtistName": "deadmau5 & Kaskade",
+        "collectionId": 1694391509,
+        "collectionName": "I Remember (John Summit Remix) - Single",
+        "trackCount": 1,
+    }
+    monkeypatch.setattr(album_search, "_request_json", lambda url: {"results": [item]})
+    found = album_search.search_track_album_candidates(
+        "I Remember (John Summit Remix)", "deadmau5"
+    )
+    assert [candidate.collection_id for candidate in found] == [1694391509]
+
+
 def test_discovery_uses_song_index_when_artist_and_album_search_miss(
     monkeypatch, tmp_path
 ):
