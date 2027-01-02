@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from difflib import SequenceMatcher
 import stat
 import unicodedata
 import urllib.error
@@ -65,6 +66,7 @@ class CandidateScore:
     album_title_match: bool | None = None
     duration_compared: int = 0
     track_mismatches: tuple[str, ...] = ()
+    track_title_similarities: tuple[float, ...] = ()
 
 
 def _album_candidates_from_results(
@@ -294,6 +296,7 @@ def score_album_candidate(
 
     compared = matched = duration_matches = duration_compared = 0
     track_mismatches: list[str] = []
+    track_title_similarities: list[float] = []
     for local in local_ordered:
         remote = remote_by_position.get((local.disc_number, local.track_number))
         if remote is None:
@@ -320,6 +323,9 @@ def score_album_candidate(
                 f"local={local.title!r} (core={local_normalized!r}); "
                 f"Apple={remote_title!r} (core={remote_normalized!r})"
             )
+            track_title_similarities.append(
+                SequenceMatcher(None, local_normalized, remote_normalized).ratio()
+            )
         remote_duration = remote.get("trackTimeMillis")
         if (
             local.duration_ms
@@ -338,7 +344,7 @@ def score_album_candidate(
         reasons.append("track count matches")
     else:
         difference = abs(candidate.track_count - len(local_tracks))
-        score += max(0.0, 25.0 - difference * 5.0)
+        score += max(0.0, 25.0 - difference * 10.0)
         reasons.append(f"track count differs by {difference}")
     if local_tracks:
         score += 35 * (matched / len(local_tracks))
@@ -414,6 +420,7 @@ def score_album_candidate(
         duration_matches=duration_matches,
         duration_compared=duration_compared,
         track_mismatches=tuple(track_mismatches),
+        track_title_similarities=tuple(track_title_similarities),
         reasons=tuple(reasons),
         album_artist_match=artist_match,
         year_match=year_match,
@@ -447,28 +454,30 @@ def rank_album_candidates(
     return sorted(scores, key=lambda result: result.score, reverse=True)
 
 
-def _allows_single_track_title_difference(score: CandidateScore) -> bool:
-    """Allow one title discrepancy only with overwhelming independent evidence."""
+def _allows_corroborated_track_title_variations(score: CandidateScore) -> bool:
+    """Allow minor title differences only when independent album evidence is decisive."""
     total = score.total_local_tracks
     return (
-        total >= 10
+        bool(score.track_mismatches)
+        and total >= 2
         and score.track_count_match
         and score.compared_tracks == total
-        and score.matched_tracks == total - 1
         and score.positions_unambiguous
         and score.album_title_match is True
         and score.album_artist_match is True
         and score.year_match is True
         and score.duration_compared >= total * 0.9
         and score.duration_matches >= score.duration_compared * 0.9
+        and len(score.track_title_similarities) == len(score.track_mismatches)
+        and all(similarity >= 0.90 for similarity in score.track_title_similarities)
     )
 
 
 def candidate_track_match_is_acceptable(score: CandidateScore) -> bool:
-    """Return whether title matching meets the strict or corroborated near-match rule."""
+    """Accept exact titles, or close variations backed by a complete album match."""
     return (
         score.matched_tracks == score.total_local_tracks
-        or _allows_single_track_title_difference(score)
+        or _allows_corroborated_track_title_variations(score)
     )
 
 
@@ -511,7 +520,8 @@ def _is_track_title_annotation(value: str) -> bool:
         r"(?:live|ao vivo)(?:\s+version)?(?:\s+.*)?",
         r"(?:.+\s+)?remix(?:es)?(?:\s+.*)?",
         r"remaster(?:ed)?(?:\s+.*)?|radio edit|extended mix",
-        r"instrumental|acoustic|karaoke|demo|bonus track|version|mix",
+        r"(?:explicit|clean)\\s+(?:ver(?:sion)?|edit)",
+        r"instrumental|acoustic|karaoke|demo|bonus track|version|ver|mix",
     )
     return any(
         re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns
@@ -932,7 +942,7 @@ def lookup_album_candidate_url(
         or score.compared_tracks != len(local_album.tracks)
         or not (
             score.matched_tracks == len(local_album.tracks)
-            or _allows_single_track_title_difference(score)
+            or _allows_corroborated_track_title_variations(score)
         )
     ):
         mismatches: list[str] = []
