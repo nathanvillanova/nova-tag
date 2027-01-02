@@ -950,9 +950,11 @@ def _verify_mp3_metadata(action: TagAction) -> dict[str, list[str]]:
             if getattr(cover, "type", None) == 3
             and cover.data == action.artwork.content
             and (
-                "image/jpeg" if str(cover.mime).casefold() == "image/jpg"
+                "image/jpeg"
+                if str(cover.mime).casefold() == "image/jpg"
                 else str(cover.mime).casefold()
-            ) == expected_mime
+            )
+            == expected_mime
         ]
         if len(matching_front_covers) != 1:
             cover_summary = [
