@@ -324,7 +324,8 @@ def score_single_track_candidate(
     remote_title = str(candidate.raw.get("trackName", "")).strip()
     remote_artist = str(candidate.raw.get("artistName", "")).strip()
     title_match = bool(remote_title) and (
-        _normalize_track_title(local_track.title) == _normalize_track_title(remote_title)
+        _normalize_track_title(local_track.title)
+        == _normalize_track_title(remote_title)
     )
     version_match = _recording_version_signature(local_track.title) == (
         _recording_version_signature(remote_title)
@@ -345,15 +346,21 @@ def score_single_track_candidate(
         if local_duration is not None and remote_duration_ms is not None
         else None
     )
-    duration_matches = int(duration_difference is not None and duration_difference <= 3000)
-    duration_close = bool(duration_difference is not None and duration_difference <= 10000)
+    duration_matches = int(
+        duration_difference is not None and duration_difference <= 3000
+    )
+    duration_close = bool(
+        duration_difference is not None and duration_difference <= 10000
+    )
     reasons: list[str] = []
     score = 0.0
     if title_match:
         score += 40
         reasons.append("track title matches")
     else:
-        reasons.append(f"track title differs (local={local_track.title!r}; Apple={remote_title!r})")
+        reasons.append(
+            f"track title differs (local={local_track.title!r}; Apple={remote_title!r})"
+        )
     if version_match:
         score += 10
         reasons.append("recording version matches")
@@ -363,7 +370,9 @@ def score_single_track_candidate(
         score += 30
         reasons.append("track artist matches")
     else:
-        reasons.append(f"track artist differs (local={local_artist!r}; Apple={remote_artist!r})")
+        reasons.append(
+            f"track artist differs (local={local_artist!r}; Apple={remote_artist!r})"
+        )
     if duration_matches:
         score += 20
         reasons.append("track duration matches within 3 seconds")
@@ -374,7 +383,12 @@ def score_single_track_candidate(
         reasons.append("track duration differs by more than 10 seconds")
     else:
         reasons.append("no comparable track duration")
-    if title_match and version_match and artist_match and (not duration_compared or duration_close):
+    if (
+        title_match
+        and version_match
+        and artist_match
+        and (not duration_compared or duration_close)
+    ):
         matched = 1
     else:
         matched = 0
@@ -398,7 +412,11 @@ def score_single_track_candidate(
         positions_unambiguous=positions_unambiguous,
         album_title_match=None,
         duration_compared=int(duration_compared),
-        track_mismatches=() if matched else (f"local={local_track.title!r}; Apple={remote_title!r}",),
+        track_mismatches=(
+            ()
+            if matched
+            else (f"local={local_track.title!r}; Apple={remote_title!r}",)
+        ),
         single_track_match=True,
     )
 
@@ -411,7 +429,9 @@ def discover_single_track_editions(
         raise ValueError("Individual-track discovery requires exactly one audio file.")
     local_track = local_album.tracks[0]
     artist = local_track.artist or local_album.artist
-    storefronts = tuple(dict.fromkeys((country.lower(), "br", "pt", "us", "gb", "es", "sa")))
+    storefronts = tuple(
+        dict.fromkeys((country.lower(), "br", "pt", "us", "gb", "es", "sa"))
+    )
     by_track_id: dict[int, AlbumCandidate] = {}
     for storefront in storefronts:
         for candidate in search_track_candidates(
