@@ -3,6 +3,7 @@ from novatag.store.album_search import LocalAlbum
 from novatag.store.album_search import LocalTrack
 from novatag.store.album_search import rank_album_candidates
 from novatag.store.album_search import score_album_candidate
+from novatag.store.album_search import candidate_track_match_is_acceptable
 from novatag.store.album_search import select_confident_candidate
 
 
@@ -893,9 +894,7 @@ def test_minor_spelling_difference_is_accepted_only_with_strong_album_evidence()
         {
             "discNumber": 1,
             "trackNumber": index,
-            "trackName": "Trak 14"
-            if index == 14
-            else f"Track {index}",
+            "trackName": "Trak 14" if index == 14 else f"Track {index}",
             "trackTimeMillis": 180000 + index * 1000 if index < 14 else 240000,
         }
         for index in range(1, 15)
@@ -1049,7 +1048,11 @@ def test_dynamic_parenthetical_suffix_is_inferred_from_matching_core_and_album_e
     ]
     apple = [
         {"discNumber": 1, "trackNumber": 1, "trackName": "First Song"},
-        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song (Recorded for the film)"},
+        {
+            "discNumber": 1,
+            "trackNumber": 2,
+            "trackName": "Second Song (Recorded for the film)",
+        },
         {"discNumber": 1, "trackNumber": 3, "trackName": "Third Song"},
     ]
     apple[0]["trackTimeMillis"] = 180000
