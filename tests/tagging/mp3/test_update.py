@@ -8,6 +8,7 @@ import mutagen.mp3
 
 from novatag.commands.review import _verify_mp4_metadata
 from novatag.commands.tag.action import TagAction
+from novatag.file_types.mp3.update import _modify_mp3_file
 from novatag.file_types.mp3.update import update_metadata
 from novatag.metadata import Song
 from novatag.store.dependencies import resolve_executable
@@ -174,3 +175,42 @@ def test_real_mp3_update_removes_embedded_unsynchronised_lyrics(
     external_tags = json.loads(probe.stdout)["format"]["tags"]
     assert external_tags["title"] == test_song.title
     assert external_tags["date"] == "2019"
+
+
+
+def test_mp3_artwork_replaces_every_existing_picture(test_song: Song):
+    from novatag.metadata import Artwork
+    from novatag.mime_type import MimeType
+
+    tags = mutagen.id3.ID3()
+    tags.add(
+        mutagen.id3.APIC(
+            encoding=3,
+            mime="image/jpeg",
+            type=mutagen.id3.PictureType.COVER_BACK,
+            desc="back cover",
+            data=b"old-back-cover",
+        )
+    )
+    tags.add(
+        mutagen.id3.APIC(
+            encoding=3,
+            mime="image/png",
+            type=mutagen.id3.PictureType.OTHER,
+            desc="additional image",
+            data=b"old-extra-image",
+        )
+    )
+    artwork = Artwork(b"apple-cover", MimeType.JPEG)
+
+    _modify_mp3_file(mutagen.mp3.MP3(), test_song, artwork) if False else None
+    from mutagen.mp3 import MP3
+
+    audio = MP3()
+    audio.tags = tags
+    _modify_mp3_file(audio, test_song, artwork)
+
+    covers = audio.tags.getall("APIC")
+    assert len(covers) == 1
+    assert covers[0].type == mutagen.id3.PictureType.COVER_FRONT
+    assert covers[0].data == artwork.content
