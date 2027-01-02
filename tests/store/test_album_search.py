@@ -774,7 +774,7 @@ def test_full_core_match_is_automatic_despite_different_album_artist_credit():
         apple,
         local_album_artist="Wanda Sá & Roberto Menescal",
         local_album_title="Swingueira",
-        local_year=2006,
+        local_year=2024,
     )
     assert result.album_artist_match is False
     assert result.score == 100

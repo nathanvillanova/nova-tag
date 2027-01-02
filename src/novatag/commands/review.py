@@ -740,9 +740,9 @@ def _apply_artist_tag_policy(
             [name.strip() for name in song.artists if name.strip()],
             song.artist_ids,
         )
-        artists = _unique_artist_names(artists)
+        # Preserve duplicate names when their MusicBrainz IDs identify distinct artists.
         song.artists = artists
-        song.artist_ids = artist_ids if len(artist_ids) == len(artists) else []
+        song.artist_ids = artist_ids
 
         known = {_normalize_artist_credit(name) for name in artists}
         for credit in _artists_from_track_title(song.title):
@@ -757,16 +757,34 @@ def _apply_artist_tag_policy(
         elif _composite_artist_credit_matches_all(song.artist, artists):
             song.artist_values = [song.artist]
         elif _composite_artist_credit_matches_subset(song.artist, artists):
+            for name in artists:
+                compact_name = _compact_artist_credit(name)
+                identity_count = sum(
+                    _compact_artist_credit(other) == compact_name for other in artists
+                )
+                if identity_count > 1 and _compact_artist_credit(song.artist).count(
+                    compact_name
+                ) < identity_count:
+                    raise ValueError(
+                        f"{track_label} has multiple distinct artist identities sharing "
+                        f"the same credited name {name!r}, but its ARTIST display "
+                        "credit cannot distinguish them. Review the credits before writing; "
+                        "existing files are unchanged."
+                    )
             song.artist_values = list(artists)
             updated_tracks += 1
         elif len(artists) == 1 and _normalize_artist_credit(
             song.artist
         ) == _normalize_artist_credit(artists[0]):
             song.artist_values = [song.artist]
-        elif len(artists) > 1:
-            # Structured credits are richer; do not throw away any contributor.
+        elif len(artists) > 1 and not song.artist:
             song.artist_values = list(artists)
-            updated_tracks += 1
+        elif len(artists) > 1:
+            raise ValueError(
+                f"{track_label} has ARTIST {song.artist!r}, which cannot be "
+                "confidently reconciled with the structured artist credits "
+                f"{artists!r}. Review the credits before writing; existing files are unchanged."
+            )
         elif song.artist:
             song.artist_values = [song.artist]
         else:
@@ -780,9 +798,8 @@ def _apply_artist_tag_policy(
             [name.strip() for name in album.album_artists if name.strip()],
             album.album_artist_ids,
         )
-        album_names = _unique_artist_names(album_names)
         album.album_artists = album_names
-        album.album_artist_ids = album_ids if len(album_ids) == len(album_names) else []
+        album.album_artist_ids = album_ids
         if not album_names:
             album.album_artist_values = (
                 [album.album_artist] if album.album_artist else []

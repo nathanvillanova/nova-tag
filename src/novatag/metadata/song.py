@@ -71,7 +71,7 @@ class Song:
 
     @property
     def album_artist(self) -> str:
-        return self.album.album_artist
+        return getattr(self.album, "album_artist", "")
 
     @property
     def album_artists(self) -> list[str]:
@@ -79,7 +79,7 @@ class Song:
 
     @property
     def album_artist_values(self) -> list[str]:
-        return self.album.album_artist_values
+        return getattr(self.album, "album_artist_values", [])
 
     @property
     def album_artist_ids(self) -> list[str]:
