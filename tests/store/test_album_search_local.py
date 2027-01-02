@@ -284,6 +284,6 @@ def test_discover_album_editions_uses_song_search_for_individual_file(
     local, ranked = album_search.discover_album_editions(file)
 
     assert local.audio_files == (file,)
-    assert len(calls) == 7
+    assert len(calls) == 6
     assert ranked[0].single_track_match
     assert ranked[0].candidate.track_id == 456
