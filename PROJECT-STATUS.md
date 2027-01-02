@@ -233,3 +233,14 @@ The I Remember (John Summit Remix) investigation identified a discovery gap: the
 - Validation passed: Python 3.12, 3.13, 3.14 and 3.15 test matrix; Windows full test suite (497 passed); Prek; Nova Tag identity check; managed FFmpeg/FFprobe setup; and the Windows one-file portable build and smoke test.
 - Portable artifact: `NovaTag-Windows-Portable`, ID `18488915244`, from Windows validation run `53353633398`. SHA-256: `115601e22bfbde217517a2bb7fd35f88e8e90bf2f6e9c88e08ceb2785fa63e95`. Expires 2027-01-09.
 - The pull request remains open and unmerged. Real-library acceptance is still required: test the portable with the folder containing the failed remix case and confirm the automatically selected edition. Do not merge until that test is confirmed.
+
+
+## 16. January 2 collaborative-release discovery follow-up
+
+The real-folder retest still omitted the correct I Remember (John Summit Remix) Single. The log showed that automatic discovery presented unrelated deadmau5 catalogue releases, while the official Apple Music URL validated the intended one-track edition at 100/100. Apple credits the release to deadmau5 and Kaskade, so it is not present in the exact deadmau5-only artist catalogue results.
+
+- Keep the existing title-only Apple song search and exact normalized title/artist filtering.
+- When that search returns no valid candidate, retry the same title with the local artist credit included in an unrestricted song search. This is a general discovery fallback for collaborative releases and catalogue search ranking; it does not add a release ID or URL exception.
+- Added a regression test using the real Apple collection ID 1694391509 and combined artist credit. It verifies the fallback query and that the collaborative Single is recovered.
+- Full edition validation and automatic-selection confidence rules remain unchanged. The new fallback only improves candidate retrieval.
+- CI and portable build validation are pending for this follow-up.

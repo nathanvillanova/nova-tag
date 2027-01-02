@@ -238,70 +238,85 @@ def search_track_album_candidates(
     local_track_artist: str = "",
     search_term: str | None = None,
 ) -> list[AlbumCandidate]:
-    """Reverse-discover exact-title releases from full or core-title song searches."""
-    local_artists = [
-        value.strip()
-        for value in (local_album_artist, local_track_artist)
-        if value and value.strip()
-    ]
+    """Reverse-discover releases through title-only and artist-assisted song searches."""
+    local_artists = list(
+        dict.fromkeys(
+            value.strip()
+            for value in (local_album_artist, local_track_artist)
+            if value and value.strip()
+        )
+    )
     if not track_title.strip() or not local_artists:
         return []
-    query = urlencode(
-        {
-            "term": search_term or track_title,
+
+    title_term = search_term or track_title
+    # Apple's songTerm-only search can omit collaborative releases from its
+    # first result page. Retry without an attribute restriction and include
+    # the local artist credit to improve relevance. Exact title and artist
+    # checks below still gate every accepted result.
+    queries = (
+        (title_term, "songTerm", max(1, min(int(limit), 200))),
+        (" ".join((title_term, *local_artists)), None, 200),
+    )
+    for term, attribute, query_limit in queries:
+        parameters: dict[str, str | int] = {
+            "term": term,
             "media": "music",
             "entity": "song",
-            "attribute": "songTerm",
-            "limit": max(1, min(int(limit), 200)),
+            "limit": query_limit,
             "country": country.lower(),
         }
-    )
-    payload = _request_json(f"{ITUNES_SEARCH_URL}?{query}")
-    results = payload.get("results", [])
-    if not isinstance(results, list):
-        return []
-    candidates: list[AlbumCandidate] = []
-    seen: set[int] = set()
-    for item in results:
-        if not isinstance(item, Mapping) or item.get("wrapperType") != "track":
+        if attribute:
+            parameters["attribute"] = attribute
+        payload = _request_json(f"{ITUNES_SEARCH_URL}?{urlencode(parameters)}")
+        results = payload.get("results", [])
+        if not isinstance(results, list):
             continue
-        if _normalize_track_title(
-            str(item.get("trackName", ""))
-        ) != _normalize_track_title(track_title):
-            continue
-        album_artist = str(
-            item.get("collectionArtistName") or item.get("artistName") or ""
-        )
-        apple_credits = [
-            str(item.get("artistName") or ""),
-            str(item.get("collectionArtistName") or ""),
-        ]
-        if not any(
-            _artist_credit_matches(local_artist, apple_credits)
-            for local_artist in local_artists
-        ):
-            continue
-        try:
-            collection_id = int(item["collectionId"])
-            track_count = int(item.get("trackCount", 0))
-        except (KeyError, TypeError, ValueError):
-            continue
-        if collection_id in seen or not str(item.get("collectionName", "")).strip():
-            continue
-        seen.add(collection_id)
-        candidates.append(
-            AlbumCandidate(
-                collection_id=collection_id,
-                title=str(item["collectionName"]),
-                artist=album_artist,
-                track_count=track_count,
-                release_date=str(item.get("releaseDate", "")),
-                country=str(item.get("country", country)).upper(),
-                url=str(item.get("collectionViewUrl", "")),
-                raw={**item, "_novatag_storefront": country.lower()},
+
+        candidates: list[AlbumCandidate] = []
+        seen: set[int] = set()
+        for item in results:
+            if not isinstance(item, Mapping) or item.get("wrapperType") != "track":
+                continue
+            if _normalize_track_title(
+                str(item.get("trackName", ""))
+            ) != _normalize_track_title(track_title):
+                continue
+            album_artist = str(
+                item.get("collectionArtistName") or item.get("artistName") or ""
             )
-        )
-    return candidates
+            apple_credits = [
+                str(item.get("artistName") or ""),
+                str(item.get("collectionArtistName") or ""),
+            ]
+            if not any(
+                _artist_credit_matches(local_artist, apple_credits)
+                for local_artist in local_artists
+            ):
+                continue
+            try:
+                collection_id = int(item["collectionId"])
+                track_count = int(item.get("trackCount", 0))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if collection_id in seen or not str(item.get("collectionName", "")).strip():
+                continue
+            seen.add(collection_id)
+            candidates.append(
+                AlbumCandidate(
+                    collection_id=collection_id,
+                    title=str(item["collectionName"]),
+                    artist=album_artist,
+                    track_count=track_count,
+                    release_date=str(item.get("releaseDate", "")),
+                    country=str(item.get("country", country)).upper(),
+                    url=str(item.get("collectionViewUrl", "")),
+                    raw={**item, "_novatag_storefront": country.lower()},
+                )
+            )
+        if candidates:
+            return candidates
+    return []
 
 
 def lookup_album_tracks(
