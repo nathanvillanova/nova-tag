@@ -1191,3 +1191,69 @@ def test_album_candidate_matching_rejects_remix_version_mismatch():
     )
     assert result.matched_tracks == 0
     assert "recording version differs" in result.track_mismatches[0]
+
+
+
+def test_search_track_candidates_keeps_apple_recording_and_collection_ids(monkeypatch):
+    from novatag.store import album_search
+
+    monkeypatch.setattr(
+        album_search,
+        "_request_json",
+        lambda url: {
+            "results": [
+                {
+                    "wrapperType": "track",
+                    "trackId": 901,
+                    "collectionId": 501,
+                    "collectionName": "Release",
+                    "collectionArtistName": "Album Artist",
+                    "artistName": "Track Artist",
+                    "trackCount": 8,
+                    "trackNumber": 3,
+                    "discNumber": 1,
+                    "trackTimeMillis": 180000,
+                    "collectionViewUrl": "https://music.apple.com/br/album/release/501",
+                    "releaseDate": "2024-01-01",
+                }
+            ]
+        },
+    )
+
+    results = album_search.search_track_candidates(
+        "Track", "Track Artist", country="br"
+    )
+
+    assert len(results) == 1
+    assert results[0].track_id == 901
+    assert results[0].collection_id == 501
+    assert results[0].raw["_novatag_storefront"] == "br"
+
+
+def test_single_track_auto_selection_requires_close_duration():
+    from novatag.store.album_search import score_single_track_candidate
+
+    recording = AlbumCandidate(
+        collection_id=503,
+        title="Example Album",
+        artist="Example Artist",
+        track_count=10,
+        release_date="2024-01-01",
+        country="US",
+        url="https://music.apple.com/us/album/example/503",
+        raw={
+            "trackId": 9003,
+            "trackName": "Example Song",
+            "artistName": "Example Artist",
+            "trackNumber": 2,
+            "discNumber": 1,
+            "trackTimeMillis": 190000,
+        },
+        track_id=9003,
+    )
+    local = LocalTrack("Example Song", 1, 1, 195000, "Example Artist")
+    result = score_single_track_candidate(recording, local, "Example Artist")
+
+    assert result.matched_tracks == 1
+    assert result.score == 90
+    assert select_confident_candidate([result]) is None
