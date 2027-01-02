@@ -467,7 +467,9 @@ def _is_track_title_annotation(value: str) -> bool:
         r"live|ao vivo|remix(?:es)?|remaster(?:ed)?|radio edit|extended mix",
         r"instrumental|acoustic|karaoke|demo|bonus track|version|mix",
     )
-    return any(re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns)
+    return any(
+        re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns
+    )
 
 
 def _normalize_track_title(value: str) -> str:
@@ -477,15 +479,17 @@ def _normalize_track_title(value: str) -> str:
         previous = value
         bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", value)
         if bracketed and _is_track_title_annotation(bracketed.group(1)):
-            value = value[:bracketed.start()]
+            value = value[: bracketed.start()]
             continue
         separated = re.search(r"\s*[-\u2013\u2014:]\s*(.+)$", value)
         if separated and _is_track_title_annotation(separated.group(1)):
-            value = value[:separated.start()]
+            value = value[: separated.start()]
             continue
-        suffix = re.search(r"\s+(medley|pot[\s-]?pourri|potpourri)$", value, re.IGNORECASE)
+        suffix = re.search(
+            r"\s+(medley|pot[\s-]?pourri|potpourri)$", value, re.IGNORECASE
+        )
         if suffix:
-            value = value[:suffix.start()]
+            value = value[: suffix.start()]
     return _normalize_title(value)
 
 
@@ -876,12 +880,16 @@ def lookup_album_candidate_url(
         ):
             remote = remote_by_position.get((local.disc_number, local.track_number))
             remote_title = str(remote.get("trackName", "")) if remote else "<missing>"
-            if remote is None or _normalize_track_title(local.title) != _normalize_track_title(remote_title):
+            if remote is None or _normalize_track_title(
+                local.title
+            ) != _normalize_track_title(remote_title):
                 mismatches.append(
                     f"disc {local.disc_number}, track {local.track_number}: "
                     f"local={local.title!r}; Apple={remote_title!r}"
                 )
-        detail = "; ".join(mismatches[:8]) or "track count or duplicate positions differ"
+        detail = "; ".join(mismatches[:8]) or (
+            "track count or duplicate positions differ"
+        )
         raise ValueError(
             "That Apple Music album does not match the local track list after "
             "ignoring recognized title annotations. "
