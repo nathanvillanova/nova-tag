@@ -776,7 +776,8 @@ def discover_album_editions(
     )[: max(limit, 1)]
     tracks_by_collection = {
         candidate.collection_id: lookup_album_tracks(
-            candidate.collection_id, country=str(candidate.raw.get("_novatag_storefront", country)).lower()
+            candidate.collection_id,
+            country=str(candidate.raw.get("_novatag_storefront", country)).lower(),
         )
         for candidate in candidates
     }
