@@ -64,6 +64,7 @@ class CandidateScore:
     positions_unambiguous: bool = True
     album_title_match: bool | None = None
     duration_compared: int = 0
+    track_mismatches: tuple[str, ...] = ()
 
 
 def _album_candidates_from_results(
@@ -292,6 +293,7 @@ def score_album_candidate(
     )
 
     compared = matched = duration_matches = duration_compared = 0
+    track_mismatches: list[str] = []
     for local in local_ordered:
         remote = remote_by_position.get((local.disc_number, local.track_number))
         if remote is None:
@@ -306,6 +308,14 @@ def score_album_candidate(
             # edition identity is established by the normalized core title and
             # the exact disc/track position.
             matched += 1
+        else:
+            local_normalized = _normalize_track_title(local.title)
+            remote_normalized = _normalize_track_title(remote_title)
+            track_mismatches.append(
+                f"disc {local.disc_number}, track {local.track_number}: "
+                f"local={local.title!r} (core={local_normalized!r}); "
+                f"Apple={remote_title!r} (core={remote_normalized!r})"
+            )
         remote_duration = remote.get("trackTimeMillis")
         if (
             local.duration_ms
@@ -331,6 +341,8 @@ def score_album_candidate(
         reasons.append(
             f"{matched}/{len(local_tracks)} track titles match at the correct disc/track positions"
         )
+    if track_mismatches:
+        reasons.append("track-title mismatch details: " + " | ".join(track_mismatches))
     if duration_compared:
         score += 5 * (duration_matches / duration_compared)
         reasons.append(
@@ -397,6 +409,7 @@ def score_album_candidate(
         track_count_match=count_match,
         duration_matches=duration_matches,
         duration_compared=duration_compared,
+        track_mismatches=tuple(track_mismatches),
         reasons=tuple(reasons),
         album_artist_match=artist_match,
         year_match=year_match,
@@ -447,6 +460,14 @@ def _allows_single_track_title_difference(score: CandidateScore) -> bool:
     )
 
 
+def candidate_track_match_is_acceptable(score: CandidateScore) -> bool:
+    """Return whether title matching meets the strict or corroborated near-match rule."""
+    return (
+        score.matched_tracks == score.total_local_tracks
+        or _allows_single_track_title_difference(score)
+    )
+
+
 def select_confident_candidate(
     ranked: Sequence[CandidateScore],
     *,
@@ -457,15 +478,13 @@ def select_confident_candidate(
     if not ranked:
         return None
     best = ranked[0]
-    complete_titles = best.matched_tracks == best.total_local_tracks
-    near_complete_titles = _allows_single_track_title_difference(best)
     if (
         best.score < minimum_score
         or best.album_title_match is not True
         or not best.track_count_match
         or best.total_local_tracks == 0
         or best.compared_tracks != best.total_local_tracks
-        or not (complete_titles or near_complete_titles)
+        or not candidate_track_match_is_acceptable(best)
         or not best.positions_unambiguous
     ):
         return None
@@ -931,7 +950,8 @@ def lookup_album_candidate_url(
             ) != _normalize_track_title(remote_title):
                 mismatches.append(
                     f"disc {local.disc_number}, track {local.track_number}: "
-                    f"local={local.title!r}; Apple={remote_title!r}"
+                    f"local={local.title!r} (core={_normalize_track_title(local.title)!r}); "
+                f"Apple={remote_title!r} (core={_normalize_track_title(remote_title)!r})"
                 )
         detail = "; ".join(mismatches[:8]) or (
             "track count or duplicate positions differ"
@@ -939,7 +959,9 @@ def lookup_album_candidate_url(
         raise ValueError(
             "That Apple Music album does not meet the track-list verification rules after "
             "ignoring recognized title annotations. "
-            f"{len(mismatches)} track mismatch(es): {detail}. No files were changed."
+            f"{len(mismatches)} track mismatch(es): {detail}. "
+            "Core values show the normalized titles used for comparison. "
+            "No files were changed."
         )
     return score
 

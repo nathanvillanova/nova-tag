@@ -936,3 +936,36 @@ def test_single_title_difference_is_not_accepted_without_strong_duration_evidenc
     assert result.matched_tracks == 13
     assert result.duration_matches == 11
     assert select_confident_candidate([result]) is None
+
+
+def test_single_title_difference_is_accepted_by_shared_review_gate():
+    local = [
+        LocalTrack(f"Track {index}", 1, index, 180000 + index * 1000)
+        for index in range(1, 15)
+    ]
+    apple = [
+        {
+            "discNumber": 1,
+            "trackNumber": index,
+            "trackName": "Different Medley Description"
+            if index == 14
+            else f"Track {index}",
+            "trackTimeMillis": 180000 + index * 1000 if index < 14 else 240000,
+        }
+        for index in range(1, 15)
+    ]
+    result = score_album_candidate(
+        candidate(992, 14, title="Apoteose Ao Samba"),
+        local,
+        apple,
+        local_album_artist="Example Artist",
+        local_album_title="Apoteose Ao Samba",
+        local_year=2024,
+    )
+    from novatag.store.album_search import candidate_track_match_is_acceptable
+
+    assert candidate_track_match_is_acceptable(result)
+    assert result.track_mismatches == (
+        "disc 1, track 14: local='Track 14' (core='track14'); "
+        "Apple='Different Medley Description' (core='differentmedleydescription')",
+    )

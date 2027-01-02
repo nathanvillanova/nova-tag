@@ -2020,3 +2020,40 @@ def test_mp3_artwork_verification_still_rejects_wrong_front_cover(
 
     with pytest.raises(ValueError, match="front-cover verification failed"):
         review._verify_mp3_metadata(action)
+
+
+def test_format_candidate_includes_specific_track_title_mismatches():
+    candidate = AlbumCandidate(
+        collection_id=992,
+        title="Apoteose Ao Samba",
+        artist="Example Artist",
+        track_count=14,
+        release_date="2003-01-01",
+        country="BR",
+        url="https://music.apple.com/br/album/example/992",
+        raw={},
+    )
+    score = CandidateScore(
+        candidate=candidate,
+        score=97.1,
+        matched_tracks=13,
+        compared_tracks=14,
+        track_count_match=True,
+        duration_matches=13,
+        reasons=("13/14 track titles match",),
+        total_local_tracks=14,
+        album_title_match=True,
+        album_artist_match=True,
+        year_match=True,
+        duration_compared=14,
+        track_mismatches=(
+            "disc 1, track 14: local='Local title' (core='localtitle'); "
+            "Apple='Apple title' (core='appletitle')",
+        ),
+    )
+    formatted = review.format_candidate(score, 1)
+    assert "Unmatched track details:" in formatted
+    assert "disc 1, track 14" in formatted
+    assert "local='Local title'" in formatted
+    assert "Apple='Apple title'" in formatted
+    assert "core='localtitle'" in formatted

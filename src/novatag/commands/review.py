@@ -25,6 +25,7 @@ from novatag.commands.tag.action import TagAction
 from novatag.commands.tag.command import to_artwork, to_songs
 from novatag.store.album_search import (
     CandidateScore,
+    candidate_track_match_is_acceptable,
     discover_album_editions,
     inspect_local_album,
     lookup_album_candidate_url,
@@ -63,11 +64,14 @@ def _apple_music_storefront(album_url: str, fallback: str) -> str:
 def format_candidate(score: CandidateScore, index: int) -> str:
     candidate = score.candidate
     reasons = "; ".join(score.reasons) or "no comparable track evidence"
+    mismatch_details = ""
+    if score.track_mismatches:
+        mismatch_details = "\n   Unmatched track details:\n   " + "\n   ".join(score.track_mismatches)
     return (
         f"{index}. {candidate.title} — {candidate.artist}\n"
         f"   {candidate.country} | {candidate.release_date[:10] or 'date unknown'} | "
         f"{candidate.track_count} tracks | score {score.score:.1f}/100\n"
-        f"   {reasons}\n"
+        f"   {reasons}{mismatch_details}\n"
         f"   {candidate.url or 'No storefront URL supplied'}"
     )
 
@@ -1686,10 +1690,11 @@ def review_album(
         return None, CommandResult.FAIL
     if selected.compared_tracks != len(
         local_album.tracks
-    ) or selected.matched_tracks != len(local_album.tracks):
+    ) or not candidate_track_match_is_acceptable(selected):
+        mismatch_details = " | ".join(selected.track_mismatches) or "No comparable track titles were available."
         output_fn(
-            "The selected edition does not match every local track at its exact disc/track position. "
-            "No files were changed."
+            "The selected edition failed track-title verification. "
+            f"Unmatched tracks: {mismatch_details}. No files were changed."
         )
         return None, CommandResult.FAIL
     if not selected.candidate.url:
