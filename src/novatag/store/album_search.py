@@ -250,14 +250,15 @@ def search_track_album_candidates(
         return []
 
     title_term = search_term or track_title
-    # Apple's songTerm-only search can omit collaborative releases from its
-    # first result page. Retry without an attribute restriction and include
-    # the local artist credit to improve relevance. Exact title and artist
-    # checks below still gate every accepted result.
+    # Run both queries even when the first finds candidates. Apple's
+    # songTerm-only ranking can return an incomplete set, while the broader
+    # artist-assisted query can surface collaborative editions. Merge by
+    # collection ID so downstream edition scoring sees the complete set.
     queries = (
         (title_term, "songTerm", max(1, min(int(limit), 200))),
         (" ".join((title_term, *local_artists)), None, 200),
     )
+    candidates_by_id: dict[int, AlbumCandidate] = {}
     for term, attribute, query_limit in queries:
         parameters: dict[str, str | int] = {
             "term": term,
@@ -273,8 +274,6 @@ def search_track_album_candidates(
         if not isinstance(results, list):
             continue
 
-        candidates: list[AlbumCandidate] = []
-        seen: set[int] = set()
         for item in results:
             if not isinstance(item, Mapping) or item.get("wrapperType") != "track":
                 continue
@@ -299,24 +298,21 @@ def search_track_album_candidates(
                 track_count = int(item.get("trackCount", 0))
             except (KeyError, TypeError, ValueError):
                 continue
-            if collection_id in seen or not str(item.get("collectionName", "")).strip():
+            if collection_id in candidates_by_id or not str(
+                item.get("collectionName", "")
+            ).strip():
                 continue
-            seen.add(collection_id)
-            candidates.append(
-                AlbumCandidate(
-                    collection_id=collection_id,
-                    title=str(item["collectionName"]),
-                    artist=album_artist,
-                    track_count=track_count,
-                    release_date=str(item.get("releaseDate", "")),
-                    country=str(item.get("country", country)).upper(),
-                    url=str(item.get("collectionViewUrl", "")),
-                    raw={**item, "_novatag_storefront": country.lower()},
-                )
+            candidates_by_id[collection_id] = AlbumCandidate(
+                collection_id=collection_id,
+                title=str(item["collectionName"]),
+                artist=album_artist,
+                track_count=track_count,
+                release_date=str(item.get("releaseDate", "")),
+                country=str(item.get("country", country)).upper(),
+                url=str(item.get("collectionViewUrl", "")),
+                raw={**item, "_novatag_storefront": country.lower()},
             )
-        if candidates:
-            return candidates
-    return []
+    return list(candidates_by_id.values())
 
 
 def lookup_album_tracks(
