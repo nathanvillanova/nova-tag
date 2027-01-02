@@ -458,8 +458,8 @@ def score_album_candidate(
 
     artist_match: bool | None = None
     if local_album_artist:
-        artist_match = _normalize_title(local_album_artist) == _normalize_title(
-            candidate.artist
+        artist_match = _artist_credit_matches(
+            local_album_artist, [candidate.artist]
         )
         if artist_match:
             score += 20
