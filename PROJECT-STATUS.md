@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; album-wide artist-credit reconciliation passed automated validation; user retesting pending
+**Release state:** Development; album-wide artist-credit reconciliation passed automated validation and the Dune real-album retest; broader acceptance testing remains
 
 ## 1. Identity refactor
 
@@ -51,7 +51,7 @@ The 2027-01-01 Dune: Part Three test exposed two independent issues:
 
 - Lidarr supplied the core title “Dune: Part Three”, while Apple Music appended “Original Motion Picture Soundtrack”. Album comparison now ignores a wider set of recognized release descriptors (including Single, EP and soundtrack labels), not just this Dune-specific wording. The normalizer preserves meaningful parenthetical title text.
 - The Apple catalogue track ID exceeded the 32-bit range. Mutagen saved the M4A integer atom using its supported 8-byte representation, but Nova Tag's independent read-back check incorrectly forced a 4-byte conversion. Verification now decodes the serialized integer at its actual supported width.
-- The next Dune run selected the correct edition and matched all 16 tracks, but the artist safety check stopped because existing `ARTIST` (`Timothée Chalamet`) and `ARTISTS` (`Timothée Chalamet & Hans Zimmer`) values did not reconcile. The previous workaround preserved both fields unchanged, leaving Hans Zimmer out of the individual artist list. Album-wide reconciliation now uses Apple catalogue track credits, the album artist and repeated track-level evidence to complete missing names. It never blindly splits an ampersand: combined values are expanded only when there is one unique decomposition into known complete artist names. An album artist is added to missing track credits only when independently credited on at least half the album (and at least two tracks).
+- The next Dune run selected the correct edition and matched all 16 tracks, but the artist safety check stopped because existing `ARTIST` (`Timothée Chalamet`) and `ARTISTS` (`Timothée Chalamet & Hans Zimmer`) values did not reconcile. The previous workaround preserved both fields unchanged, leaving Hans Zimmer out of the individual artist list. Album-wide reconciliation now uses Apple catalogue track credits, the album artist and repeated track-level evidence to complete missing names. It never blindly splits an ampersand: combined values are expanded only when there is one unique decomposition into known complete artist names. An album artist is added to missing track credits only when independently credited on at least half the album (and at least two tracks). The 2027-01-02 real-album retest succeeded: tracks 7 and 16 had their missing artist credits completed, and Nova Tag verified all 16 M4A files before publishing them. Track 16 was confirmed to contain both Timothée Chalamet and Hans Zimmer.
 
 Regression tests cover the Dune title suffix, large Apple catalogue ID, missing standard ARTIST credit and missing structured ARTISTS credit. The title/ID fixes are in commit `d1141789f10fa5bbcd016d84021133b1f141f74c`; album-wide artist reconciliation is in commit `cb14cdb7bf23dcaab20687ce40d8d9465f30a96f`. The reconciliation no longer uses the preservation-only workaround.
 
@@ -69,7 +69,7 @@ The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e5
 - For that commit, Python 3.12–3.15 tests, Prek, Windows full validation, one-file portable build and smoke test all passed.
 - Windows validation artifact: `NovaTag-Windows-Portable`, run `53218452825`, artifact ID `18431684311`.
 - Dedicated portable build artifact: `NovaTag-Windows-Portable`, run `53218452919`, artifact ID `18432678009`.
-- Automated validation of the new album-wide artist reconciliation is pending; user retesting remains outstanding.
+- Automated validation and the real Dune album retest both passed. The portable log confirms 16/16 files were verified and published successfully, including completed artist credits on tracks 7 and 16.
 - The latest implementation now reconciles track artists across the selected album and has dedicated regression tests for both missing-ARTIST and missing-ARTISTS cases.
 
 ## 6. Portable application design
