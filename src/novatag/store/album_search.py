@@ -348,9 +348,7 @@ def score_album_candidate(
         reasons.append(f"track count differs by {difference}")
     if local_tracks:
         corroborated_title_matches = matched + sum(
-            similarity
-            for similarity in track_title_similarities
-            if similarity >= 0.90
+            similarity for similarity in track_title_similarities if similarity >= 0.90
         )
         score += 35 * min(1.0, corroborated_title_matches / len(local_tracks))
         reasons.append(
