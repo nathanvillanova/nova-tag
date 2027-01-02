@@ -65,7 +65,7 @@ The 2027-01-02 Wanda Sá — *Swingueira* test exposed two artist-credit issues:
 
 Regression coverage includes a full match despite differing album-artist credits, automatic selection with a weak alternative, richer MusicBrainz/existing credits, conditional track and album display expansion, and preservation of complete combined display credits. The full Python test matrix passed on 3.12–3.15, Prek passed, and Windows validation passed, including the one-file executable smoke test. The dedicated portable build passed in run `53281155594`; artifact `NovaTag-Windows-Portable` (ID `18459580965`) expires 2027-01-09. The code is committed through `4ae94a9d`.
 
-The separate MP3 artwork verification failure seen in the same Wanda Sá run is not part of this artist-credit correction and remains open for its own investigation.
+The MP3 artwork verification now identifies the expected front-cover image by its payload and canonical MIME type, while allowing unrelated embedded pictures (for example, a back cover) to remain. Regression tests cover JPEG MIME aliases and reject an incorrect front cover.
 
 ## 6. Track-title annotations and international storefront discovery
 
@@ -75,7 +75,7 @@ The 2027-01-02 *Apoteose ao Samba* test exposed two catalogue matching gaps:
 - Apple Music discovery is no longer US-only. It searches the supplied storefront first and also checks Brazil, Portugal, the US, UK, Spain and Saudi Arabia; artist catalogue discovery prioritizes the supplied storefront, Brazil and Portugal. Candidate track listings are retrieved from the storefront where each candidate was found.
 - Direct Apple Music URLs continue to use the storefront in the URL (for example, `/sa/`) and validate the full track list after annotation normalization. A rejection now reports the local and Apple title at each mismatching disc/track position rather than only a generic failure.
 
-Regression tests cover Medley/Pot-Pourri/featured-artist annotations, meaningful title words, multi-storefront discovery and Saudi-storefront URL validation. Python 3.12–3.15 tests, Prek, Windows full validation and the one-file portable smoke test passed at commit `c759e73a`. The dedicated portable artifact is `NovaTag-Windows-Portable`, artifact ID `18459297917`, from run `53283223715`; it expires 2027-01-09. The *Apoteose ao Samba* real-library retest remains pending.
+Regression tests cover Medley/Pot-Pourri annotations in prefixes, suffixes and extended labels, meaningful title words, multi-storefront discovery and Saudi-storefront URL validation. Manual Apple Music URL validation uses the same normalizer as automatic edition scoring, so it cannot reintroduce a stricter title check. Python 3.12–3.15 tests, Prek, Windows full validation and the one-file portable smoke test passed at commit `c759e73a`. The dedicated portable artifact is `NovaTag-Windows-Portable`, artifact ID `18459297917`, from run `53283223715`; it expires 2027-01-09. The *Apoteose ao Samba* real-library retest remains pending.
 
 ## 7. Validation and packaging
 
