@@ -215,4 +215,7 @@ Automated validation for this single-cover change is pending. The GOLDEN real-li
 
 ### Single-cover validation follow-up (2027-01-02)
 
-The first CI run exposed one stale MP3 read-back test that still expected a back-cover APIC frame to remain. That expectation contradicted the agreed single-cover invariant. The fixture now contains only the Apple Music image while retaining JPEG MIME-alias coverage. Prek also identified a formatting-only issue in the new MP3 writer test; that whitespace has been corrected. The portable build itself passed, but the test suite and Windows validation remain pending a fresh CI run.
+The first CI run exposed one stale MP3 read-back test that still expected a back-cover APIC frame to remain. That expectation contradicted the agreed single-cover invariant. The fixture now contains only the Apple Music image while retaining JPEG MIME-alias coverage. Prek also identified a formatting-only issue in the new MP3 writer test; that whitespace has been corrected. The first portable build passed, but the test suite and Windows validation required a fresh CI run. The follow-up run on commit `df614381ce566aa909bd9cd53669d9b7830cca3f` passed all four workflows: Tests, Windows validation, Prek checks, and Windows portable build.
+
+
+The validated portable artifact is `NovaTag-Windows-Portable` (artifact ID `18467721347`), produced by Windows portable build run `53302156953` from commit `df614381ce566aa909bd9cd53669d9b7830cca3f`. It expires 2027-01-09. Automated validation is complete; real-library acceptance of the single-cover enforcement remains to be performed with this build.
