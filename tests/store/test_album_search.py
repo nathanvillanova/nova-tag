@@ -421,9 +421,13 @@ def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
         ("Example Album", None),
     }
     assert {storefront for _, _, storefront in queries} == {
-        "us", "br", "pt", "gb", "es", "sa"
+        "us",
+        "br",
+        "pt",
+        "gb",
+        "es",
+        "sa",
     }
-
 
 
 def test_track_title_normalization_ignores_medley_and_pot_pourri_labels():
