@@ -321,6 +321,12 @@ def _recording_version_signature(value: str) -> tuple[str, ...]:
     )
     return tuple(label for label, pattern in checks if re.search(pattern, folded))
 
+def _normalize_primary_track_artist(value: str) -> str:
+    """Ignore an optional featured-credit suffix when comparing lead artists."""
+    primary = re.split(r"\\b(?:feat(?:uring)?|ft)\\.?\\s+", value, maxsplit=1, flags=re.I)[0]
+    return _normalize_title(primary)
+
+
 def score_single_track_candidate(
     candidate: AlbumCandidate, local_track: LocalTrack, local_artist: str
 ) -> CandidateScore:
@@ -335,7 +341,8 @@ def score_single_track_candidate(
         _recording_version_signature(remote_title)
     )
     artist_match = bool(local_artist.strip() and remote_artist) and (
-        _normalize_title(local_artist) == _normalize_title(remote_artist)
+        _normalize_primary_track_artist(local_artist)
+        == _normalize_primary_track_artist(remote_artist)
     )
     remote_duration = candidate.raw.get("trackTimeMillis")
     local_duration = local_track.duration_ms
