@@ -10,6 +10,9 @@ from novatag.errors import novatagError
 
 COLLECTION_TYPE_KEY: Final = "collectionType"
 VALID_COLLECTION_TYPE_FOR_ALBUM: Final = "Album"
+VALID_COLLECTION_TYPES_FOR_MUSIC_RELEASE: Final = frozenset(
+    {"Album", "Single", "EP", "Compilation", "Live", "Remix"}
+)
 KIND_KEY: Final = "kind"
 VALID_KIND_VALUES_FOR_SONG: Final = "song"
 
