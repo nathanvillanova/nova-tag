@@ -211,3 +211,79 @@ def test_inspect_local_album_ignores_conflicting_track_years(tmp_path, monkeypat
     )
     result = album_search.inspect_local_album(tmp_path)
     assert result.year is None
+
+
+
+def test_inspect_local_album_accepts_individual_audio_file(tmp_path, monkeypatch):
+    file = tmp_path / "un-numbered-track.m4a"
+    file.touch()
+    monkeypatch.setattr(
+        album_search,
+        "MutagenFile",
+        lambda path, easy: FakeAudio(
+            {
+                "title": ["Track Title"],
+                "artist": ["Track Artist"],
+                "albumartist": ["Release Artist"],
+                "album": ["Parent Release"],
+            },
+            201.5,
+        ),
+    )
+
+    result = album_search.inspect_local_album(file)
+
+    assert result.path == tmp_path
+    assert result.artist == "Release Artist"
+    assert result.album == "Parent Release"
+    assert result.audio_files == (file,)
+    assert result.tracks[0].title == "Track Title"
+    assert result.tracks[0].artist == "Track Artist"
+    assert result.tracks[0].track_number == 1
+    assert result.tracks[0].duration_ms == 201500
+
+
+def test_discover_album_editions_uses_song_search_for_individual_file(
+    tmp_path, monkeypatch
+):
+    file = tmp_path / "track.m4a"
+    file.touch()
+    monkeypatch.setattr(
+        album_search,
+        "MutagenFile",
+        lambda path, easy: FakeAudio(
+            {"title": ["Track"], "artist": ["Artist"], "album": ["Release"]}
+        ),
+    )
+    candidate = album_search.AlbumCandidate(
+        123,
+        "Release",
+        "Release Artist",
+        8,
+        "2024-01-01",
+        "US",
+        "https://music.apple.com/us/album/release/123",
+        {
+            "trackId": 456,
+            "trackName": "Track",
+            "artistName": "Artist",
+            "trackNumber": 3,
+            "discNumber": 1,
+            "trackTimeMillis": 180000,
+        },
+        track_id=456,
+    )
+    calls = []
+    monkeypatch.setattr(
+        album_search,
+        "search_track_candidates",
+        lambda title, artist, country, limit: calls.append((title, artist, country))
+        or [candidate],
+    )
+
+    local, ranked = album_search.discover_album_editions(file)
+
+    assert local.audio_files == (file,)
+    assert len(calls) == 7
+    assert ranked[0].single_track_match
+    assert ranked[0].candidate.track_id == 456
