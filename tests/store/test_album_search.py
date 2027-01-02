@@ -552,7 +552,10 @@ def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tm
             "https://music.apple.com/us/album/example/123", local
         )
     except ValueError as error:
-        assert "does not match every local track" in str(error)
+        assert "1 track mismatch(es)" in str(error)
+        assert "disc 1, track 1" in str(error)
+        assert "local='First Song'" in str(error)
+        assert "Apple='Different Song'" in str(error)
     else:
         raise AssertionError("A mismatched album URL must be rejected")
 
