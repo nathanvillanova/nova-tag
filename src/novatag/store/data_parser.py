@@ -124,13 +124,15 @@ def _log_content_rating_conflicts(songs: list[Song], album_rating: str) -> None:
     if not album_rating:
         return
     for song in songs:
-        if album_rating == "cleaned" and song.rating == "explicit":
+        if album_rating != "explicit" and song.rating == "explicit":
+            collection_label = "clean" if album_rating == "cleaned" else "not explicit"
             logging.warning(
                 "Apple content-rating conflict at disc %s, track %s (%s): "
-                "collection is clean but track is explicit; preserving explicit track rating.",
+                "collection is %s but track is explicit; preserving explicit track rating.",
                 song.disc_number,
                 song.track_number,
                 song.title,
+                collection_label,
             )
         elif album_rating == "explicit" and song.rating != "explicit":
             logging.warning(
