@@ -890,7 +890,9 @@ def test_single_title_difference_is_accepted_only_with_strong_album_evidence():
         {
             "discNumber": 1,
             "trackNumber": index,
-            "trackName": "Different Medley Description" if index == 14 else f"Track {index}",
+            "trackName": "Different Medley Description"
+            if index == 14
+            else f"Track {index}",
             "trackTimeMillis": 180000 + index * 1000 if index < 14 else 240000,
         }
         for index in range(1, 15)
