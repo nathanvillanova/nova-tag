@@ -219,3 +219,13 @@ The first CI run exposed one stale MP3 read-back test that still expected a back
 
 
 The validated portable artifact is `NovaTag-Windows-Portable` (artifact ID `18467721347`), produced by Windows portable build run `53302156953` from commit `df614381ce566aa909bd9cd53669d9b7830cca3f`. It expires 2027-01-09. Automated validation is complete; real-library acceptance of the single-cover enforcement remains to be performed with this build.
+
+## 15. January 2 single-track discovery correction
+
+The I Remember (John Summit Remix) investigation identified a discovery gap: the exact Apple Music edition (single ID 1694391509) could be processed when its URL was supplied manually, but automatic reverse-discovery could miss it when Apple's song result exposed a combined track/collection artist credit. The previous search compared only one collection-artist field against the local album artist.
+
+- Local track artist credits are now retained during read-only folder inspection and passed into Apple song-index discovery.
+- Song discovery checks both Apple's track artist and collection artist fields, and can match a local artist as one complete identity inside a combined display credit. Exact normalized track-title matching remains required; unrelated artists are filtered out.
+- The album candidate and full edition validation rules are unchanged. This improves candidate discovery only; it does not relax track-count, position, title, duration, ambiguity or manual-URL validation.
+- Regression tests cover retaining local track artist metadata and finding the correct combined-credit remix result while excluding an unrelated artist with the same title.
+- Implementation is on branch fix/single-track-apple-discovery. Automated validation and CI status are pending; no portable build or real-library retest has been claimed.

@@ -36,6 +36,7 @@ class LocalTrack:
     disc_number: int = 1
     track_number: int = 0
     duration_ms: int | None = None
+    artist: str = ""
 
 
 @dataclass(frozen=True)
@@ -180,14 +181,38 @@ def lookup_artist_albums(
     return _album_candidates_from_results(payload.get("results"), country)
 
 
+def _artist_credit_matches(local_artist: str, apple_credits: Sequence[str]) -> bool:
+    """Match one local artist identity within Apple combined display credits."""
+    target = _normalize_title(local_artist)
+    if not target:
+        return False
+    for credit in apple_credits:
+        if _normalize_title(credit) == target:
+            return True
+        parts = re.split(
+            r"\s*(?:,|&|\band\b|\bfeat(?:uring)?\.?|\bft\.?)\s*",
+            credit,
+            flags=re.IGNORECASE,
+        )
+        if any(_normalize_title(part) == target for part in parts):
+            return True
+    return False
+
 def search_track_album_candidates(
     track_title: str,
     local_album_artist: str,
     country: str = "us",
     limit: int = 50,
+    *,
+    local_track_artist: str = "",
 ) -> list[AlbumCandidate]:
-    """Reverse-discover albums through exact local track titles in Apple's song index."""
-    if not track_title.strip() or not local_album_artist.strip():
+    """Reverse-discover releases using exact song title and either local artist credit."""
+    local_artists = [
+        value.strip()
+        for value in (local_album_artist, local_track_artist)
+        if value and value.strip()
+    ]
+    if not track_title.strip() or not local_artists:
         return []
     query = urlencode(
         {
@@ -215,7 +240,14 @@ def search_track_album_candidates(
         album_artist = str(
             item.get("collectionArtistName") or item.get("artistName") or ""
         )
-        if _normalize_title(album_artist) != _normalize_title(local_album_artist):
+        apple_credits = [
+            str(item.get("artistName") or ""),
+            str(item.get("collectionArtistName") or ""),
+        ]
+        if not any(
+            _artist_credit_matches(local_artist, apple_credits)
+            for local_artist in local_artists
+        ):
             continue
         try:
             collection_id = int(item["collectionId"])
@@ -771,7 +803,7 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
         length = getattr(info, "length", None)
         if isinstance(length, (int, float)) and length > 0:
             duration_ms = round(length * 1000)
-        local_tracks.append(LocalTrack(title, disc, track, duration_ms))
+        local_tracks.append(LocalTrack(title, disc, track, duration_ms, track_artist))
 
     artist = (
         _consistent_value(album_artists, "album artist")
@@ -870,8 +902,15 @@ def discover_album_editions(
     )[:4]
     for storefront in tuple(dict.fromkeys((country.lower(), "br"))):
         for track_title in track_titles:
+            local_track = next(
+                track for track in local_album.tracks if track.title == track_title
+            )
             for candidate in search_track_album_candidates(
-                track_title, local_album.artist, country=storefront, limit=50
+                track_title,
+                local_album.artist,
+                country=storefront,
+                limit=50,
+                local_track_artist=local_track.artist,
             ):
                 candidates_by_id.setdefault(candidate.collection_id, candidate)
 
