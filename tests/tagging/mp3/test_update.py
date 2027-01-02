@@ -2,6 +2,7 @@ import json
 
 import subprocess
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 import mutagen.id3
@@ -204,7 +205,7 @@ def test_mp3_artwork_replaces_every_existing_picture(test_song: Song):
     artwork = Artwork(b"apple-cover", MimeType.JPEG)
 
     audio = SimpleNamespace(tags=tags)
-    _modify_mp3_file(audio, test_song, artwork)
+    _modify_mp3_file(cast(mutagen.mp3.MP3, audio), test_song, artwork)
 
     covers = audio.tags.getall("APIC")
     assert len(covers) == 1
