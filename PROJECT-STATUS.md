@@ -67,6 +67,16 @@ Regression coverage includes a full match despite differing album-artist credits
 
 The separate MP3 artwork verification failure seen in the same Wanda Sá run is not part of this artist-credit correction and remains open for its own investigation.
 
+## 6. Track-title annotations and international storefront discovery
+
+The 2027-01-02 *Apoteose ao Samba* test exposed two catalogue matching gaps:
+
+- Track-title comparison now ignores recognized trailing descriptive additions such as “Medley”, “Pot-Pourri”/“Potpourri”, featured-artist credits, live/version labels and similar annotations. Meaningful words within the core title remain significant, and track positions are still required.
+- Apple Music discovery is no longer US-only. It searches the supplied storefront first and also checks Brazil, Portugal, the US, UK, Spain and Saudi Arabia; artist catalogue discovery prioritizes the supplied storefront, Brazil and Portugal. Candidate track listings are retrieved from the storefront where each candidate was found.
+- Direct Apple Music URLs continue to use the storefront in the URL (for example, `/sa/`) and validate the full track list after annotation normalization. A rejection now reports the local and Apple title at each mismatching disc/track position rather than only a generic failure.
+
+Regression tests cover Medley/Pot-Pourri/featured-artist annotations, meaningful title words, multi-storefront discovery and Saudi-storefront URL validation. The *Apoteose ao Samba* portable retest remains pending.
+
 ## 6. Validation and packaging
 
 The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e550b08d0`.

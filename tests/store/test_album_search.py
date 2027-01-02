@@ -401,7 +401,7 @@ def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
     queries = []
 
     def search(term, country="us", limit=50, *, attribute=None):
-        queries.append((term, attribute))
+        queries.append((term, attribute, country))
         return []
 
     monkeypatch.setattr(album_search, "inspect_local_album", lambda folder: local)
@@ -414,12 +414,34 @@ def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
 
     assert result is local
     assert ranked == []
-    assert queries == [
+    assert {(term, attribute) for term, attribute, _ in queries} == {
         ("Example Artist Example Album", None),
         ("Example Album", "albumTerm"),
         ("Example Artist Example Album 2024", None),
         ("Example Album", None),
-    ]
+    }
+    assert {storefront for _, _, storefront in queries} == {
+        "us", "br", "pt", "gb", "es", "sa"
+    }
+
+
+
+def test_track_title_normalization_ignores_medley_and_pot_pourri_labels():
+    from novatag.store.album_search import _normalize_track_title
+
+    core = _normalize_track_title("Samba de Janeiro")
+    assert _normalize_track_title("Samba de Janeiro (Medley)") == core
+    assert _normalize_track_title("Samba de Janeiro - Medley") == core
+    assert _normalize_track_title("Samba de Janeiro (Pot-Pourri)") == core
+    assert _normalize_track_title("Samba de Janeiro - Pot-Pourri") == core
+    assert _normalize_track_title("Samba de Janeiro (feat. Guest Artist)") == core
+    assert _normalize_track_title("Medley of Samba Classics") != core
+
+
+def test_track_title_normalization_keeps_non_annotation_words():
+    from novatag.store.album_search import _normalize_track_title
+
+    assert _normalize_track_title("Medley of Samba Classics") == "medleyofsambaclassics"
 
 
 def test_lookup_apple_music_url_requires_official_album_url(tmp_path):
@@ -470,18 +492,18 @@ def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
                     "collectionId": 123,
                     "discNumber": 1,
                     "trackNumber": 1,
-                    "trackName": "First Song",
+                    "trackName": "First Song (Medley)",
                 },
             ]
         },
     )
-    result = album_search.lookup_album_candidate_url(
-        "https://music.apple.com/us/album/example/123?uo=4", local
+    requested = []\n    original_request = album_search._request_json\n    def request(url):\n        requested.append(url)\n        return original_request(url)\n    monkeypatch.setattr(album_search, "_request_json", request)\n    result = album_search.lookup_album_candidate_url(
+        "https://music.apple.com/sa/album/example/123?uo=4", local
     )
 
     assert result.candidate.collection_id == 123
     assert result.matched_tracks == 1
-    assert result.track_count_match
+    assert result.track_count_match\n    assert "country=sa" in requested[0]
 
 
 def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tmp_path):

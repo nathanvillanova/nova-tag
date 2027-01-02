@@ -458,37 +458,34 @@ def _normalize_title(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", normalized)
 
 
-def _remove_title_annotations(value: str) -> str:
-    """Remove bracketed presentation/version annotations from a core title."""
-    previous = None
-    while value != previous:
-        previous = value
-        value = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", value)
-    return re.sub(r"^[ \t\-:;,.]+|[ \t\-:;,.]+$", "", value)
+def _is_track_title_annotation(value: str) -> bool:
+    """Recognize trailing credits and presentation labels, not core wording."""
+    annotation = re.sub(r"\s+", " ", value).strip(" .")
+    patterns = (
+        r"(?:feat(?:uring)?|ft)\.?\s+.+",
+        r"medley|pot[\s-]?pourri|potpourri",
+        r"live|ao vivo|remix(?:es)?|remaster(?:ed)?|radio edit|extended mix",
+        r"instrumental|acoustic|karaoke|demo|bonus track|version|mix",
+    )
+    return any(re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns)
 
 
 def _normalize_track_title(value: str) -> str:
-    """Normalize a track's core title, ignoring optional descriptive suffixes.
-
-    Apple catalogue titles commonly append featured artists, remix credits,
-    live/version labels, and similar annotations in parentheses or brackets.
-    Those annotations are not used to establish track identity; position and
-    the remaining core title are compared independently.
-    """
-    value = _remove_title_annotations(value)
-    value = re.sub(
-        r"\s+[-\u2013\u2014]\s+(?:live|remix(?:es)?|remaster(?:ed)?|radio edit|"
-        r"extended mix|instrumental|acoustic|version|mix)(?:\s+.*)?$",
-        "",
-        value,
-        flags=re.IGNORECASE,
-    )
-    value = re.sub(
-        r"\s+(?:feat(?:uring)?|ft)\.?\s+.+$",
-        "",
-        value,
-        flags=re.IGNORECASE,
-    )
+    """Normalize core track titles, ignoring trailing descriptive annotations."""
+    previous = None
+    while value != previous:
+        previous = value
+        bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", value)
+        if bracketed and _is_track_title_annotation(bracketed.group(1)):
+            value = value[:bracketed.start()]
+            continue
+        separated = re.search(r"\s*[-\u2013\u2014:]\s*(.+)$", value)
+        if separated and _is_track_title_annotation(separated.group(1)):
+            value = value[:separated.start()]
+            continue
+        suffix = re.search(r"\s+(medley|pot[\s-]?pourri|potpourri)$", value, re.IGNORECASE)
+        if suffix:
+            value = value[:suffix.start()]
     return _normalize_title(value)
 
 
@@ -691,19 +688,29 @@ def discover_album_editions(
             if term
         )
     )
+    # Apple Music catalogues are storefront-specific. Search the supplied
+    # storefront first, then principal markets including Brazil and Portugal.
+    storefronts = tuple(
+        dict.fromkeys((country.lower(), "br", "pt", "us", "gb", "es", "sa"))
+    )
+    artist_storefronts = tuple(dict.fromkeys((country.lower(), "br", "pt")))
     artist_ids: dict[int, str] = {}
-    for term in artist_terms:
-        for artist_id, artist_name in search_artist_ids(
-            term, country=country, limit=25
-        ):
-            artist_ids.setdefault(artist_id, artist_name)
+    for storefront in artist_storefronts:
+        for term in artist_terms:
+            for artist_id, artist_name in search_artist_ids(
+                term, country=storefront, limit=25
+            ):
+                artist_ids.setdefault(artist_id, artist_name)
 
     for artist_id in artist_ids:
-        for candidate in lookup_artist_albums(artist_id, country=country, limit=200):
-            if _normalize_title(candidate.artist) == _normalize_title(
-                local_album.artist
+        for storefront in artist_storefronts:
+            for candidate in lookup_artist_albums(
+                artist_id, country=storefront, limit=200
             ):
-                candidates_by_id.setdefault(candidate.collection_id, candidate)
+                if _normalize_title(candidate.artist) == _normalize_title(
+                    local_album.artist
+                ):
+                    candidates_by_id.setdefault(candidate.collection_id, candidate)
 
     # Keep several independent Apple Search API query shapes. The explicit
     # albumTerm query reduces unrelated track/artist matches in broad results.
@@ -722,11 +729,12 @@ def discover_album_editions(
             if term
         )
     )
-    for term, attribute in search_queries:
-        for candidate in search_album_candidates(
-            term, country=country, limit=limit, attribute=attribute
-        ):
-            candidates_by_id.setdefault(candidate.collection_id, candidate)
+    for storefront in storefronts:
+        for term, attribute in search_queries:
+            for candidate in search_album_candidates(
+                term, country=storefront, limit=limit, attribute=attribute
+            ):
+                candidates_by_id.setdefault(candidate.collection_id, candidate)
 
     # Reverse-search several distinctive local song titles. Apple's song
     # results expose collection IDs, allowing album recovery even when the
@@ -742,11 +750,12 @@ def discover_album_editions(
             if track.title.strip()
         )
     )[:4]
-    for track_title in track_titles:
-        for candidate in search_track_album_candidates(
-            track_title, local_album.artist, country=country, limit=50
-        ):
-            candidates_by_id.setdefault(candidate.collection_id, candidate)
+    for storefront in tuple(dict.fromkeys((country.lower(), "br"))):
+        for track_title in track_titles:
+            for candidate in search_track_album_candidates(
+                track_title, local_album.artist, country=storefront, limit=50
+            ):
+                candidates_by_id.setdefault(candidate.collection_id, candidate)
 
     # Search all artist-catalogue results before truncating. Exact title and
     # artist matches are prioritised, but every candidate is still track-checked.
@@ -761,7 +770,7 @@ def discover_album_editions(
     )[: max(limit, 1)]
     tracks_by_collection = {
         candidate.collection_id: lookup_album_tracks(
-            candidate.collection_id, country=country
+            candidate.collection_id, country=candidate.country.lower()
         )
         for candidate in candidates
     }
@@ -853,9 +862,30 @@ def lookup_album_candidate_url(
         or score.compared_tracks != len(local_album.tracks)
         or score.matched_tracks != len(local_album.tracks)
     ):
+        mismatches: list[str] = []
+        remote_by_position: dict[tuple[int, int], Mapping[str, Any]] = {}
+        for item in tracks:
+            try:
+                key = (int(item.get("discNumber", 1)), int(item["trackNumber"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+            remote_by_position[key] = item
+        for local in sorted(
+            local_album.tracks,
+            key=lambda track: (track.disc_number, track.track_number),
+        ):
+            remote = remote_by_position.get((local.disc_number, local.track_number))
+            remote_title = str(remote.get("trackName", "")) if remote else "<missing>"
+            if remote is None or _normalize_track_title(local.title) != _normalize_track_title(remote_title):
+                mismatches.append(
+                    f"disc {local.disc_number}, track {local.track_number}: "
+                    f"local={local.title!r}; Apple={remote_title!r}"
+                )
+        detail = "; ".join(mismatches[:8]) or "track count or duplicate positions differ"
         raise ValueError(
-            "That Apple Music album does not match every local track at its exact "
-            "disc/track position. No files were changed."
+            "That Apple Music album does not match the local track list after "
+            "ignoring recognized title annotations. "
+            f"{len(mismatches)} track mismatch(es): {detail}. No files were changed."
         )
     return score
 
