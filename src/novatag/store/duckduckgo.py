@@ -58,7 +58,7 @@ def extract_apple_music_links(
     parser.feed(html)
     candidates = list(parser.links)
     candidates.extend(
-        re.findall(r"https?://music\.apple\.com/[^\s"'<>]+", html)
+        re.findall(r"https?://music\.apple\.com/[^\s\"<>]+", html)
     )
     found: dict[tuple[str, int, str], AppleMusicLink] = {}
     for raw_url in candidates:
