@@ -858,7 +858,6 @@ def test_low_scoring_second_candidate_does_not_block_full_core_match():
     assert select_confident_candidate([best, weak]) is best
 
 
-
 def test_track_title_normalization_ignores_leading_and_extended_medley_labels():
     from novatag.store.album_search import _normalize_track_title
 
