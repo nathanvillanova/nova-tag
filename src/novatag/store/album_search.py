@@ -324,7 +324,7 @@ def score_album_candidate(
                 f"Apple={remote_title!r} (core={remote_normalized!r})"
             )
             track_title_similarities.append(
-                SequenceMatcher(None, local_normalized, remote_normalized).ratio()
+                _track_title_similarity(local.title, remote_title)
             )
         remote_duration = remote.get("trackTimeMillis")
         if (
@@ -526,6 +526,37 @@ def _is_track_title_annotation(value: str) -> bool:
     return any(
         re.fullmatch(pattern, annotation, flags=re.IGNORECASE) for pattern in patterns
     )
+
+
+def _track_title_similarity(local_title: str, apple_title: str) -> float:
+    """Compare titles while detecting descriptive additions from their structure."""
+    local_core = _normalize_track_title(local_title)
+    apple_core = _normalize_track_title(apple_title)
+    if local_core == apple_core:
+        return 1.0
+
+    def variants(value: str) -> set[str]:
+        found = {value}
+        current = value
+        # A parenthetical/bracketed tail is a common catalogue annotation.
+        # Compare its base title with the other catalogue's title rather than
+        # maintaining an ever-growing list of every possible annotation.
+        while True:
+            bracketed = re.search(r"\\s*[\\(\\[]([^()\\[\\]]+)[\\)\\]]\\s*$", current)
+            separated = re.search(r"\\s+[-\\u2013\\u2014:]\\s+(.+)$", current)
+            match = bracketed or separated
+            if not match:
+                break
+            current = current[: match.start()].strip()
+            normalized = _normalize_track_title(current)
+            if not normalized or normalized in found:
+                break
+            found.add(normalized)
+        return found
+
+    if variants(local_core) & variants(apple_core):
+        return 1.0
+    return SequenceMatcher(None, local_core, apple_core).ratio()
 
 
 def _normalize_track_title(value: str) -> str:
