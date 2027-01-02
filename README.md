@@ -12,9 +12,9 @@ Nova Tag can be used: as part of Lidarr's automation; as a standalone applicatio
 
 I hope this can be helpful to you as it is to me.
 
-Yes. This is 100% a vibe-coded project. I'm not a programmer. I'd hire one but I make 5€ an hour so... not a possibility rn.
+This is 100% a vibe-coded project. I'm not a programmer. I'd hire one but I make 5€ an hour so... not possible rn.
 
-I used ChatGPT 6 for this project and put a lot of effort into making it secure, private, and having the code meet standards set by GitHub and the programming community. Of course an actual programmer could even vibe-code this way better than I – or actually coded the thing.
+I used ChatGPT 6 for this project and put a lot of effort into making it secure, private, and having the code meet standards set by GitHub and the programming community. Of course an actual programmer could vibe-code this way better than I – or actually code the thing.
 
 For now, the GUI looks kinda like shit and I apologize for that. It's really ugly. But it's functioning correctly. It works.
 
