@@ -17,10 +17,10 @@ class ReviewCommand(Command):
     def setup_cli_parser(subparsers):
         parser = subparsers.add_parser(
             "review",
-            help="inspect a local album and match an Apple/iTunes edition",
+            help="match an Apple/iTunes edition or individual recording",
             description=(
-                "Inspect a local MP3/M4A/FLAC album and automatically select a high-confidence "
-                "Apple/iTunes edition. Ask for a manual choice only when evidence is ambiguous. "
+                "Inspect a local MP3/M4A/FLAC album or individual track and automatically select a high-confidence "
+                "Apple/iTunes edition or recording. Ask for a manual choice only when evidence is ambiguous. "
                 "Selected FLAC tracks are converted to ALAC; Apple metadata and artwork "
                 "are applied, then files are renamed. Originals are deleted only after "
                 "every conversion output validates."
