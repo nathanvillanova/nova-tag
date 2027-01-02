@@ -21,6 +21,8 @@ from urllib.parse import urlencode, urlsplit
 
 from mutagen import File as MutagenFile
 
+from novatag.store.constants import VALID_COLLECTION_TYPES_FOR_MUSIC_RELEASE
+
 from novatag.errors import novatagStoreConnectionError
 from novatag.store.apple_music_cache import get_json
 
@@ -82,7 +84,7 @@ def _album_candidates_from_results(
     for item in results:
         if not isinstance(item, Mapping) or item.get("wrapperType") != "collection":
             continue
-        if item.get("collectionType") != "Album":
+        if item.get("collectionType") not in VALID_COLLECTION_TYPES_FOR_MUSIC_RELEASE:
             continue
         try:
             collection_id = int(item["collectionId"])
