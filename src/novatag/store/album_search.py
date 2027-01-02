@@ -323,7 +323,7 @@ def _recording_version_signature(value: str) -> tuple[str, ...]:
 
 def _normalize_primary_track_artist(value: str) -> str:
     """Ignore an optional featured-credit suffix when comparing lead artists."""
-    primary = re.split(r"\\b(?:feat(?:uring)?|ft)\\.?\\s+", value, maxsplit=1, flags=re.I)[0]
+    primary = re.split(r"\b(?:feat(?:uring)?|ft)\.?\s+", value, maxsplit=1, flags=re.I)[0]
     return _normalize_title(primary)
 
 
