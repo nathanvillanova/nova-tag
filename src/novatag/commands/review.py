@@ -760,8 +760,7 @@ def _apply_artist_tag_policy(
                 )
                 if (
                     identity_count > 1
-                    and _compact_artist_credit(song.artist).count(compact_name)
-                    < identity_count
+                    and _compact_artist_credit(song.artist).count(compact_name) < identity_count
                 ):
                     raise ValueError(
                         f"{track_label} has multiple distinct artist identities sharing "

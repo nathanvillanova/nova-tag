@@ -547,15 +547,18 @@ def _normalize_credit(value: str) -> str:
 
 
 def _merge_artist_names_and_ids(
-    existing_names: list[str], existing_ids: list[str],
-    incoming_names: list[str], incoming_ids: list[str],
+    existing_names: list[str],
+    existing_ids: list[str],
+    incoming_names: list[str],
+    incoming_ids: list[str],
 ) -> tuple[list[str], list[str]]:
     """Union individual credits and keep IDs only when positional mapping is complete."""
     names: list[str] = []
     seen: set[str] = set()
     id_by_name: dict[str, str] = {}
     for source_names, source_ids in (
-        (existing_names, existing_ids), (incoming_names, incoming_ids)
+        (existing_names, existing_ids),
+        (incoming_names, incoming_ids),
     ):
         if len(source_names) == len(source_ids):
             for name, artist_id in zip(source_names, source_ids, strict=True):
@@ -664,10 +667,7 @@ def enrich_songs_with_musicbrainz(songs, files) -> None:
                     len(existing_names),
                 )
             song.artists, song.artist_ids = _merge_artist_names_and_ids(
-                existing_names,
-                existing_ids,
-                list(artists),
-                mb_artist_ids
+                existing_names, existing_ids, list(artists), mb_artist_ids
             )
             enriched_tracks += 1
 

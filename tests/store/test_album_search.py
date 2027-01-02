@@ -795,8 +795,18 @@ def test_low_scoring_second_candidate_does_not_block_full_core_match():
         LocalTrack("Second Song", 1, 2, 200000),
     ]
     apple = [
-        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song", "trackTimeMillis": 180000},
-        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song", "trackTimeMillis": 200000},
+        {
+            "discNumber": 1,
+            "trackNumber": 1,
+            "trackName": "First Song",
+            "trackTimeMillis": 180000,
+        },
+        {
+            "discNumber": 1,
+            "trackNumber": 2,
+            "trackName": "Second Song",
+            "trackTimeMillis": 200000,
+        },
     ]
     best = score_album_candidate(
         candidate(901, 2, title="Swingueira"),
