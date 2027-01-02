@@ -275,11 +275,7 @@ def _preserve_existing_artist_metadata(
                 existing_album_artists + catalogue_album_names
             )
         if existing_album_artist_ids:
-            song.album.album_artist_ids = (
-                existing_album_artist_ids
-                if song.album.album_artists == existing_album_artists
-                else []
-            )
+            song.album.album_artist_ids = existing_album_artist_ids
         if existing_album_artist:
             display = existing_album_artist[0]
             candidates = (
@@ -793,6 +789,7 @@ def _apply_artist_tag_policy(
             )
 
         album = song.album
+        album_artist = getattr(album, "album_artist", "")
         album.album_artist_values = []
         album_names, album_ids = _deduplicate_credit_names_and_ids(
             [name.strip() for name in album.album_artists if name.strip()],
@@ -801,23 +798,21 @@ def _apply_artist_tag_policy(
         album.album_artists = album_names
         album.album_artist_ids = album_ids
         if not album_names:
-            album.album_artist_values = (
-                [album.album_artist] if album.album_artist else []
-            )
-        elif _composite_artist_credit_matches_all(album.album_artist, album_names):
-            album.album_artist_values = [album.album_artist]
-        elif _composite_artist_credit_matches_subset(album.album_artist, album_names):
+            album.album_artist_values = [album_artist] if album_artist else []
+        elif _composite_artist_credit_matches_all(album_artist, album_names):
+            album.album_artist_values = [album_artist]
+        elif _composite_artist_credit_matches_subset(album_artist, album_names):
             album.album_artist_values = list(album_names)
             updated_album = True
         elif len(album_names) == 1 and _normalize_artist_credit(
-            album.album_artist
+            album_artist
         ) == _normalize_artist_credit(album_names[0]):
-            album.album_artist_values = [album.album_artist]
+            album.album_artist_values = [album_artist]
         elif len(album_names) > 1:
             album.album_artist_values = list(album_names)
             updated_album = True
-        elif album.album_artist:
-            album.album_artist_values = [album.album_artist]
+        elif album_artist:
+            album.album_artist_values = [album_artist]
 
     if updated_tracks:
         output_fn(
