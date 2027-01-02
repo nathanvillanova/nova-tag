@@ -286,7 +286,9 @@ def search_track_candidates(
             AlbumCandidate(
                 collection_id=collection_id,
                 title=str(item.get("collectionName", "")),
-                artist=str(item.get("collectionArtistName") or item.get("artistName") or ""),
+                artist=str(
+                    item.get("collectionArtistName") or item.get("artistName") or ""
+                ),
                 track_count=track_count,
                 release_date=str(item.get("releaseDate", "")),
                 country=str(item.get("country", country)).upper(),
@@ -323,7 +325,9 @@ def _recording_version_signature(value: str) -> tuple[str, ...]:
 
 def _normalize_primary_track_artist(value: str) -> str:
     """Ignore an optional featured-credit suffix when comparing lead artists."""
-    primary = re.split(r"\b(?:feat(?:uring)?|ft)\.?\s+", value, maxsplit=1, flags=re.I)[0]
+    primary = re.split(
+        r"\b(?:feat(?:uring)?|ft)\.?\s+", value, maxsplit=1, flags=re.I
+    )[0]
     return _normalize_title(primary)
 
 
@@ -424,9 +428,7 @@ def score_single_track_candidate(
         album_title_match=None,
         duration_compared=int(duration_compared),
         track_mismatches=(
-            ()
-            if matched
-            else (f"local={local_track.title!r}; Apple={remote_title!r}",)
+            () if matched else (f"local={local_track.title!r}; Apple={remote_title!r}",)
         ),
         single_track_match=True,
     )
@@ -931,7 +933,9 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
     """Read basic tags and durations from MP3/M4A files without modifying them."""
     single_file = folder.is_file()
     if not single_file and not folder.is_dir():
-        raise ValueError(f"Album path is not a directory or supported audio file: {folder}")
+        raise ValueError(
+            f"Album path is not a directory or supported audio file: {folder}"
+        )
     root = folder.parent.resolve() if single_file else folder.resolve()
     audio_files: list[Path] = []
     entries = (folder,) if single_file else tuple(folder.iterdir())
