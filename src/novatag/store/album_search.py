@@ -954,8 +954,10 @@ def lookup_album_candidate_url(
             ) != _normalize_track_title(remote_title):
                 mismatches.append(
                     f"disc {local.disc_number}, track {local.track_number}: "
-                    f"local={local.title!r} (core={_normalize_track_title(local.title)!r}); "
-                f"Apple={remote_title!r} (core={_normalize_track_title(remote_title)!r})"
+                    f"local={local.title!r} "
+                    f"(core={_normalize_track_title(local.title)!r}); "
+                    f"Apple={remote_title!r} "
+                    f"(core={_normalize_track_title(remote_title)!r})"
                 )
         detail = "; ".join(mismatches[:8]) or (
             "track count or duplicate positions differ"
