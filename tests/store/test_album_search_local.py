@@ -272,3 +272,89 @@ def test_song_discovery_matches_track_artist_inside_combined_apple_credit(monkey
     )
     assert [candidate.collection_id for candidate in candidates] == [1694391509]
     assert candidates[0].title == "I Remember (John Summit Remix) - Single"
+
+
+
+def test_track_title_search_terms_include_core_for_remix_annotations():
+    assert album_search._track_title_search_terms(
+        "I Remember (John Summit Remix)"
+    ) == ("I Remember (John Summit Remix)", "I Remember")
+
+
+def test_song_discovery_uses_core_query_but_keeps_exact_track_filter(monkeypatch):
+    requested_urls = []
+
+    def fake_request(url):
+        requested_urls.append(url)
+        return {
+            "results": [
+                {
+                    "wrapperType": "track",
+                    "trackName": "I Remember (John Summit Remix)",
+                    "artistName": "deadmau5 & Kaskade",
+                    "collectionArtistName": "deadmau5 & Kaskade",
+                    "collectionId": 1694391509,
+                    "collectionName": "I Remember (John Summit Remix) - Single",
+                    "trackCount": 1,
+                    "collectionViewUrl": "https://music.apple.com/us/album/i-remember-john-summit-remix-single/1694391509",
+                },
+                {
+                    "wrapperType": "track",
+                    "trackName": "I Remember",
+                    "artistName": "deadmau5",
+                    "collectionArtistName": "deadmau5",
+                    "collectionId": 998,
+                    "collectionName": "Unrelated original release",
+                    "trackCount": 1,
+                    "collectionViewUrl": "https://music.apple.com/us/album/unrelated/998",
+                },
+            ]
+        }
+
+    monkeypatch.setattr(album_search, "_request_json", fake_request)
+    candidates = album_search.search_track_album_candidates(
+        "I Remember (John Summit Remix)",
+        "deadmau5",
+        country="us",
+        local_track_artist="deadmau5",
+        search_term="I Remember",
+    )
+    assert [candidate.collection_id for candidate in candidates] == [1694391509]
+    assert "term=I+Remember" in requested_urls[0]
+
+
+def test_discovery_searches_song_index_across_storefronts_and_core_titles(
+    tmp_path, monkeypatch
+):
+    (tmp_path / "01 - Remix.mp3").touch()
+    monkeypatch.setattr(
+        album_search,
+        "MutagenFile",
+        lambda path, easy: FakeAudio(
+            {
+                "artist": ["deadmau5"],
+                "albumartist": ["deadmau5"],
+                "album": ["I Remember (John Summit Remix)"],
+                "title": ["I Remember (John Summit Remix)"],
+                "tracknumber": ["1"],
+            }
+        ),
+    )
+    monkeypatch.setattr(album_search, "search_artist_ids", lambda *args, **kwargs: [])
+    monkeypatch.setattr(album_search, "lookup_artist_albums", lambda *args, **kwargs: [])
+    monkeypatch.setattr(album_search, "search_album_candidates", lambda *args, **kwargs: [])
+    calls = []
+
+    def capture_search(title, artist, country="us", limit=50, **kwargs):
+        calls.append((title, kwargs.get("search_term"), country))
+        return []
+
+    monkeypatch.setattr(album_search, "search_track_album_candidates", capture_search)
+    local, ranked = album_search.discover_album_editions(tmp_path)
+    assert local.album == "I Remember (John Summit Remix)"
+    assert ranked == []
+    assert ("I Remember (John Summit Remix)", "I Remember", "gb") in calls
+    assert ("I Remember (John Summit Remix)", "I Remember", "us") in calls
+    assert {country for _, _, country in calls} >= {
+        "us", "br", "pt", "gb", "es", "sa"
+    }

@@ -199,6 +199,36 @@ def _artist_credit_matches(local_artist: str, apple_credits: Sequence[str]) -> b
     return False
 
 
+def _track_title_search_terms(track_title: str) -> tuple[str, ...]:
+    """Return the full title and its core title for broader Apple song search."""
+    core = track_title.strip()
+    previous = None
+    while core != previous:
+        previous = core
+        bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", core)
+        separated = re.search(r"\s*[-\u2013\u2014:]\s*(.+)$", core)
+        match = bracketed or separated
+        if match and _is_track_title_annotation(match.group(1)):
+            core = core[: match.start()].strip()
+            continue
+        suffix = re.search(
+            r"\s+(medley|pot[\s-]?pourri|potpourri)\b.*$",
+            core,
+            re.IGNORECASE,
+        )
+        if suffix:
+            core = core[: suffix.start()].strip()
+            continue
+        prefix = re.match(
+            r"^(?:medley|pot[\s-]?pourri|potpourri)\s*[:\-\u2013\u2014]\s*",
+            core,
+            re.IGNORECASE,
+        )
+        if prefix:
+            core = core[prefix.end() :].strip()
+    return tuple(dict.fromkeys(term for term in (track_title.strip(), core) if term))
+
+
 def search_track_album_candidates(
     track_title: str,
     local_album_artist: str,
@@ -206,8 +236,9 @@ def search_track_album_candidates(
     limit: int = 50,
     *,
     local_track_artist: str = "",
+    search_term: str | None = None,
 ) -> list[AlbumCandidate]:
-    """Reverse-discover releases using exact song title and either local artist credit."""
+    """Reverse-discover exact-title releases from full or core-title song searches."""
     local_artists = [
         value.strip()
         for value in (local_album_artist, local_track_artist)
@@ -217,7 +248,7 @@ def search_track_album_candidates(
         return []
     query = urlencode(
         {
-            "term": track_title,
+            "term": search_term or track_title,
             "media": "music",
             "entity": "song",
             "attribute": "songTerm",
@@ -901,19 +932,25 @@ def discover_album_editions(
             if track.title.strip()
         )
     )[:4]
-    for storefront in tuple(dict.fromkeys((country.lower(), "br"))):
+    for storefront in storefronts:
         for track_title in track_titles:
             local_track = next(
                 track for track in local_album.tracks if track.title == track_title
             )
-            for candidate in search_track_album_candidates(
-                track_title,
-                local_album.artist,
-                country=storefront,
-                limit=50,
-                local_track_artist=local_track.artist,
-            ):
-                candidates_by_id.setdefault(candidate.collection_id, candidate)
+            # Search the original title and, when it carries descriptive
+            # annotations, the core title too. Keep exact normalized-title
+            # filtering against the original local title inside the result
+            # parser so broader queries cannot admit a different song.
+            for search_term in _track_title_search_terms(track_title):
+                for candidate in search_track_album_candidates(
+                    track_title,
+                    local_album.artist,
+                    country=storefront,
+                    limit=50,
+                    local_track_artist=local_track.artist,
+                    search_term=search_term,
+                ):
+                    candidates_by_id.setdefault(candidate.collection_id, candidate)
 
     # Search all artist-catalogue results before truncating. Exact title and
     # artist matches are prioritised, but every candidate is still track-checked.

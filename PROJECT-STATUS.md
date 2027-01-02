@@ -226,6 +226,7 @@ The I Remember (John Summit Remix) investigation identified a discovery gap: the
 
 - Local track artist credits are now retained during read-only folder inspection and passed into Apple song-index discovery.
 - Song discovery checks both Apple's track artist and collection artist fields, and can match a local artist as one complete identity inside a combined display credit. Exact normalized track-title matching remains required; unrelated artists are filtered out.
+- Reverse song discovery now checks the same international storefront set as album text discovery, beginning with the user's selected storefront. It searches both the full local track title and its normalized core title when descriptive annotations such as remix/version labels are present. Results must still match the original local title after annotation normalization and the local artist credit, so the broader query does not admit a different song.
 - The album candidate and full edition validation rules are unchanged. This improves candidate discovery only; it does not relax track-count, position, title, duration, ambiguity or manual-URL validation.
-- Regression tests cover retaining local track artist metadata and finding the correct combined-credit remix result while excluding an unrelated artist with the same title.
-- Implementation is on branch fix/single-track-apple-discovery. Automated validation and CI status are pending; no portable build or real-library retest has been claimed.
+- Regression tests cover retaining local track artist metadata, combined Apple artist credits, full-title/core-title search, rejection of a different core track title, and international storefront coverage.
+- Implementation is on branch fix/single-track-apple-discovery. Automated validation and CI status are pending.
