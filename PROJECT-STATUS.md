@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; album-wide artist-credit reconciliation implemented; automated validation pending
+**Release state:** Development; album-wide artist-credit reconciliation implemented; final automated validation pending
 
 ## 1. Identity refactor
 

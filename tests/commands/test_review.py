@@ -1781,7 +1781,9 @@ def test_blocking_metadata_lookup_can_be_cancelled_promptly():
         cancel_thread.join(timeout=2)
 
 
-def test_album_artist_is_added_to_missing_artist_and_artists_tags(monkeypatch, tmp_path):
+def test_album_artist_is_added_to_missing_artist_and_artists_tags(
+    monkeypatch, tmp_path
+):
     from copy import deepcopy
 
     songs = _sample_songs()
@@ -1789,7 +1791,9 @@ def test_album_artist_is_added_to_missing_artist_and_artists_tags(monkeypatch, t
     album_artist = "Hans Zimmer"
     lead_artist = "Timothée Chalamet"
     combined = f"{lead_artist} & {album_artist}"
-    files = tuple(tmp_path / f"{index:02d} - Track.m4a" for index in range(1, len(songs) + 1))
+    files = tuple(
+        tmp_path / f"{index:02d} - Track.m4a" for index in range(1, len(songs) + 1)
+    )
 
     for song in songs:
         song.album.album_artist = album_artist
@@ -1888,8 +1892,6 @@ def test_composite_credit_is_not_split_without_unique_known_artist_names():
     songs[0].artist = "Unknown One & Unknown Two"
     songs[0].artists = ["Unknown One & Unknown Two"]
     candidates = ["Unknown One & Unknown Two", "Unrelated Album Artist"]
-    assert review._resolve_composite_artist_credit(
-        songs[0].artist, candidates
-    ) is None
+    assert review._resolve_composite_artist_credit(songs[0].artist, candidates) is None
 
 

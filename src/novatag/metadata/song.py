@@ -29,6 +29,12 @@ class Song:
     artist_ids: list[str] = field(default_factory=list)
     composer_name: str = ""
     artist_values: list[str] = field(default_factory=list)
+    catalogue_artist: str = ""
+    catalogue_artists: list[str] = field(default_factory=list)
+    catalogue_artist_ids: list[str] = field(default_factory=list)
+    catalogue_album_artist: str = ""
+    catalogue_album_artists: list[str] = field(default_factory=list)
+    catalogue_album_artist_ids: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         # Never infer individual artists by splitting a display credit.

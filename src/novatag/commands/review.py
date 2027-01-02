@@ -366,12 +366,14 @@ def _reconcile_album_artist_credits(songs: list[Song]) -> int:
         album_artist_names.extend(getattr(song, "catalogue_album_artists", []))
         album_artist_names.append(getattr(song, "catalogue_album_artist", ""))
 
-    candidates = list(dict.fromkeys(
-        name.strip() for name in candidates if name and name.strip()
-    ))
-    album_artist_names = list(dict.fromkeys(
-        name.strip() for name in album_artist_names if name and name.strip()
-    ))
+    candidates = list(
+        dict.fromkeys(name.strip() for name in candidates if name and name.strip())
+    )
+    album_artist_names = list(
+        dict.fromkeys(
+            name.strip() for name in album_artist_names if name and name.strip()
+        )
+    )
 
     def resolve_names(values: list[str]) -> list[str]:
         resolved: list[str] = []
@@ -405,7 +407,10 @@ def _reconcile_album_artist_credits(songs: list[Song]) -> int:
             key in {_normalize_artist_credit(name) for name in credits}
             for credits in catalogue_track_credits
         )
-        if evidence >= minimum_evidence and album_artist not in corroborated_album_artists:
+        if (
+            evidence >= minimum_evidence
+            and album_artist not in corroborated_album_artists
+        ):
             corroborated_album_artists.append(album_artist)
 
     updated = 0
@@ -434,12 +439,19 @@ def _reconcile_album_artist_credits(songs: list[Song]) -> int:
                     album_names = list(getattr(song, "catalogue_album_artists", []))
                     album_ids = list(getattr(song, "catalogue_album_artist_ids", []))
                     if len(album_names) == len(album_ids):
-                        id_by_name.update({
-                            _normalize_artist_credit(name): artist_id
-                            for name, artist_id in zip(album_names, album_ids, strict=True)
-                            if artist_id
-                        })
-                    if all(_normalize_artist_credit(name) in id_by_name for name in resolved_names):
+                        id_by_name.update(
+                            {
+                                _normalize_artist_credit(name): artist_id
+                                for name, artist_id in zip(
+                                    album_names, album_ids, strict=True
+                                )
+                                if artist_id
+                            }
+                        )
+                    if all(
+                        _normalize_artist_credit(name) in id_by_name
+                        for name in resolved_names
+                    ):
                         song.artist_ids = [
                             id_by_name[_normalize_artist_credit(name)]
                             for name in resolved_names
