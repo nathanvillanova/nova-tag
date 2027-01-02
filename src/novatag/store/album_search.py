@@ -297,6 +297,10 @@ def score_album_candidate(
     for local in local_ordered:
         remote = remote_by_position.get((local.disc_number, local.track_number))
         if remote is None:
+            track_mismatches.append(
+                f"disc {local.disc_number}, track {local.track_number}: "
+                f"local={local.title!r}; Apple=<missing track at this position>"
+            )
             continue
         compared += 1
         remote_title = str(remote.get("trackName", "")).strip()
