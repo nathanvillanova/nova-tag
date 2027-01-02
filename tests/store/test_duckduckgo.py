@@ -176,7 +176,6 @@ def test_song_link_resolves_to_collection_before_track_validation(monkeypatch):
     assert candidate.track_count == 1
 
 
-
 def test_release_search_terms_strip_single_and_remix_annotations():
     from novatag.store.album_search import _release_title_search_terms
 
