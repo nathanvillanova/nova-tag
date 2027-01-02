@@ -156,9 +156,9 @@ def _modify_mp4_file(
     mp4_file[Mp4Mapping.CONTENT_ID.value] = [song.content_id]
 
     if artwork:
-        # TODO first, remove all artwork
-        mp4_cover = _to_artwork(artwork)
-        mp4_file[Mp4Mapping.ARTWORK.value] = [mp4_cover]
+        # Replace the complete cover list with the single Apple Music image.
+        mp4_file.pop(Mp4Mapping.ARTWORK.value, None)
+        mp4_file[Mp4Mapping.ARTWORK.value] = [_to_artwork(artwork)]
 
     # command.append(f'--xID "{track[]}"')
     # if track.genre in GENRE_MAP:
