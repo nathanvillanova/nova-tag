@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import functools
 import logging
 import os
 import shutil
@@ -305,8 +306,6 @@ def _resolve_composite_artist_credit(
     credit: str, candidates: list[str]
 ) -> list[str] | None:
     """Resolve a combined credit only when known whole names give one solution."""
-    from functools import lru_cache
-
     target = _compact_artist_credit(credit)
     unique: list[str] = []
     seen: set[str] = set()
@@ -320,7 +319,7 @@ def _resolve_composite_artist_credit(
 
     compact_names = [_compact_artist_credit(name) for name in unique]
 
-    @lru_cache(maxsize=None)
+    @functools.cache
     def solve(offset: int) -> tuple[tuple[int, ...], ...]:
         if offset == len(target):
             return ((),)

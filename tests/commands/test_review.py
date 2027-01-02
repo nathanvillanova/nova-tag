@@ -1893,5 +1893,3 @@ def test_composite_credit_is_not_split_without_unique_known_artist_names():
     songs[0].artists = ["Unknown One & Unknown Two"]
     candidates = ["Unknown One & Unknown Two", "Unrelated Album Artist"]
     assert review._resolve_composite_artist_credit(songs[0].artist, candidates) is None
-
-
