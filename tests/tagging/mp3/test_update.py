@@ -178,7 +178,6 @@ def test_real_mp3_update_removes_embedded_unsynchronised_lyrics(
     assert external_tags["date"] == "2019"
 
 
-
 def test_mp3_artwork_replaces_every_existing_picture(test_song: Song):
     from novatag.metadata import Artwork
     from novatag.mime_type import MimeType
