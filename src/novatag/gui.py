@@ -69,7 +69,9 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
     dialog = tk.Toplevel(root)
     single_track_mode = bool(candidates and candidates[0].single_track_match)
     dialog.title(
-        "Choose Apple Music recording" if single_track_mode else "Choose Apple Music edition"
+        "Choose Apple Music recording"
+        if single_track_mode
+        else "Choose Apple Music edition"
     )
     dialog.configure(background="#202124")
     dialog.transient(root)
@@ -579,12 +581,15 @@ def main(*, wake_on_start: bool = False) -> None:
         text = folder_value.get().strip()
         if not text:
             messagebox.showwarning(
-                "Selection required", "Choose an album folder or individual audio file first."
+                "Selection required",
+                "Choose an album folder or individual audio file first.",
             )
             return
         folder = Path(text)
         supported_track = folder.is_file() and folder.suffix.casefold() in {
-            ".mp3", ".m4a", ".flac"
+            ".mp3",
+            ".m4a",
+            ".flac",
         }
         if not folder.is_dir() and not supported_track:
             messagebox.showerror(
@@ -606,7 +611,9 @@ def main(*, wake_on_start: bool = False) -> None:
         browse_button.configure(state="disabled")
         item_label = "track" if supported_track else "album"
         status_value.set(
-            "Preparing read-only preview…" if preview_only else f"Processing {item_label}…"
+            "Preparing read-only preview…"
+            if preview_only
+            else f"Processing {item_label}…"
         )
         label = "Preview" if preview_only else "Processing"
         selected_conversion_quality = (
