@@ -253,4 +253,4 @@ The artist-assisted song query now always runs alongside the original title-only
 - Added regression coverage where the title-only query returns an incomplete candidate set and the artist-assisted query adds the correct collaborative Single while repeating an existing candidate.
 - Added explicit deduplication coverage for the same collection appearing in both query responses.
 - Exact track-title and local artist-credit filtering remains in place. Edition scoring, track-count/position checks, duration checks, ambiguity handling and manual URL validation are unchanged.
-- Validation and portable build for this follow-up are pending.
+- Validation completed successfully on January 2, 2027: the Python test matrix passed on 3.12, 3.13, 3.14 and 3.15; Prek checks passed; Windows validation, one-file portable build and smoke test passed. Portable artifact: `NovaTag-Windows-Portable`, artifact ID `18488922743`, SHA-256 `58427e69f3496d5e3d99df5cf6a4595092b4ec297cdf8fd7bfb7878ca4072eef` (expires January 9, 2027).
