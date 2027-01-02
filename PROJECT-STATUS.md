@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; album matching and richer artist-credit reconciliation passed the Python test matrix, Prek and Windows validation; the refreshed one-file portable build passed its smoke test. Broader real-library acceptance remains
+**Release state:** Development; album matching, artist-credit reconciliation and international storefront discovery passed the Python test matrix, Prek and Windows portable validation. The refreshed portable build is ready for real-library retesting.
 
 ## 1. Identity refactor
 
@@ -75,9 +75,9 @@ The 2027-01-02 *Apoteose ao Samba* test exposed two catalogue matching gaps:
 - Apple Music discovery is no longer US-only. It searches the supplied storefront first and also checks Brazil, Portugal, the US, UK, Spain and Saudi Arabia; artist catalogue discovery prioritizes the supplied storefront, Brazil and Portugal. Candidate track listings are retrieved from the storefront where each candidate was found.
 - Direct Apple Music URLs continue to use the storefront in the URL (for example, `/sa/`) and validate the full track list after annotation normalization. A rejection now reports the local and Apple title at each mismatching disc/track position rather than only a generic failure.
 
-Regression tests cover Medley/Pot-Pourri/featured-artist annotations, meaningful title words, multi-storefront discovery and Saudi-storefront URL validation. The *Apoteose ao Samba* portable retest remains pending.
+Regression tests cover Medley/Pot-Pourri/featured-artist annotations, meaningful title words, multi-storefront discovery and Saudi-storefront URL validation. Python 3.12–3.15 tests, Prek, Windows full validation and the one-file portable smoke test passed at commit `c759e73a`. The dedicated portable artifact is `NovaTag-Windows-Portable`, artifact ID `18459297917`, from run `53283223715`; it expires 2027-01-09. The *Apoteose ao Samba* real-library retest remains pending.
 
-## 6. Validation and packaging
+## 7. Validation and packaging
 
 The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e550b08d0`.
 
@@ -94,7 +94,7 @@ The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e5
 - Automated validation and the real Dune album retest both passed. The portable log confirms 16/16 files were verified and published successfully, including completed artist credits on tracks 7 and 16.
 - Track and album artist reconciliation now merges Apple Music, existing embedded tags and MusicBrainz credits. The display fields are expanded to individual values only when needed to preserve all known artist identities.
 
-## 6. Portable application design
+## 8. Portable application design
 
 The intended distribution is one actual application executable: `dist/NovaTag.exe`. It is not an outer launcher that extracts a second application executable.
 
@@ -103,7 +103,7 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 - The executable itself is Nova Tag; there is no second Nova Tag application EXE.
 - The build smoke test checks first launch, persistence across relaunch, a single-EXE distribution and headless Lidarr event/API paths.
 
-## 7. Remaining acceptance work
+## 9. Remaining acceptance work
 
 1. User retest the latest portable build against the Dune: Part Three album, which already exists as converted M4A files and needs manual reprocessing because the failed Lidarr event is terminal.
 2. Confirm clean-folder launch and moving the portable folder to another location.
@@ -112,7 +112,7 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 5. Inspect the final `NovaTag.exe` and record its SHA-256.
 6. Publish release notes and the executable checksum only after acceptance.
 
-## 8. Project rules
+## 10. Project rules
 
 - The designated repository and `main` branch are authoritative.
 - Do not create backups automatically; ask first when a separate backup is genuinely relevant.
