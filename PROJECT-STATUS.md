@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; album-wide artist-credit reconciliation implemented; final automated validation pending
+**Release state:** Development; album-wide artist-credit reconciliation passed automated validation; user retesting pending
 
 ## 1. Identity refactor
 
@@ -53,7 +53,7 @@ The 2027-01-01 Dune: Part Three test exposed two independent issues:
 - The Apple catalogue track ID exceeded the 32-bit range. Mutagen saved the M4A integer atom using its supported 8-byte representation, but Nova Tag's independent read-back check incorrectly forced a 4-byte conversion. Verification now decodes the serialized integer at its actual supported width.
 - The next Dune run selected the correct edition and matched all 16 tracks, but the artist safety check stopped because existing `ARTIST` (`Timothée Chalamet`) and `ARTISTS` (`Timothée Chalamet & Hans Zimmer`) values did not reconcile. The previous workaround preserved both fields unchanged, leaving Hans Zimmer out of the individual artist list. Album-wide reconciliation now uses Apple catalogue track credits, the album artist and repeated track-level evidence to complete missing names. It never blindly splits an ampersand: combined values are expanded only when there is one unique decomposition into known complete artist names. An album artist is added to missing track credits only when independently credited on at least half the album (and at least two tracks).
 
-Regression tests cover these cases. The title/ID fixes are in commit `d1141789f10fa5bbcd016d84021133b1f141f74c`; the artist-credit preservation correction is in commit `c921c7a991f0484956d2c3ed33d1872e102410f4`. The Python 3.12–3.15 test matrix, Prek, Windows full validation and one-file portable build/smoke test all passed for the latter commit.
+Regression tests cover the Dune title suffix, large Apple catalogue ID, missing standard ARTIST credit and missing structured ARTISTS credit. The title/ID fixes are in commit `d1141789f10fa5bbcd016d84021133b1f141f74c`; album-wide artist reconciliation is in commit `cb14cdb7bf23dcaab20687ce40d8d9465f30a96f`. The reconciliation no longer uses the preservation-only workaround.
 
 ## 5. Validation and packaging
 
