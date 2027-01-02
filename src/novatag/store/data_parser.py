@@ -8,7 +8,6 @@ from typing import Any
 from .constants import COLLECTION_TYPE_KEY
 from .constants import KIND_KEY
 from .constants import StoreKey
-from .constants import VALID_COLLECTION_TYPE_FOR_ALBUM
 from .constants import VALID_COLLECTION_TYPES_FOR_MUSIC_RELEASE
 from .constants import VALID_KIND_VALUES_FOR_SONG
 from novatag.errors import novatagError
