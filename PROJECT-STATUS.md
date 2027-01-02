@@ -27,7 +27,7 @@ Nova Tag's core tagging, artwork, review and Lidarr source workflows are impleme
 
 - Apple Music catalogue search, edition selection and track matching.
 - MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata. Track and album artist credits are reconciled across Apple Music, existing embedded tags and MusicBrainz. Richer individual credits are retained; display tags are expanded only when they omit known artists. Combined credits are expanded only when they uniquely match known whole artist names, and album-wide evidence is used to complete missing track credits without blindly splitting genuine compound names.
-- Album matching compares core titles and ignores recognized trailing release descriptors such as Single, EP, Deluxe Edition, Remastered, Original Soundtrack and Soundtrack from the Motion Picture, regardless of whether Apple/Lidarr present them in parentheses, brackets or after a separator. Meaningful title text remains significant. A differing album-artist display no longer blocks automatic selection when the core album title, complete track count, unique positions, every track title and all comparable durations match. A weak alternative candidate does not override that complete match.
+- Album matching compares core titles and ignores recognized trailing release descriptors, while also comparing title variants to infer additional parenthetical, bracketed or separated descriptive suffixes. Minor spelling/wording differences can be accepted only when the album title, artist, year, exact track count, unique positions and at least 90% of comparable durations independently corroborate the edition. Meaningful title differences are not automatically excused. A wrong track count receives a stronger score penalty so an otherwise similar expanded/shortened edition ranks clearly below the exact-count match.
 - Artist credits from Apple Music, existing embedded tags and MusicBrainz are merged rather than replaced. The richer set of individual track artists and album artists wins. ARTIST/ARTISTS and ALBUMARTIST/ALBUMARTISTS are expanded into individual values only when the display credit omits one or more known individual identities; complete display credits remain unchanged when their structured tags already contain the same artists.
 - M4A read-back verification accepts the 8-byte signed integer representation Mutagen uses for large Apple catalogue IDs, as well as the usual 4-byte form.
 - FLAC conversion to AAC M4A 400 kbps or ALAC.
@@ -71,7 +71,7 @@ The MP3 artwork verification now identifies the expected front-cover image by it
 
 The 2027-01-02 *Apoteose ao Samba* test exposed two catalogue matching gaps:
 
-- Track-title comparison now ignores recognized trailing descriptive additions such as “Medley”, “Pot-Pourri”/“Potpourri”, featured-artist credits, live/version labels and similar annotations. Meaningful words within the core title remain significant, and track positions are still required.
+- Track-title comparison ignores recognized descriptive additions such as “Medley”, “Pot-Pourri”/“Potpourri”, featured-artist credits and version labels. Pairwise comparison also infers additional bracketed/parenthetical/separated suffixes when removing the tail produces the same core title. Minor spelling/wording differences are measured rather than treated as automatic failures; they are accepted only with exact album identity, exact track count, unambiguous positions, matching year/artist and at least 90% comparable-duration agreement. This preserves the Apple title as the tag value while allowing catalogue spelling to improve local tags.
 - Apple Music discovery is no longer US-only. It searches the supplied storefront first and also checks Brazil, Portugal, the US, UK, Spain and Saudi Arabia; artist catalogue discovery prioritizes the supplied storefront, Brazil and Portugal. Candidate track listings are retrieved from the storefront where each candidate was found.
 - Direct Apple Music URLs continue to use the storefront in the URL (for example, `/sa/`) and validate the full track list after annotation normalization. A rejection now reports the local and Apple title at each mismatching disc/track position rather than only a generic failure.
 
@@ -174,3 +174,19 @@ The user's 2027-01-02 Malibu test completed successfully as a tagging operation,
 - All 16 M4A tracks passed the final metadata, explicitness and artwork verification, and album finalization completed. The per-track verification log currently does not print the actual ITUNESADVISORY value, so the user's independent tag check was needed to identify the written value.
 - The user considers this a one-off catalogue-data limitation and does not want a second explicitness-detection method implemented at this stage. Revisit only if another concrete case demonstrates the same problem. Do not add a Malibu-specific exception or infer explicitness solely from an album's reputation.
 - This is a successful processing test, not confirmation that the catalogue's clean rating is factually correct.
+
+
+## 13. January 2 track-title matching robustness
+
+The GOLDEN failure review identified that the correct 11-track edition was ranked first but rejected because two Apple catalogue titles carried “Explicit Ver.” and “Clean Ver.” suffixes. The previous one-mismatch gate also risked blocking future albums with more than one small spelling difference.
+
+- The annotation recognizer now includes explicit/clean version labels.
+- Pairwise title comparison can infer a descriptive trailing addition from its structure (parentheses, brackets or a separated suffix) when removing that tail yields the same core title. This avoids relying only on a growing hard-coded vocabulary.
+- Non-identical core titles are compared for spelling similarity. Minor variations are accepted only when album title, album artist, release year, exact track count, unambiguous track positions and at least 90% of comparable durations all corroborate the same edition. A genuinely different song title or weak duration evidence remains a rejection.
+- Similar title variations contribute proportionally to candidate score instead of being treated as full mismatches. Apple Music's original title remains the metadata source, so accepted spelling corrections are written to the files.
+- A track-count mismatch now loses 10 points per missing/extra track (rather than 5), ensuring a one-track or expanded edition ranks meaningfully below an exact-count candidate. Automatic selection still requires exact track count.
+- Regression tests now cover the GOLDEN 11-track shape with explicit/clean Seven variants, wrong-count alternatives, inferred arbitrary parenthetical additions, multiple minor spelling differences, and rejection of a genuinely different title when duration evidence is weak.
+
+Implementation commits: `1637890d` (corroborated variation gate and count penalty), `fc8e3eec` and `51e66891` (pairwise suffix inference), `9ad3ba0e` (weighted title scoring), and `a44b9162` / `2c0dc51e` / `b95faa19` (regression tests).
+
+**Validation status:** automated execution has not yet been confirmed. The repository's GitHub Actions must run against the current main commit before this change is considered validated. No real-library GOLDEN retest has been performed yet.
