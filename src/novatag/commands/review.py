@@ -68,7 +68,10 @@ def format_candidate(score: CandidateScore, index: int) -> str:
     if score.single_track_match:
         track_title = str(candidate.raw.get("trackName", candidate.title))
         track_artist = str(candidate.raw.get("artistName", candidate.artist))
-        position = f"{candidate.raw.get('discNumber', 1)}-{candidate.raw.get('trackNumber', '?')}"
+        position = (
+            f"{candidate.raw.get('discNumber', 1)}-"
+            f"{candidate.raw.get('trackNumber', '?')}"
+        )
         reasons = "; ".join(score.reasons) or "no comparable recording evidence"
         return (
             f"{index}. {track_title} — {track_artist}\n"
@@ -1713,7 +1716,10 @@ def review_album(
             if disc_number < 1 or track_number < 1:
                 raise ValueError
         except (KeyError, TypeError, ValueError):
-            output_fn("The selected Apple recording has no valid track position. No files were changed.")
+            output_fn(
+                "The selected Apple recording has no valid track position. "
+                "No files were changed."
+            )
             return None, CommandResult.FAIL
         local_track = replace(
             local_album.tracks[0], disc_number=disc_number, track_number=track_number
@@ -1804,7 +1810,10 @@ def review_album(
     # Album mode requires every local position to resolve. Individual-track mode
     # resolves the exact Apple track ID above, not merely a matching position.
     if not selected.single_track_match and len(matched_songs) != len(local_album.tracks):
-        output_fn("The selected edition did not resolve every local track. No files were changed.")
+        output_fn(
+            "The selected edition did not resolve every local track. "
+            "No files were changed."
+        )
         return None, CommandResult.FAIL
 
     _raise_if_cancelled(cancel_event)
