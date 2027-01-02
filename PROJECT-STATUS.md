@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; album matching and richer artist-credit reconciliation are implemented and have passed the Python test matrix and Prek; Windows portable acceptance is pending
+**Release state:** Development; album matching and richer artist-credit reconciliation passed the Python test matrix, Prek and Windows validation; the refreshed one-file portable build passed its smoke test. Broader real-library acceptance remains
 
 ## 1. Identity refactor
 
@@ -63,7 +63,7 @@ The 2027-01-02 Wanda Sá — *Swingueira* test exposed two artist-credit issues:
 - Apple Music returned Wanda Sá, while MusicBrainz supplied Wanda Sá and Roberto Menescal. The candidate had matching album title, all 13 track titles and positions, and all 13 comparable durations, but the artist-display difference downgraded the score and forced manual selection. Complete core evidence now makes this a full match; a low-scoring alternative cannot force a manual choice.
 - Artist credits from Apple Music, existing embedded tags and MusicBrainz are merged. The richest individual track and album artist sets are retained. ARTIST/ARTISTS and ALBUMARTIST/ALBUMARTISTS are expanded only when the display credit omits known contributors. When the display is already complete and the structured tags contain the same artists, the display is left unchanged. Both MP3 and M4A writers and read-back verification support multi-value ALBUMARTIST output.
 
-Regression coverage includes a full match despite differing album-artist credits, automatic selection with a weak alternative, richer MusicBrainz/existing credits, conditional track and album display expansion, and preservation of complete combined display credits. The full Python test matrix passed on 3.12–3.15 and Prek passed in commit `4ae94a9d`. Windows validation and the new one-file portable smoke test were still running when this status was recorded.
+Regression coverage includes a full match despite differing album-artist credits, automatic selection with a weak alternative, richer MusicBrainz/existing credits, conditional track and album display expansion, and preservation of complete combined display credits. The full Python test matrix passed on 3.12–3.15, Prek passed, and Windows validation passed, including the one-file executable smoke test. The dedicated portable build passed in run `53281155594`; artifact `NovaTag-Windows-Portable` (ID `18459580965`) expires 2027-01-09. The code is committed through `4ae94a9d`.
 
 The separate MP3 artwork verification failure seen in the same Wanda Sá run is not part of this artist-credit correction and remains open for its own investigation.
 
