@@ -231,19 +231,27 @@ def _preserve_existing_artist_metadata(
             existing_artists = _tag_text_values(tags, artists_key)
             existing_artist_ids = _tag_text_values(tags, artist_ids_key)
         existing_display_artist = _tag_text_values(tags, display_artist_key)
+        catalogue_names = list(song.artists)
         if existing_artists:
-            song.artists = existing_artists
+            song.artists = _unique_artist_names(existing_artists + catalogue_names)
         elif len(existing_display_artist) > 1:
-            # Standard multi-value ARTIST tags are already individual values;
-            # use them as the structured fallback rather than keeping only [0].
-            song.artists = existing_display_artist
+            song.artists = _unique_artist_names(existing_display_artist + catalogue_names)
         if existing_artist_ids:
-            song.artist_ids = existing_artist_ids
+            song.artist_ids = existing_artist_ids if song.artists == existing_artists else []
 
         if existing_display_artist:
             display = existing_display_artist[0]
-            individual = {_normalize_artist_credit(name) for name in song.artists}
-            if _normalize_artist_credit(display) not in individual:
+            candidates = (
+                song.artists + list(getattr(song, "catalogue_artists", []))
+                + list(getattr(song, "catalogue_album_artists", []))
+                + list(song.album.album_artists) + [song.album.album_artist]
+            )
+            resolved_display = _resolve_composite_artist_credit(display, candidates)
+            if resolved_display:
+                song.artists = _unique_artist_names(song.artists + resolved_display)
+                if len(resolved_display) > len(catalogue_names):
+                    song.artist = display
+            elif not song.artists:
                 song.artist = display
 
         if suffix == ".m4a":
@@ -255,16 +263,32 @@ def _preserve_existing_artist_metadata(
             existing_album_artists = _tag_text_values(tags, album_artists_key)
             existing_album_artist_ids = _tag_text_values(tags, album_artist_ids_key)
         existing_album_artist = _tag_text_values(tags, album_artist_key)
+        catalogue_album_names = list(song.album.album_artists)
         if existing_album_artists:
-            song.album.album_artists = existing_album_artists
+            song.album.album_artists = _unique_artist_names(
+                existing_album_artists + catalogue_album_names
+            )
         if existing_album_artist_ids:
-            song.album.album_artist_ids = existing_album_artist_ids
+            song.album.album_artist_ids = (
+                existing_album_artist_ids
+                if song.album.album_artists == existing_album_artists else []
+            )
         if existing_album_artist:
             display = existing_album_artist[0]
-            individual = {
-                _normalize_artist_credit(name) for name in song.album.album_artists
-            }
-            if _normalize_artist_credit(display) not in individual:
+            candidates = (
+                song.album.album_artists
+                + list(getattr(song, "catalogue_album_artists", []))
+                + list(getattr(song, "catalogue_artists", []))
+                + [song.album.album_artist]
+            )
+            resolved_display = _resolve_composite_artist_credit(display, candidates)
+            if resolved_display:
+                song.album.album_artists = _unique_artist_names(
+                    song.album.album_artists + resolved_display
+                )
+                if len(resolved_display) > len(catalogue_album_names):
+                    song.album.album_artist = display
+            elif not song.album.album_artists:
                 song.album.album_artist = display
 
     if len(original_dates) > 1:
@@ -300,6 +324,19 @@ def _preserve_existing_artist_metadata(
             songs[0].album.original_release_date
             or songs[0].album.original_release_year,
         )
+
+
+def _unique_artist_names(values: list[str]) -> list[str]:
+    """Merge individual artist names while preserving first-source order."""
+    result: list[str] = []
+    seen: set[str] = set()
+    for value in values:
+        name = str(value).strip()
+        key = _normalize_artist_credit(name)
+        if key and key not in seen:
+            result.append(name)
+            seen.add(key)
+    return result
 
 
 def _resolve_composite_artist_credit(
@@ -388,6 +425,35 @@ def _reconcile_album_artist_credits(songs: list[Song]) -> int:
                     resolved.append(name)
         return resolved
 
+    album = songs[0].album
+    original_album_names = list(album.album_artists)
+    resolved_album_names = resolve_names(
+        original_album_names + [album.album_artist] + album_artist_names
+    )
+    if resolved_album_names:
+        album.album_artists = resolved_album_names
+        if album.album_artist_ids and resolved_album_names != original_album_names:
+            id_by_name = {
+                _normalize_artist_credit(name): artist_id
+                for name, artist_id in zip(
+                    original_album_names, album.album_artist_ids, strict=False
+                )
+                if artist_id
+            }
+            catalogue_names = list(getattr(songs[0], "catalogue_album_artists", []))
+            catalogue_ids = list(getattr(songs[0], "catalogue_album_artist_ids", []))
+            if len(catalogue_names) == len(catalogue_ids):
+                id_by_name.update({
+                    _normalize_artist_credit(name): artist_id
+                    for name, artist_id in zip(catalogue_names, catalogue_ids, strict=True)
+                    if artist_id
+                })
+            album.album_artist_ids = (
+                [id_by_name[_normalize_artist_credit(name)] for name in resolved_album_names]
+                if all(_normalize_artist_credit(name) in id_by_name for name in resolved_album_names)
+                else []
+            )
+
     catalogue_track_credits: list[list[str]] = []
     for song in songs:
         raw = list(getattr(song, "catalogue_artists", []))
@@ -415,7 +481,7 @@ def _reconcile_album_artist_credits(songs: list[Song]) -> int:
     updated = 0
     for song in songs:
         original_names = list(song.artists)
-        resolved_names = resolve_names(original_names) or original_names
+        resolved_names = resolve_names([song.artist, *original_names]) or original_names
         known = {_normalize_artist_credit(name) for name in resolved_names}
         for album_artist in corroborated_album_artists:
             key = _normalize_artist_credit(album_artist)
@@ -642,8 +708,9 @@ def _apply_artist_tag_policy(
     output_fn: Callable[[str], None],
     files: tuple[Path, ...] | list[Path] | None = None,
 ) -> int:
-    """Apply the user's preserve/expand/review rule without guessing at credits."""
-    updated = 0
+    """Preserve complete displays; expand only when richer individual credits exist."""
+    updated_tracks = 0
+    updated_album = False
     for index, song in enumerate(songs):
         source_name = (
             f" ({files[index].name})"
@@ -652,75 +719,80 @@ def _apply_artist_tag_policy(
         )
         track_label = f"Track {song.track_number}{source_name}"
         song.artist_values = []
-        # The structured-credit parser already deduplicates repeated identities.
-        # Do not deduplicate names here: distinct MusicBrainz IDs can share a name.
-        raw_artists = [name.strip() for name in song.artists if name.strip()]
         artists, artist_ids = _deduplicate_credit_names_and_ids(
-            raw_artists, song.artist_ids
+            [name.strip() for name in song.artists if name.strip()],
+            song.artist_ids,
         )
+        artists = _unique_artist_names(artists)
         song.artists = artists
-        song.artist_ids = artist_ids
-        raw_album_artists = list(song.album.album_artists)
-        album_artists, album_artist_ids = _deduplicate_credit_names_and_ids(
-            raw_album_artists, song.album.album_artist_ids
-        )
-        song.album.album_artists = album_artists
-        song.album.album_artist_ids = album_artist_ids
-        # Add explicit contributor credits found in the title after catalogue credits.
-        title_credits = _artists_from_track_title(song.title)
+        song.artist_ids = artist_ids if len(artist_ids) == len(artists) else []
+
         known = {_normalize_artist_credit(name) for name in artists}
-        for credit in title_credits:
+        for credit in _artists_from_track_title(song.title):
             normalized = _normalize_artist_credit(credit)
             if normalized and normalized not in known:
                 artists.append(credit)
                 known.add(normalized)
         song.artists = artists
 
-        if len(artists) < 2:
-            continue
-
-        apple_artist = _compact_artist_credit(song.artist)
-        if apple_artist and _composite_artist_credit_matches_all(song.artist, artists):
-            # Preserve a complete combined ARTIST display when ARTISTS already
-            # carries every contributor as an individual value.
+        if not artists:
+            song.artist_values = [song.artist] if song.artist else []
+        elif _composite_artist_credit_matches_all(song.artist, artists):
             song.artist_values = [song.artist]
-            continue
-        if apple_artist and _composite_artist_credit_matches_subset(
-            song.artist, artists
-        ):
-            # Every contributor is written individually in both ARTIST and
-            # ARTISTS. The display credit may legitimately omit featured names.
-            for name in artists:
-                compact_name = _compact_artist_credit(name)
-                identity_count = sum(
-                    _compact_artist_credit(other) == compact_name for other in artists
-                )
-                if (
-                    identity_count > 1
-                    and apple_artist.count(compact_name) < identity_count
-                ):
-                    raise ValueError(
-                        f"{track_label} has multiple distinct artist identities sharing "
-                        f"the same credited name {name!r}, but its ARTIST display "
-                        "credit cannot distinguish them. Review the credits before "
-                        "writing; existing files are unchanged."
-                    )
-            song.artist_values = artists
-            updated += 1
-            continue
+        elif _composite_artist_credit_matches_subset(song.artist, artists):
+            song.artist_values = list(artists)
+            updated_tracks += 1
+        elif len(artists) == 1 and _normalize_artist_credit(song.artist) == _normalize_artist_credit(artists[0]):
+            song.artist_values = [song.artist]
+        elif len(artists) > 1:
+            # Structured credits are richer; do not throw away any contributor.
+            song.artist_values = list(artists)
+            updated_tracks += 1
+        elif song.artist:
+            song.artist_values = [song.artist]
+        else:
+            raise ValueError(
+                f"{track_label} has no usable artist credit. Existing files are unchanged."
+            )
 
-        raise ValueError(
-            f"{track_label} has ARTIST {song.artist!r}, which cannot be "
-            "confidently reconciled with the structured artist credits "
-            f"{artists!r}. Review the credits before writing; existing files are unchanged."
+        album = song.album
+        album.album_artist_values = []
+        album_names, album_ids = _deduplicate_credit_names_and_ids(
+            [name.strip() for name in album.album_artists if name.strip()],
+            album.album_artist_ids,
         )
+        album_names = _unique_artist_names(album_names)
+        album.album_artists = album_names
+        album.album_artist_ids = album_ids if len(album_ids) == len(album_names) else []
+        if not album_names:
+            album.album_artist_values = [album.album_artist] if album.album_artist else []
+        elif _composite_artist_credit_matches_all(album.album_artist, album_names):
+            album.album_artist_values = [album.album_artist]
+        elif _composite_artist_credit_matches_subset(album.album_artist, album_names):
+            album.album_artist_values = list(album_names)
+            updated_album = True
+        elif len(album_names) == 1 and _normalize_artist_credit(
+            album.album_artist
+        ) == _normalize_artist_credit(album_names[0]):
+            album.album_artist_values = [album.album_artist]
+        elif len(album_names) > 1:
+            album.album_artist_values = list(album_names)
+            updated_album = True
+        elif album.album_artist:
+            album.album_artist_values = [album.album_artist]
 
-    if updated:
+    if updated_tracks:
         output_fn(
-            f"Nova Tag artist policy: expanded ARTIST credits on {updated} track(s) "
-            "using structured individual artist identities."
+            f"Nova Tag artist policy: expanded ARTIST credits on {updated_tracks} "
+            "track(s) using structured individual artist identities."
         )
-    return updated
+    if updated_album:
+        output_fn(
+            "Nova Tag artist policy: expanded ALBUMARTIST credits using structured "
+            "individual album-artist identities."
+        )
+    return updated_tracks
+
 
 
 def _decode_mp4_text(value) -> str:
@@ -779,7 +851,7 @@ def _verify_mp3_metadata(action: TagAction) -> dict[str, list[str]]:
     expected_frames = {
         "TIT2": [song.title],
         "TALB": [song.album_name],
-        "TPE2": [song.album_artist],
+        "TPE2": song.album_artist_values or [song.album_artist],
         "TDRC": [song.release_year],
         "TCOP": [song.copyright],
         "TCON": genre_values(song.genres or song.genre),
@@ -907,7 +979,11 @@ def _verify_mp4_metadata(action: TagAction) -> dict[str, list[str]]:
     for key, expected in expected_text.items():
         actual_values = raw_values(key)
         expected_values = (
-            song.artist_values or [song.artist] if key == "\xa9ART" else [expected]
+            song.artist_values or [song.artist]
+            if key == "\xa9ART"
+            else song.album_artist_values or [song.album_artist]
+            if key == "aART"
+            else [expected]
         )
         atom_count = len(raw_atoms.get(key, []))
         if actual_values != expected_values:

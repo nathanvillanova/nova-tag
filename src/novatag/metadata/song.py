@@ -78,6 +78,10 @@ class Song:
         return self.album.album_artists
 
     @property
+    def album_artist_values(self) -> list[str]:
+        return self.album.album_artist_values
+
+    @property
     def album_artist_ids(self) -> list[str]:
         return self.album.album_artist_ids
 

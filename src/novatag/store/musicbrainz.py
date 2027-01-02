@@ -546,6 +546,31 @@ def _normalize_credit(value: str) -> str:
     return " ".join(value.casefold().split())
 
 
+def _merge_artist_names_and_ids(
+    existing_names: list[str], existing_ids: list[str],
+    incoming_names: list[str], incoming_ids: list[str],
+) -> tuple[list[str], list[str]]:
+    """Union individual credits and keep IDs only when positional mapping is complete."""
+    names: list[str] = []
+    seen: set[str] = set()
+    id_by_name: dict[str, str] = {}
+    for source_names, source_ids in (
+        (existing_names, existing_ids), (incoming_names, incoming_ids)
+    ):
+        if len(source_names) == len(source_ids):
+            for name, artist_id in zip(source_names, source_ids, strict=True):
+                if artist_id:
+                    id_by_name.setdefault(_normalize_credit(name), artist_id)
+        for name in source_names:
+            value = str(name).strip()
+            key = _normalize_credit(value)
+            if key and key not in seen:
+                names.append(value)
+                seen.add(key)
+    ids = [id_by_name.get(_normalize_credit(name), "") for name in names]
+    return names, ids if ids and all(ids) else []
+
+
 def enrich_songs_with_musicbrainz(songs, files) -> None:
     """Populate individual artist lists from the MusicBrainz release on files.
 
@@ -577,8 +602,11 @@ def enrich_songs_with_musicbrainz(songs, files) -> None:
         return
 
     if credits.album_artists and songs:
-        songs[0].album.album_artists = list(credits.album_artists)
-        songs[0].album.album_artist_ids = list(credits.album_artist_ids)
+        album = songs[0].album
+        album.album_artists, album.album_artist_ids = _merge_artist_names_and_ids(
+            album.album_artists, album.album_artist_ids,
+            list(credits.album_artists), list(credits.album_artist_ids),
+        )
         if _normalize_credit(songs[0].album.album_artist) != _normalize_credit(
             credits.album_artist_display
         ):
@@ -607,22 +635,19 @@ def enrich_songs_with_musicbrainz(songs, files) -> None:
                     song.artist,
                     mb_display,
                 )
-            if len(artists) < len(song.artists):
-                logging.warning(
-                    "MusicBrainz returned fewer individual artists for disc %s "
-                    "track %s (%d) than the existing file metadata (%d); "
-                    "keeping the richer existing artist list.",
-                    song.disc_number,
-                    song.track_number,
-                    len(artists),
-                    len(song.artists),
-                )
-                continue
-            song.artists = list(artists)
-            song.artist_ids = list(
+            mb_artist_ids = list(
                 credits.track_artist_ids.get(
                     (int(song.disc_number), int(song.track_number)), []
                 )
+            )
+            if len(artists) < len(song.artists):
+                logging.warning(
+                    "MusicBrainz returned fewer individual artists for disc %s "
+                    "track %s (%d) than existing metadata (%d); merging both sources.",
+                    song.disc_number, song.track_number, len(artists), len(song.artists),
+                )
+            song.artists, song.artist_ids = _merge_artist_names_and_ids(
+                song.artists, song.artist_ids, list(artists), mb_artist_ids
             )
             enriched_tracks += 1
 

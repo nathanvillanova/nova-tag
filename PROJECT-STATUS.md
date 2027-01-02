@@ -28,6 +28,7 @@ Nova Tag's core tagging, artwork, review and Lidarr source workflows are impleme
 - Apple Music catalogue search, edition selection and track matching.
 - MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata. Artist credits are reconciled album-wide: combined credits are expanded only when they uniquely match known whole artist names, and an album artist is added to a track only when independently corroborated as a track artist on at least half the album (minimum two tracks). Standard ARTIST and structured ARTISTS are completed without splitting genuine compound names.
 - Album matching compares core titles and ignores recognized trailing release descriptors such as Single, EP, Deluxe Edition, Remastered, Original Soundtrack and Soundtrack from the Motion Picture, regardless of whether Apple/Lidarr present them in parentheses, brackets or after a separator. Meaningful title text remains significant. A differing album-artist display no longer blocks automatic selection when the core album title, complete track count, unique positions, every track title and all comparable durations match. A weak alternative candidate does not override that complete match.
+- Artist credits from Apple Music, existing embedded tags and MusicBrainz are merged rather than replaced. The richer set of individual track artists and album artists wins. ARTIST/ARTISTS and ALBUMARTIST/ALBUMARTISTS are expanded into individual values only when the display credit omits one or more known individual identities; complete display credits remain unchanged when their structured tags already contain the same artists.
 - M4A read-back verification accepts the 8-byte signed integer representation Mutagen uses for large Apple catalogue IDs, as well as the usual 4-byte form.
 - FLAC conversion to AAC M4A 400 kbps or ALAC.
 - Static cover-art embedding and optional Apple Music animated artwork retrieval/conversion.
@@ -70,7 +71,7 @@ The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e5
 - Windows validation artifact: `NovaTag-Windows-Portable`, run `53218452825`, artifact ID `18431684311`.
 - Dedicated portable build artifact: `NovaTag-Windows-Portable`, run `53218452919`, artifact ID `18432678009`.
 - Automated validation and the real Dune album retest both passed. The portable log confirms 16/16 files were verified and published successfully, including completed artist credits on tracks 7 and 16.
-- The latest implementation now reconciles track artists across the selected album and has dedicated regression tests for both missing-ARTIST and missing-ARTISTS cases.
+- Track and album artist reconciliation now merges Apple Music, existing embedded tags and MusicBrainz credits. The display fields are expanded to individual values only when needed to preserve all known artist identities.
 
 ## 6. Portable application design
 

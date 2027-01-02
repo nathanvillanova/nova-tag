@@ -8,6 +8,7 @@ class Album:
     artwork_url: str
     album_artists: list[str] = field(default_factory=list)
     album_artist_ids: list[str] = field(default_factory=list)
+    album_artist_values: list[str] = field(default_factory=list)
     release_date: str = ""
     original_release_date: str = ""
     original_release_year: str = ""

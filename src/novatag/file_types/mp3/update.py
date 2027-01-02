@@ -151,7 +151,11 @@ def _modify_mp3_file(
         Mp3Mapping.TRACK_NUMBER,
         f"{song.track_number}/{song.track_total}",
     )
-    _update_specific_tag(mp3_file.tags, Mp3Mapping.ALBUM_ARTIST, song.album_artist)
+    _update_specific_tag(
+        mp3_file.tags,
+        Mp3Mapping.ALBUM_ARTIST,
+        song.album_artist_values or song.album_artist,
+    )
     _update_specific_tag(mp3_file.tags, Mp3Mapping.COPYRIGHT, song.copyright)
     if song.compilation:
         _update_specific_tag(
