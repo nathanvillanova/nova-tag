@@ -57,14 +57,23 @@ def main(options: CliOptions) -> CommandResult:
     if options.command == "dependencies":
         return options.func([], options)
     if options.command == "review":
-        if not options.path.is_dir():
-            raise novatagError("The review command requires an album folder.")
-        files = [
-            path
-            for path in options.path.iterdir()
-            if path.is_file() and path.suffix.casefold() in {".mp3", ".m4a", ".flac"}
-        ]
         supported_extensions = [".mp3", ".m4a", ".flac"]
+        if options.path.is_file():
+            if options.path.suffix.casefold() not in supported_extensions:
+                raise novatagError(
+                    "The review command requires an album folder or an MP3, M4A or FLAC file."
+                )
+            files = [options.path]
+        elif options.path.is_dir():
+            files = [
+                path
+                for path in options.path.iterdir()
+                if path.is_file() and path.suffix.casefold() in supported_extensions
+            ]
+        else:
+            raise novatagError(
+                "The review command requires an existing album folder or supported audio file."
+            )
     else:
         supported_extensions = AudioFileFactory.get_supported_extensions()
         files = collect_files(options.path, supported_extensions)
