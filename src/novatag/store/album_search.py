@@ -520,7 +520,7 @@ def _is_track_title_annotation(value: str) -> bool:
         r"(?:live|ao vivo)(?:\s+version)?(?:\s+.*)?",
         r"(?:.+\s+)?remix(?:es)?(?:\s+.*)?",
         r"remaster(?:ed)?(?:\s+.*)?|radio edit|extended mix",
-        r"(?:explicit|clean)\\s+(?:ver(?:sion)?|edit)",
+        r"(?:explicit|clean)\s+(?:ver(?:sion)?|edit)",
         r"instrumental|acoustic|karaoke|demo|bonus track|version|ver|mix",
     )
     return any(
@@ -536,14 +536,14 @@ def _track_title_similarity(local_title: str, apple_title: str) -> float:
         return 1.0
 
     def variants(value: str) -> set[str]:
-        found = {value}
+        found = {_normalize_track_title(value)}
         current = value
         # A parenthetical/bracketed tail is a common catalogue annotation.
         # Compare its base title with the other catalogue's title rather than
         # maintaining an ever-growing list of every possible annotation.
         while True:
-            bracketed = re.search(r"\\s*[\\(\\[]([^()\\[\\]]+)[\\)\\]]\\s*$", current)
-            separated = re.search(r"\\s+[-\\u2013\\u2014:]\\s+(.+)$", current)
+            bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", current)
+            separated = re.search(r"\s+[-\u2013\u2014:]\s+(.+)$", current)
             match = bracketed or separated
             if not match:
                 break
@@ -554,7 +554,7 @@ def _track_title_similarity(local_title: str, apple_title: str) -> float:
             found.add(normalized)
         return found
 
-    if variants(local_core) & variants(apple_core):
+    if variants(local_title) & variants(apple_title):
         return 1.0
     return SequenceMatcher(None, local_core, apple_core).ratio()
 
