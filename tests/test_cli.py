@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from novatag.cli import _to_exit_code, parse_args
+from novatag.cli import _to_exit_code, main, parse_args
 from novatag.command_result import CommandResult
 from novatag.exit_code import ExitCode
 
@@ -99,3 +99,24 @@ def test_review_needed_uses_distinct_exit_code():
 def test_review_candidate_limit_defaults_to_fifty(tmp_path):
     args = parse_args(["review", str(tmp_path)])
     assert args.limit == 50
+
+
+
+def test_review_command_accepts_individual_audio_file(tmp_path, monkeypatch):
+    from novatag import commands
+    from novatag.commands import review_command
+
+    track = tmp_path / "track.m4a"
+    track.touch()
+    received = {}
+    monkeypatch.setattr(
+        review_command,
+        "review_album",
+        lambda path, **kwargs: received.update(path=path, kwargs=kwargs)
+        or (None, CommandResult.SUCCESS),
+    )
+
+    options = parse_args(["review", str(track)])
+
+    assert main(options) == CommandResult.SUCCESS
+    assert received["path"] == track
