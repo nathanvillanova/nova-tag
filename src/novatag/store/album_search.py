@@ -347,10 +347,20 @@ def score_album_candidate(
         score += max(0.0, 25.0 - difference * 10.0)
         reasons.append(f"track count differs by {difference}")
     if local_tracks:
-        score += 35 * (matched / len(local_tracks))
-        reasons.append(
-            f"{matched}/{len(local_tracks)} track titles match at the correct disc/track positions"
+        corroborated_title_matches = matched + sum(
+            similarity
+            for similarity in track_title_similarities
+            if similarity >= 0.90
         )
+        score += 35 * min(1.0, corroborated_title_matches / len(local_tracks))
+        reasons.append(
+            f"{matched}/{len(local_tracks)} track titles match exactly at the correct positions"
+        )
+        if track_title_similarities:
+            reasons.append(
+                f"minor title differences have a mean similarity of "
+                f"{sum(track_title_similarities) / len(track_title_similarities):.3f}"
+            )
     if track_mismatches:
         reasons.append("track-title mismatch details: " + " | ".join(track_mismatches))
     if duration_compared:
