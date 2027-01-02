@@ -26,7 +26,6 @@ from novatag.commands.tag.action import TagAction
 from novatag.commands.tag.command import to_artwork, to_songs
 from novatag.store.album_search import (
     CandidateScore,
-    LocalTrack,
     candidate_track_match_is_acceptable,
     discover_album_editions,
     inspect_local_album,
@@ -1590,7 +1589,9 @@ def review_album(
     manual_url_selected = False
     if not ranked and selected is None:
         if single_track_mode:
-            output_fn("No matching Apple Music recordings were found. No files were changed.")
+            output_fn(
+                "No matching Apple Music recordings were found. No files were changed."
+            )
             return None, CommandResult.FAIL
         if not interactive or select_candidate_fn is None:
             output_fn(
@@ -1662,7 +1663,10 @@ def review_album(
                     return None, CommandResult.SUCCESS
                 if isinstance(choice, str):
                     if single_track_mode:
-                        output_fn("Enter a candidate number for an individual track; album URLs are not accepted here.")
+                        output_fn(
+                            "Enter a candidate number for an individual track; "
+                            "album URLs are not accepted here."
+                        )
                         return None, CommandResult.FAIL
                     choice_url = choice
                     try:
@@ -1713,9 +1717,13 @@ def review_album(
         try:
             disc_number = int(selected.candidate.raw.get("discNumber", 1))
             track_number = int(selected.candidate.raw["trackNumber"])
-            if disc_number < 1 or track_number < 1:
-                raise ValueError
         except (KeyError, TypeError, ValueError):
+            output_fn(
+                "The selected Apple recording has no valid track position. "
+                "No files were changed."
+            )
+            return None, CommandResult.FAIL
+        if disc_number < 1 or track_number < 1:
             output_fn(
                 "The selected Apple recording has no valid track position. "
                 "No files were changed."
@@ -1809,7 +1817,9 @@ def review_album(
 
     # Album mode requires every local position to resolve. Individual-track mode
     # resolves the exact Apple track ID above, not merely a matching position.
-    if not selected.single_track_match and len(matched_songs) != len(local_album.tracks):
+    if not selected.single_track_match and len(matched_songs) != len(
+        local_album.tracks
+    ):
         output_fn(
             "The selected edition did not resolve every local track. "
             "No files were changed."
