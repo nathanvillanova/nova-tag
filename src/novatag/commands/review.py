@@ -71,11 +71,11 @@ def format_candidate(score: CandidateScore, index: int) -> str:
         position = f"{candidate.raw.get('discNumber', 1)}-{candidate.raw.get('trackNumber', '?')}"
         reasons = "; ".join(score.reasons) or "no comparable recording evidence"
         return (
-            f"{index}. {track_title} — {track_artist}\\n"
-            f"   Release: {candidate.title} — {candidate.artist}\\n"
+            f"{index}. {track_title} — {track_artist}\n"
+            f"   Release: {candidate.title} — {candidate.artist}\n"
             f"   {candidate.country} | {candidate.release_date[:10] or 'date unknown'} | "
             f"track {position} of {candidate.track_count} | score {score.score:.1f}/100\\n"
-            f"   {reasons}\\n   {candidate.url or 'No storefront URL supplied'}"
+            f"   {reasons}\n   {candidate.url or 'No storefront URL supplied'}"
         )
     reasons = "; ".join(score.reasons) or "no comparable track evidence"
     mismatch_details = ""
@@ -1586,6 +1586,9 @@ def review_album(
     selected = select_confident_candidate(ranked)
     manual_url_selected = False
     if not ranked and selected is None:
+        if single_track_mode:
+            output_fn("No matching Apple Music recordings were found. No files were changed.")
+            return None, CommandResult.FAIL
         if not interactive or select_candidate_fn is None:
             output_fn(
                 "No Apple/iTunes album editions were found. No files were changed."
@@ -1617,7 +1620,7 @@ def review_album(
     else:
         approved_id = (
             state_store.approved_candidate_id(local_album, country)
-            if state_store is not None
+            if state_store is not None and not single_track_mode
             else None
         )
         if approved_id is not None:
@@ -1655,6 +1658,9 @@ def review_album(
                     output_fn("Review cancelled. No files were changed.")
                     return None, CommandResult.SUCCESS
                 if isinstance(choice, str):
+                    if single_track_mode:
+                        output_fn("Enter a candidate number for an individual track; album URLs are not accepted here.")
+                        return None, CommandResult.FAIL
                     choice_url = choice
                     try:
                         selected = _run_cancellable(
@@ -1772,7 +1778,36 @@ def review_album(
         songs_by_position[position] = song
 
     matched_songs: list[Song] = []
-    for track in local_album.tracks:
+    if selected.single_track_match:
+        song = next(
+            (song for song in songs if song.content_id == selected.candidate.track_id),
+            None,
+        )
+        if song is None:
+            output_fn(
+                "The selected Apple recording ID was not present in the parent collection lookup. "
+                "No files were changed."
+            )
+            return None, CommandResult.FAIL
+        matched_songs.append(song)
+    else:
+        for track in local_album.tracks:
+            song = songs_by_position.get((track.disc_number, track.track_number))
+            if song is None:
+                output_fn(
+                    f"No Apple/iTunes metadata exists for disc {track.disc_number}, "
+                    f"track {track.track_number}. No files were changed."
+                )
+                return None, CommandResult.FAIL
+            matched_songs.append(song)
+
+    # Album mode requires every local position to resolve. Individual-track mode
+    # resolves the exact Apple track ID above, not merely a matching position.
+    if not selected.single_track_match and len(matched_songs) != len(local_album.tracks):
+        output_fn("The selected edition did not resolve every local track. No files were changed.")
+        return None, CommandResult.FAIL
+
+    if False:
         song = songs_by_position.get((track.disc_number, track.track_number))
         if song is None:
             output_fn(
