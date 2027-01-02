@@ -126,3 +126,51 @@ def test_discovery_uses_duckduckgo_only_when_apple_has_no_credible_candidate(
     assert ranked[0].matched_tracks == 1
     assert ranked[0].track_count_match
     assert ranked[0].album_title_match is True
+
+
+
+def test_song_link_resolves_to_collection_before_track_validation(monkeypatch):
+    from novatag.store import album_search
+    from novatag.store.duckduckgo import AppleMusicLink
+
+    requests = []
+
+    def lookup(url):
+        requests.append(url)
+        if "id=1694391518" in url:
+            return {
+                "results": [
+                    {
+                        "wrapperType": "track",
+                        "trackId": 1694391518,
+                        "collectionId": 1694391509,
+                    }
+                ]
+            }
+        return {
+            "results": [
+                {
+                    "wrapperType": "collection",
+                    "collectionId": 1694391509,
+                    "collectionName": "I Remember (John Summit Remix) - Single",
+                    "artistName": "deadmau5 & Kaskade",
+                    "trackCount": 1,
+                    "releaseDate": "2023-07-07T00:00:00Z",
+                }
+            ]
+        }
+
+    monkeypatch.setattr(album_search, "_request_json", lookup)
+    link = AppleMusicLink(
+        1694391518,
+        "song",
+        "us",
+        "https://music.apple.com/us/song/i-remember-john-summit-remix/1694391518",
+        "Apple Music deadmau5 I Remember",
+    )
+    candidate = album_search._lookup_discovered_apple_candidate(link)
+
+    assert len(requests) == 2
+    assert candidate is not None
+    assert candidate.collection_id == 1694391509
+    assert candidate.track_count == 1
