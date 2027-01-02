@@ -65,6 +65,7 @@ def extract_apple_music_links(
         url = _unwrap_result_url(raw_url).replace("&amp;", "&").rstrip(").,;")
         try:
             parsed = urlsplit(url)
+            port = parsed.port
         except ValueError:
             continue
         if (
@@ -72,7 +73,7 @@ def extract_apple_music_links(
             or parsed.hostname != "music.apple.com"
             or parsed.username is not None
             or parsed.password is not None
-            or parsed.port is not None
+            or port is not None
         ):
             continue
         parts = [part for part in parsed.path.split("/") if part]
