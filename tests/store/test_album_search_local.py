@@ -274,7 +274,6 @@ def test_song_discovery_matches_track_artist_inside_combined_apple_credit(monkey
     assert candidates[0].title == "I Remember (John Summit Remix) - Single"
 
 
-
 def test_track_title_search_terms_include_core_for_remix_annotations():
     assert album_search._track_title_search_terms("I Remember (John Summit Remix)") == (
         "I Remember (John Summit Remix)",
