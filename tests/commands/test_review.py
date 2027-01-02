@@ -1781,35 +1781,115 @@ def test_blocking_metadata_lookup_can_be_cancelled_promptly():
         cancel_thread.join(timeout=2)
 
 
-def test_existing_unreconcilable_artist_tags_are_preserved_without_guessing(
-    monkeypatch, tmp_path
-):
-    song = _sample_songs()[0]
-    song.artist = "Apple catalogue artist"
-    structured_credit = "Timothée Chalamet & Hans Zimmer"
-    display_credit = "Timothée Chalamet"
-    audio_path = tmp_path / "16 - Desert Chant.m4a"
-    audio_path.touch()
-    tags = {
-        "©ART": [display_credit],
-        "----:com.apple.iTunes:ARTISTS": [structured_credit],
+def test_album_artist_is_added_to_missing_artist_and_artists_tags(monkeypatch, tmp_path):
+    from copy import deepcopy
+
+    songs = _sample_songs()
+    songs.extend(deepcopy(songs[1]) for _ in range(2))
+    album_artist = "Hans Zimmer"
+    lead_artist = "Timothée Chalamet"
+    combined = f"{lead_artist} & {album_artist}"
+    files = tuple(tmp_path / f"{index:02d} - Track.m4a" for index in range(1, len(songs) + 1))
+
+    for song in songs:
+        song.album.album_artist = album_artist
+        song.album.album_artists = [album_artist]
+        song.catalogue_album_artist = album_artist
+        song.catalogue_album_artists = [album_artist]
+
+    songs[0].artist = lead_artist
+    songs[0].artists = [lead_artist]
+    for song in songs[1:]:
+        song.artist = album_artist
+        song.artists = [album_artist]
+
+    tag_data = {
+        files[0].name: {
+            "©ART": [lead_artist],
+            "----:com.apple.iTunes:ARTISTS": [combined],
+        }
     }
+    for path in files[1:]:
+        tag_data[path.name] = {
+            "©ART": [album_artist],
+            "----:com.apple.iTunes:ARTISTS": [album_artist],
+        }
     monkeypatch.setattr(
-        review, "MP4", lambda path: type("FakeMP4", (), {"tags": tags})()
+        review,
+        "MP4",
+        lambda path: type("FakeMP4", (), {"tags": tag_data[path.name]})(),
     )
+    for path in files:
+        path.touch()
 
-    review._preserve_existing_artist_metadata([song], (audio_path,))
+    review._preserve_existing_artist_metadata(songs, files)
+    review._reconcile_album_artist_credits(songs)
+    review._validate_artist_credits(songs, files)
 
-    assert song.artist == display_credit
-    assert song.artists == [structured_credit]
-    assert song.preserve_artist_credit_mismatch is True
+    assert songs[0].artists == [lead_artist, album_artist]
+    assert review._apply_artist_tag_policy([songs[0]], lambda _: None) == 1
+    assert songs[0].artist_values == [lead_artist, album_artist]
+    assert songs[0].artists == [lead_artist, album_artist]
 
-    # Preserve the exact existing values; do not guess how a combined artist
-    # name should split or reject the album because the two fields differ.
-    review._validate_artist_credits([song], (audio_path,))
-    output = []
-    assert review._apply_artist_tag_policy([song], output.append, (audio_path,)) == 0
-    assert song.artist_values == [display_credit]
-    assert song.artists == [structured_credit]
-    assert output == []
-    review._validate_artist_contributor_values(song)
+
+def test_combined_artist_display_adds_missing_structured_artist(monkeypatch, tmp_path):
+    from copy import deepcopy
+
+    songs = _sample_songs()
+    songs.extend(deepcopy(songs[1]) for _ in range(2))
+    album_artist = "Hans Zimmer"
+    lead_artist = "Timothée Chalamet"
+    combined = f"{lead_artist} & {album_artist}"
+    files = tuple(tmp_path / f"{index:02d} - Track.m4a" for index in range(1, len(songs) + 1))
+
+    for song in songs:
+        song.album.album_artist = album_artist
+        song.album.album_artists = [album_artist]
+        song.catalogue_album_artist = album_artist
+        song.catalogue_album_artists = [album_artist]
+
+    songs[0].artist = combined
+    songs[0].artists = [lead_artist]
+    for song in songs[1:]:
+        song.artist = album_artist
+        song.artists = [album_artist]
+
+    tag_data = {
+        files[0].name: {
+            "©ART": [combined],
+            "----:com.apple.iTunes:ARTISTS": [lead_artist],
+        }
+    }
+    for path in files[1:]:
+        tag_data[path.name] = {
+            "©ART": [album_artist],
+            "----:com.apple.iTunes:ARTISTS": [album_artist],
+        }
+    monkeypatch.setattr(
+        review,
+        "MP4",
+        lambda path: type("FakeMP4", (), {"tags": tag_data[path.name]})(),
+    )
+    for path in files:
+        path.touch()
+
+    review._preserve_existing_artist_metadata(songs, files)
+    review._reconcile_album_artist_credits(songs)
+    review._validate_artist_credits(songs, files)
+
+    assert songs[0].artists == [lead_artist, album_artist]
+    assert review._apply_artist_tag_policy([songs[0]], lambda _: None) == 0
+    assert songs[0].artist_values == [combined]
+    assert songs[0].artists == [lead_artist, album_artist]
+
+
+def test_composite_credit_is_not_split_without_unique_known_artist_names():
+    songs = _sample_songs()
+    songs[0].artist = "Unknown One & Unknown Two"
+    songs[0].artists = ["Unknown One & Unknown Two"]
+    candidates = ["Unknown One & Unknown Two", "Unrelated Album Artist"]
+    assert review._resolve_composite_artist_credit(
+        songs[0].artist, candidates
+    ) is None
+
+

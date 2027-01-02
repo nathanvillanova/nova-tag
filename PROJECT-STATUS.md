@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; latest artist-credit correction and Windows portable build passed automated validation, ready for user retesting
+**Release state:** Development; album-wide artist-credit reconciliation implemented; automated validation pending
 
 ## 1. Identity refactor
 
@@ -26,7 +26,7 @@ There is no settings/data migration requirement for this single-user project. Th
 Nova Tag's core tagging, artwork, review and Lidarr source workflows are implemented.
 
 - Apple Music catalogue search, edition selection and track matching.
-- MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata.
+- MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata. Artist credits are reconciled album-wide: combined credits are expanded only when they uniquely match known whole artist names, and an album artist is added to a track only when independently corroborated as a track artist on at least half the album (minimum two tracks). Standard ARTIST and structured ARTISTS are completed without splitting genuine compound names.
 - Album matching compares core titles and ignores recognized trailing release descriptors such as Single, EP, Deluxe Edition, Remastered, Original Soundtrack and Soundtrack from the Motion Picture, regardless of whether Apple/Lidarr present them in parentheses, brackets or after a separator. Meaningful title text remains significant. Automatic selection still requires the correct artist, complete track count, unique disc/track positions and every core track title to match; duration and year provide additional confidence.
 - M4A read-back verification accepts the 8-byte signed integer representation Mutagen uses for large Apple catalogue IDs, as well as the usual 4-byte form.
 - FLAC conversion to AAC M4A 400 kbps or ALAC.
@@ -51,7 +51,7 @@ The 2027-01-01 Dune: Part Three test exposed two independent issues:
 
 - Lidarr supplied the core title “Dune: Part Three”, while Apple Music appended “Original Motion Picture Soundtrack”. Album comparison now ignores a wider set of recognized release descriptors (including Single, EP and soundtrack labels), not just this Dune-specific wording. The normalizer preserves meaningful parenthetical title text.
 - The Apple catalogue track ID exceeded the 32-bit range. Mutagen saved the M4A integer atom using its supported 8-byte representation, but Nova Tag's independent read-back check incorrectly forced a 4-byte conversion. Verification now decodes the serialized integer at its actual supported width.
-- The next Dune run selected the correct edition and matched all 16 tracks, but the artist safety check stopped because existing `ARTIST` (`Timothée Chalamet`) and `ARTISTS` (`Timothée Chalamet & Hans Zimmer`) values did not reconcile. When existing tag values cannot be mapped confidently, Nova Tag now preserves both fields exactly instead of guessing at a split or failing the album. This preservation path applies only to existing values; newly inferred artist credits remain subject to the normal strict validation.
+- The next Dune run selected the correct edition and matched all 16 tracks, but the artist safety check stopped because existing `ARTIST` (`Timothée Chalamet`) and `ARTISTS` (`Timothée Chalamet & Hans Zimmer`) values did not reconcile. The previous workaround preserved both fields unchanged, leaving Hans Zimmer out of the individual artist list. Album-wide reconciliation now uses Apple catalogue track credits, the album artist and repeated track-level evidence to complete missing names. It never blindly splits an ampersand: combined values are expanded only when there is one unique decomposition into known complete artist names. An album artist is added to missing track credits only when independently credited on at least half the album (and at least two tracks).
 
 Regression tests cover these cases. The title/ID fixes are in commit `d1141789f10fa5bbcd016d84021133b1f141f74c`; the artist-credit preservation correction is in commit `c921c7a991f0484956d2c3ed33d1872e102410f4`. The Python 3.12–3.15 test matrix, Prek, Windows full validation and one-file portable build/smoke test all passed for the latter commit.
 
@@ -65,12 +65,12 @@ The identity refactor was completed in commit `f9386be173769b4555972d992b8e629e5
 - The first complete Windows test attempt reported 450 passed and 9 failed. Those nine tests require FFmpeg/FFprobe, which were not installed in that temporary validation job; this was a CI setup omission, not an import or package-rename failure.
 - A dedicated Windows validation workflow now installs the managed FFmpeg/FFprobe dependency, runs the complete test suite and Prek, checks all tracked files for the former identifier, builds the one-file executable and smoke-tests the portable/Lidarr paths.
 - The existing Linux test matrix and Prek workflows are also being rerun after the refactor.
-- Latest validated source commit: `c921c7a991f0484956d2c3ed33d1872e102410f4`.
+- Previous validated source commit: `c921c7a991f0484956d2c3ed33d1872e102410f4`.
 - For that commit, Python 3.12–3.15 tests, Prek, Windows full validation, one-file portable build and smoke test all passed.
 - Windows validation artifact: `NovaTag-Windows-Portable`, run `53218452825`, artifact ID `18431684311`.
 - Dedicated portable build artifact: `NovaTag-Windows-Portable`, run `53218452919`, artifact ID `18432678009`.
-- Automated validation is complete; user retesting of the Dune album and portable behaviour remains outstanding.
-- The latest Dune run passed automatic edition selection and all 16 track title/position/duration comparisons, but exposed a separate artist-tag preservation failure: the existing standard `ARTIST` value (`Timothée Chalamet`) differs from a single combined `ARTISTS` value (`Timothée Chalamet & Hans Zimmer`). The correction preserves both pre-existing fields exactly when no authoritative individual-credit mapping can reconcile them, rather than splitting a potentially meaningful artist name or aborting the album. Regression coverage has been added; the first CI pass exposed a compatibility issue with lightweight Song test doubles, which is being corrected.
+- Automated validation of the new album-wide artist reconciliation is pending; user retesting remains outstanding.
+- The latest implementation now reconciles track artists across the selected album and has dedicated regression tests for both missing-ARTIST and missing-ARTISTS cases.
 
 ## 6. Portable application design
 

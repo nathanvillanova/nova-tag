@@ -159,7 +159,16 @@ def _preserve_existing_artist_metadata(
 
     original_dates: set[str] = set()
     original_years: set[str] = set()
+    catalogue_album_artist = songs[0].album.album_artist if songs else ""
+    catalogue_album_artists = list(songs[0].album.album_artists) if songs else []
+    catalogue_album_artist_ids = list(songs[0].album.album_artist_ids) if songs else []
     for song, path in zip(songs, files, strict=True):
+        song.catalogue_artist = song.artist
+        song.catalogue_artists = list(song.artists)
+        song.catalogue_artist_ids = list(song.artist_ids)
+        song.catalogue_album_artist = catalogue_album_artist
+        song.catalogue_album_artists = list(catalogue_album_artists)
+        song.catalogue_album_artist_ids = list(catalogue_album_artist_ids)
         suffix = path.suffix.casefold()
         if suffix not in {".m4a", ".flac", ".mp3"}:
             continue
@@ -235,20 +244,6 @@ def _preserve_existing_artist_metadata(
             individual = {_normalize_artist_credit(name) for name in song.artists}
             if _normalize_artist_credit(display) not in individual:
                 song.artist = display
-                if existing_artists and not _composite_artist_credit_matches_subset(
-                    display, existing_artists
-                ):
-                    # These are two pre-existing tag values, not newly inferred
-                    # credits. Preserve both exactly rather than inventing a split
-                    # or rejecting an otherwise valid album operation.
-                    song.preserve_artist_credit_mismatch = True
-                    logging.info(
-                        "Preserving existing ARTIST %r and ARTISTS %r for %s "
-                        "without attempting to reinterpret the combined credit.",
-                        display,
-                        existing_artists,
-                        path.name,
-                    )
 
         if suffix == ".m4a":
             existing_album_artists = _mp4_freeform_values(tags, "ALBUMARTISTS")
@@ -306,6 +301,168 @@ def _preserve_existing_artist_metadata(
         )
 
 
+def _resolve_composite_artist_credit(
+    credit: str, candidates: list[str]
+) -> list[str] | None:
+    """Resolve a combined credit only when known whole names give one solution."""
+    from functools import lru_cache
+
+    target = _compact_artist_credit(credit)
+    unique: list[str] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        normalized = _compact_artist_credit(candidate)
+        if normalized and normalized != target and normalized not in seen:
+            unique.append(candidate.strip())
+            seen.add(normalized)
+    if not target or not unique:
+        return None
+
+    compact_names = [_compact_artist_credit(name) for name in unique]
+
+    @lru_cache(maxsize=None)
+    def solve(offset: int) -> tuple[tuple[int, ...], ...]:
+        if offset == len(target):
+            return ((),)
+        solutions: list[tuple[int, ...]] = []
+        for index, name in enumerate(compact_names):
+            if target.startswith(name, offset):
+                for tail in solve(offset + len(name)):
+                    solution = (index, *tail)
+                    if solution not in solutions:
+                        solutions.append(solution)
+                    if len(solutions) > 1:
+                        return tuple(solutions)
+        return tuple(solutions)
+
+    solutions = solve(0)
+    if len(solutions) != 1 or len(solutions[0]) < 2:
+        return None
+    return [unique[index] for index in solutions[0]]
+
+
+def _reconcile_album_artist_credits(songs: list[Song]) -> int:
+    """Complete missing track credits using unique names and repeated album evidence.
+
+    A combined value is expanded only when it uniquely matches complete artist
+    names already found elsewhere in the catalogue or album credits. An album
+    artist is propagated only when independently credited as a track artist on
+    at least half the album, with a minimum of two confirming tracks.
+    """
+    if not songs:
+        return 0
+
+    candidates: list[str] = []
+    album_artist_names: list[str] = []
+    for song in songs:
+        candidates.extend(getattr(song, "catalogue_artists", []))
+        candidates.append(getattr(song, "catalogue_artist", ""))
+        candidates.extend(getattr(song, "catalogue_album_artists", []))
+        candidates.append(getattr(song, "catalogue_album_artist", ""))
+        candidates.extend(song.artists)
+        candidates.append(song.artist)
+        candidates.extend(song.album.album_artists)
+        candidates.append(song.album.album_artist)
+        album_artist_names.extend(getattr(song, "catalogue_album_artists", []))
+        album_artist_names.append(getattr(song, "catalogue_album_artist", ""))
+
+    candidates = list(dict.fromkeys(
+        name.strip() for name in candidates if name and name.strip()
+    ))
+    album_artist_names = list(dict.fromkeys(
+        name.strip() for name in album_artist_names if name and name.strip()
+    ))
+
+    def resolve_names(values: list[str]) -> list[str]:
+        resolved: list[str] = []
+        for value in values:
+            if not value or not value.strip():
+                continue
+            parts = _resolve_composite_artist_credit(value, candidates)
+            for name in parts or [value.strip()]:
+                key = _normalize_artist_credit(name)
+                if key and key not in {
+                    _normalize_artist_credit(existing) for existing in resolved
+                }:
+                    resolved.append(name)
+        return resolved
+
+    catalogue_track_credits: list[list[str]] = []
+    for song in songs:
+        raw = list(getattr(song, "catalogue_artists", []))
+        catalogue_artist = getattr(song, "catalogue_artist", "")
+        if catalogue_artist:
+            raw.append(catalogue_artist)
+        catalogue_track_credits.append(resolve_names(raw))
+
+    corroborated_album_artists: list[str] = []
+    minimum_evidence = max(2, (len(songs) + 1) // 2)
+    for album_artist in album_artist_names:
+        key = _normalize_artist_credit(album_artist)
+        if not key:
+            continue
+        evidence = sum(
+            key in {_normalize_artist_credit(name) for name in credits}
+            for credits in catalogue_track_credits
+        )
+        if evidence >= minimum_evidence and album_artist not in corroborated_album_artists:
+            corroborated_album_artists.append(album_artist)
+
+    updated = 0
+    for song in songs:
+        original_names = list(song.artists)
+        resolved_names = resolve_names(original_names) or original_names
+        known = {_normalize_artist_credit(name) for name in resolved_names}
+        for album_artist in corroborated_album_artists:
+            key = _normalize_artist_credit(album_artist)
+            if key and key not in known:
+                resolved_names.append(album_artist)
+                known.add(key)
+
+        if resolved_names != original_names:
+            song.artists = resolved_names
+            # Existing IDs are retained only if they still map positionally to
+            # every resolved artist. A combined-credit ID is never reassigned.
+            if song.artist_ids:
+                if len(song.artist_ids) == len(original_names) and all(song.artist_ids):
+                    id_by_name = {
+                        _normalize_artist_credit(name): artist_id
+                        for name, artist_id in zip(
+                            original_names, song.artist_ids, strict=True
+                        )
+                    }
+                    album_names = list(getattr(song, "catalogue_album_artists", []))
+                    album_ids = list(getattr(song, "catalogue_album_artist_ids", []))
+                    if len(album_names) == len(album_ids):
+                        id_by_name.update({
+                            _normalize_artist_credit(name): artist_id
+                            for name, artist_id in zip(album_names, album_ids, strict=True)
+                            if artist_id
+                        })
+                    if all(_normalize_artist_credit(name) in id_by_name for name in resolved_names):
+                        song.artist_ids = [
+                            id_by_name[_normalize_artist_credit(name)]
+                            for name in resolved_names
+                        ]
+                    else:
+                        song.artist_ids = []
+                else:
+                    song.artist_ids = []
+            updated += 1
+            logging.info(
+                "Completed artist credits for track %s using corroborated album/catalogue evidence: %s",
+                song.track_number,
+                resolved_names,
+            )
+
+    if updated:
+        logging.info(
+            "Album-wide artist reconciliation completed missing credits on %d track(s).",
+            updated,
+        )
+    return updated
+
+
 def _validate_artist_credits(
     songs: list[Song], files: tuple[Path, ...] | list[Path] | None = None
 ) -> None:
@@ -328,8 +485,7 @@ def _validate_artist_credits(
                 combined_artists.append(name)
                 known.add(normalized)
         if (
-            not getattr(song, "preserve_artist_credit_mismatch", False)
-            and len(song.artists) == 1
+            len(song.artists) == 1
             and song.artist.strip()
             and _normalize_artist_credit(song.artist)
             != _normalize_artist_credit(song.artists[0])
@@ -499,11 +655,6 @@ def _apply_artist_tag_policy(
         )
         song.album.album_artists = album_artists
         song.album.album_artist_ids = album_artist_ids
-        if getattr(song, "preserve_artist_credit_mismatch", False):
-            # No authoritative mapping exists. Keep the two original tag fields
-            # untouched instead of guessing how a combined artist name should split.
-            song.artist_values = [song.artist]
-            continue
         # Add explicit contributor credits found in the title after catalogue credits.
         title_credits = _artists_from_track_title(song.title)
         known = {_normalize_artist_credit(name) for name in artists}
@@ -587,9 +738,6 @@ def _id3_txxx_values(tags, description: str) -> list[str]:
 
 def _validate_artist_contributor_values(song) -> None:
     """Require the standard ARTIST and structured ARTISTS lists to agree."""
-    if getattr(song, "preserve_artist_credit_mismatch", False):
-        # The exact pre-existing values are being retained, not newly composed.
-        return
     expected_artist_values = song.artist_values or [song.artist]
     expected_artists = song.artists or [song.artist]
     if expected_artist_values != expected_artists and not (
@@ -1478,6 +1626,7 @@ def review_album(
             ),
             cancel_event,
         )
+        _reconcile_album_artist_credits(matched_songs)
         _validate_artist_credits(matched_songs, local_album.audio_files)
     except InterruptedError:
         raise
