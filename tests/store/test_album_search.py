@@ -788,7 +788,7 @@ def test_track_search_merges_title_and_artist_queries_even_when_first_has_result
     assert len(requested) == 2
     assert requested[0]["attribute"] == ["songTerm"]
     assert requested[1]["term"] == [
-        "I Remember (John Summit Remix) deadmau5 deadmau5"
+        "I Remember (John Summit Remix) deadmau5"
     ]
     assert "attribute" not in requested[1]
     assert {candidate.collection_id for candidate in found} == {111, 1694391509}
