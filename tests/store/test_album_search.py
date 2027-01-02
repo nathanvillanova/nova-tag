@@ -1110,3 +1110,84 @@ def test_multiple_minor_spelling_differences_are_accepted_with_full_corroboratio
     assert all(value >= 0.90 for value in result.track_title_similarities)
     assert candidate_track_match_is_acceptable(result)
     assert select_confident_candidate([result]) is result
+
+
+
+def test_single_track_candidate_matches_recording_artist_and_duration():
+    from novatag.store.album_search import score_single_track_candidate
+
+    recording = AlbumCandidate(
+        collection_id=500,
+        title="Example Album",
+        artist="Example Artist",
+        track_count=12,
+        release_date="2024-01-01",
+        country="US",
+        url="https://music.apple.com/us/album/example/500",
+        raw={
+            "trackId": 9001,
+            "trackName": "Example Song (Extended Mix)",
+            "artistName": "Example Artist",
+            "trackNumber": 4,
+            "discNumber": 1,
+            "trackTimeMillis": 240000,
+        },
+        track_id=9001,
+    )
+    local = LocalTrack("Example Song (Extended Mix)", 1, 1, 240500, "Example Artist")
+
+    result = score_single_track_candidate(recording, local, "Example Artist")
+
+    assert result.single_track_match
+    assert result.matched_tracks == 1
+    assert result.score == 100
+    assert select_confident_candidate([result]) is result
+
+
+def test_single_track_candidate_rejects_remix_vs_original():
+    from novatag.store.album_search import score_single_track_candidate
+
+    recording = AlbumCandidate(
+        collection_id=501,
+        title="Example Album",
+        artist="Example Artist",
+        track_count=12,
+        release_date="2024-01-01",
+        country="US",
+        url="https://music.apple.com/us/album/example/501",
+        raw={
+            "trackId": 9002,
+            "trackName": "Example Song (Remix)",
+            "artistName": "Example Artist",
+            "trackNumber": 4,
+            "discNumber": 1,
+            "trackTimeMillis": 240000,
+        },
+        track_id=9002,
+    )
+    local = LocalTrack("Example Song", 1, 1, 240000, "Example Artist")
+
+    result = score_single_track_candidate(recording, local, "Example Artist")
+
+    assert result.matched_tracks == 0
+    assert "recording version differs" in " ".join(result.reasons)
+    assert select_confident_candidate([result]) is None
+
+
+def test_album_candidate_matching_rejects_remix_version_mismatch():
+    result = score_album_candidate(
+        candidate(502, track_count=1),
+        [LocalTrack("Example Song", 1, 1, 180000)],
+        [
+            {
+                "discNumber": 1,
+                "trackNumber": 1,
+                "trackName": "Example Song (Live)",
+                "trackTimeMillis": 180000,
+            }
+        ],
+        local_album_artist="Example Artist",
+        local_album_title="Edition 502",
+    )
+    assert result.matched_tracks == 0
+    assert "recording version differs" in result.track_mismatches[0]
