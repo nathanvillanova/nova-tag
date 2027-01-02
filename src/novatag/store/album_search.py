@@ -501,7 +501,7 @@ def _normalize_track_title(value: str) -> str:
             flags=re.IGNORECASE,
         )
         if prefix:
-            value = value[prefix.end():]
+            value = value[prefix.end() :]
             continue
         # Labels may include explanatory text, e.g. " - Medley of ...".
         suffix = re.search(
