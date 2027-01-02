@@ -280,7 +280,6 @@ def test_collection_rating_is_resolved_from_track_lookup_rows():
     )
 
 
-
 def test_any_explicit_track_prevents_clean_album_classification(caplog):
     import json
 
