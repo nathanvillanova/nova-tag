@@ -317,3 +317,21 @@ def test_any_explicit_track_prevents_clean_album_classification(caplog):
     assert songs[0].rating == "explicit"
     assert songs[0].album.content_rating == "explicit"
     assert "collection is clean but track is explicit" in caplog.text
+
+
+
+@pytest.mark.parametrize(
+    "release_type", ["Album", "Single", "EP", "Compilation", "Live", "Remix"]
+)
+def test_find_album_accepts_supported_music_release_types(release_type):
+    album = _find_album(
+        [
+            {
+                "collectionType": release_type,
+                "artistName": "Artist",
+                "copyright": "Copyright",
+                "artworkUrl100": "cover",
+            }
+        ]
+    )
+    assert album.album_artist == "Artist"
