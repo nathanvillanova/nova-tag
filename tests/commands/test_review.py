@@ -1844,7 +1844,9 @@ def test_combined_artist_display_adds_missing_structured_artist(monkeypatch, tmp
     album_artist = "Hans Zimmer"
     lead_artist = "Timothée Chalamet"
     combined = f"{lead_artist} & {album_artist}"
-    files = tuple(tmp_path / f"{index:02d} - Track.m4a" for index in range(1, len(songs) + 1))
+    files = tuple(
+        tmp_path / f"{index:02d} - Track.m4a" for index in range(1, len(songs) + 1)
+    )
 
     for song in songs:
         song.album.album_artist = album_artist
