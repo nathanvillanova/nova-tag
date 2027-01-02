@@ -197,9 +197,9 @@ def _update_multi_value_tag(tags, description: str | TagId, values: list[str]) -
 
 
 def _update_artwork_tag(tags, tag_id: TagId, artwork: Artwork):
-    _unset_tag(tags, tag_id)
-    apic = _to_artwork(artwork)
-    tags.add(apic)
+    # Remove every APIC frame, including back covers and frames with descriptions.
+    tags.delall("APIC")
+    tags.add(_to_artwork(artwork))
 
 
 def _unset_tag(tags, tag_id: TagId):
