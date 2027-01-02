@@ -133,3 +133,17 @@ Apple exposes collection-level explicitness separately from each track's explici
 - The collection is not treated as wholly clean when any track is explicitly rated.
 
 Regression tests cover explicit track versus clean collection conflicts, collection-level fallback for missing track ratings, and conflicting collection values. Apple documents album and song content ratings separately and describes explicit/clean alternates in its Music API. This is a general catalogue-consistency safeguard, not a Malibu-specific exception.
+
+
+## 9. January 2 acceptance fixes — Apoteose diagnostics and explicit ratings
+
+Commit `4475ef5de648df9c78c19b837ce62315a400970e` includes the Apple Music collection/track content-rating reconciliation and the Apoteose one-track near-match verification fix.
+
+- The Apoteose candidate selector and the later manual-selection verification now use the same acceptance helper. A strong 13/14 match is eligible only when all 14 positions are present and unambiguous, album title/artist/year match, and at least 90% of comparable durations agree. The candidate must also clear the score and ranking-margin thresholds.
+- Candidate diagnostics include each mismatching disc/track position, raw local and Apple titles, and normalized core titles. Missing Apple positions are identified explicitly. Direct URL rejection includes the same detail.
+- The earlier mismatch-diagnostics test failure was an outdated expected normalized title. The normalizer correctly removes the Medley annotation, so the expected core value was corrected. The latest Windows full validation passed all 488 tests; the stale assertion is no longer failing.
+- Apple collection explicitness is now modelled separately from per-track explicitness. An explicit track remains explicit when the collection is marked clean; missing track ratings can use the collection value; any explicit track makes the aggregate album rating explicit. Catalogue conflicts are logged with track positions and names.
+- Prek passed. Windows validation passed, including the 488-test suite, identity check, and executable smoke test. The dedicated one-file portable build succeeded; artifact `NovaTag-Windows-Portable`, ID `18460818815`, from run `53287642137`, expires 2027-01-09.
+- Python 3.14 and 3.15 matrix jobs passed. Python 3.12 and 3.13 were still at the FFmpeg installation step when this status was recorded; do not mark the full matrix green until those jobs complete.
+
+Real-library acceptance remains pending for *Apoteose ao Samba* and *Malibu* using this portable. The Swingueira MP3 artwork fix already passed the user's real-library retest (13/13 tracks verified and published).
