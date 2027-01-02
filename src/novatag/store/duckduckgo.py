@@ -3,6 +3,7 @@
 Search results are treated only as URL/ID discovery leads. Apple Music's lookup
 API and Nova Tag's normal edition validator remain authoritative.
 """
+
 from __future__ import annotations
 
 import logging
@@ -55,9 +56,7 @@ def extract_apple_music_links(html: str, query: str = "") -> list[AppleMusicLink
     parser = _ResultParser()
     parser.feed(html)
     candidates = list(parser.links)
-    candidates.extend(
-        re.findall(r"https?://music\.apple\.com/[^\s\"<>]+", html)
-    )
+    candidates.extend(re.findall(r"https?://music\.apple\.com/[^\s\"<>]+", html))
     found: dict[tuple[str, int, str], AppleMusicLink] = {}
     for raw_url in candidates:
         url = _unwrap_result_url(raw_url).replace("&amp;", "&").rstrip(").,;")
