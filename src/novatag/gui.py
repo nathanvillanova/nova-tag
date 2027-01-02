@@ -67,7 +67,12 @@ class _QueueLogHandler(logging.Handler):
 def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
     """Show a scrollable edition picker with permanently visible action buttons."""
     dialog = tk.Toplevel(root)
-    dialog.title("Choose Apple Music edition")
+    single_track_mode = bool(candidates and candidates[0].single_track_match)
+    dialog.title(
+        "Choose Apple Music recording"
+        if single_track_mode
+        else "Choose Apple Music edition"
+    )
     dialog.configure(background="#202124")
     dialog.transient(root)
     screen_height = dialog.winfo_screenheight()
@@ -81,7 +86,11 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
 
     ttk.Label(
         dialog,
-        text="Select the matching Apple Music edition, or paste its official URL.",
+        text=(
+            "Select the matching Apple Music recording."
+            if single_track_mode
+            else "Select the matching Apple Music edition, or paste its official URL."
+        ),
         wraplength=width - 40,
     ).grid(row=0, column=0, sticky="ew", padx=12, pady=(12, 8))
 
@@ -106,11 +115,20 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
 
     for index, item in enumerate(candidates, start=1):
         candidate = item.candidate
-        listing.insert(
-            "end",
-            f"{index}. {candidate.title} — {candidate.artist} "
-            f"({candidate.track_count} tracks, {item.score:.1f}/100)",
-        )
+        if single_track_mode:
+            title = str(candidate.raw.get("trackName", candidate.title))
+            artist = str(candidate.raw.get("artistName", candidate.artist))
+            listing.insert(
+                "end",
+                f"{index}. {title} — {artist} | {candidate.title} "
+                f"({candidate.country}, {item.score:.1f}/100)",
+            )
+        else:
+            listing.insert(
+                "end",
+                f"{index}. {candidate.title} — {candidate.artist} "
+                f"({candidate.track_count} tracks, {item.score:.1f}/100)",
+            )
     if candidates:
         listing.selection_set(0)
         listing.activate(0)
@@ -148,6 +166,8 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
     ttk.Entry(url_row, textvariable=url_value).pack(
         side="left", fill="x", expand=True, padx=(8, 0)
     )
+    if single_track_mode:
+        url_row.grid_remove()
 
     result = {"choice": None}
 
@@ -167,14 +187,23 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
         dialog.destroy()
 
     buttons = ttk.Frame(dialog)
-    buttons.grid(row=4, column=0, sticky="ew", padx=12, pady=(0, 12))
+    buttons.grid(
+        row=3 if single_track_mode else 4,
+        column=0,
+        sticky="ew",
+        padx=12,
+        pady=(0, 12),
+    )
     ttk.Button(buttons, text="Cancel", command=cancel).pack(side="right")
-    ttk.Button(buttons, text="Use Apple Music URL", command=choose_url).pack(
-        side="right", padx=(0, 8)
-    )
-    ttk.Button(buttons, text="Select edition", command=choose_selected).pack(
-        side="right", padx=(0, 8)
-    )
+    if not single_track_mode:
+        ttk.Button(buttons, text="Use Apple Music URL", command=choose_url).pack(
+            side="right", padx=(0, 8)
+        )
+    ttk.Button(
+        buttons,
+        text="Select recording" if single_track_mode else "Select edition",
+        command=choose_selected,
+    ).pack(side="right", padx=(0, 8))
     listing.bind("<Double-Button-1>", choose_selected)
     dialog.protocol("WM_DELETE_WINDOW", cancel)
     dialog.grab_set()
@@ -405,7 +434,7 @@ def main(*, wake_on_start: bool = False) -> None:
         text="Lidarr integration",
         command=lambda: (show_view(lidarr_view), refresh_lidarr()),
     ).pack(side="left", padx=(8, 0))
-    ttk.Label(frame, text="Album folder").pack(anchor="w")
+    ttk.Label(frame, text="Album folder or individual audio file").pack(anchor="w")
     folder_row = ttk.Frame(frame)
     folder_row.pack(fill="x", pady=(4, 10))
     ttk.Entry(folder_row, textvariable=folder_value).pack(
@@ -417,8 +446,21 @@ def main(*, wake_on_start: bool = False) -> None:
         if chosen:
             folder_value.set(chosen)
 
-    browse_button = ttk.Button(folder_row, text="Browse…", command=browse)
+    browse_button = ttk.Button(folder_row, text="Browse folder…", command=browse)
     browse_button.pack(side="left", padx=(8, 0))
+
+    def browse_track() -> None:
+        chosen = filedialog.askopenfilename(
+            title="Select an individual audio track",
+            filetypes=(("Supported audio", "*.mp3 *.m4a *.flac"), ("All files", "*.*")),
+        )
+        if chosen:
+            folder_value.set(chosen)
+
+    track_browse_button = ttk.Button(
+        folder_row, text="Browse track…", command=browse_track
+    )
+    track_browse_button.pack(side="left", padx=(8, 0))
     quality_row = ttk.Frame(frame)
     quality_row.pack(fill="x", pady=(0, 8))
     ttk.Label(quality_row, text="Conversion Quality").pack(side="left")
@@ -487,7 +529,7 @@ def main(*, wake_on_start: bool = False) -> None:
     controls.pack(fill="x", pady=(10, 0))
     preview_button = ttk.Button(controls, text="Preview only")
     preview_button.pack(side="left")
-    process_button = ttk.Button(controls, text="Process album")
+    process_button = ttk.Button(controls, text="Process selection")
     process_button.pack(side="left", padx=(8, 0))
 
     def request_processing_cancel() -> None:
@@ -539,13 +581,20 @@ def main(*, wake_on_start: bool = False) -> None:
         text = folder_value.get().strip()
         if not text:
             messagebox.showwarning(
-                "Album folder required", "Choose an album folder first."
+                "Selection required",
+                "Choose an album folder or individual audio file first.",
             )
             return
         folder = Path(text)
-        if not folder.is_dir():
+        supported_track = folder.is_file() and folder.suffix.casefold() in {
+            ".mp3",
+            ".m4a",
+            ".flac",
+        }
+        if not folder.is_dir() and not supported_track:
             messagebox.showerror(
-                "Folder not found", f"The selected folder does not exist:\n{folder}"
+                "Invalid selection",
+                "Choose an existing album folder or an MP3, M4A or FLAC file.",
             )
             return
         if running or lidarr_import_worker["active"]:
@@ -560,8 +609,11 @@ def main(*, wake_on_start: bool = False) -> None:
         preview_button.configure(state="disabled")
         process_button.configure(state="disabled")
         browse_button.configure(state="disabled")
+        item_label = "track" if supported_track else "album"
         status_value.set(
-            "Preparing read-only preview…" if preview_only else "Processing album…"
+            "Preparing read-only preview…"
+            if preview_only
+            else f"Processing {item_label}…"
         )
         label = "Preview" if preview_only else "Processing"
         selected_conversion_quality = (
@@ -569,7 +621,7 @@ def main(*, wake_on_start: bool = False) -> None:
             if conversion_quality_value.get() == "AAC M4A 400 kbps"
             else "alac"
         )
-        append_log(f"\n--- {label} album: {folder} ---")
+        append_log(f"\n--- {label} {item_label}: {folder} ---")
 
         def worker() -> None:
             try:
@@ -634,7 +686,7 @@ def main(*, wake_on_start: bool = False) -> None:
     ).pack(anchor="w", pady=(4, 24))
     ttk.Button(
         home_frame,
-        text="Manual album tagging",
+        text="Manual tagging",
         command=lambda: show_view(frame),
     ).pack(fill="x", ipady=14, pady=(0, 12))
     ttk.Button(
@@ -644,7 +696,7 @@ def main(*, wake_on_start: bool = False) -> None:
     ).pack(fill="x", ipady=14)
     ttk.Label(
         home_frame,
-        text="Process individual albums yourself, or connect Lidarr for post-import automation.",
+        text="Tag an album folder or an individual track, or connect Lidarr for post-import automation.",
         wraplength=560,
     ).pack(anchor="w", pady=(18, 0))
 

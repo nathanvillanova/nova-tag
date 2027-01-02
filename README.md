@@ -25,6 +25,8 @@ Thank you and enjoy.
 ## Current capabilities
 
 - Apple Music album/edition search, track matching and metadata review.
+- In development: individual MP3, M4A and FLAC track matching against Apple's song catalogue, including exact recording-ID verification and remix/live/version safeguards.
+- In development: broader album, single, EP, live, remix and compilation release metadata support where Apple's catalogue supplies the corresponding collection and track data.
 - MP3 and M4A tagging, including artist-credit policy, genres, release dates and explicit-content metadata.
 - FLAC conversion to M4A (AAC 400 kbps or ALAC) before final tagging.
 - Static cover-art embedding and optional Apple Music animated artwork retrieval/conversion to WebP.

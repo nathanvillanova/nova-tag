@@ -3,8 +3,8 @@
 **Last updated:** 2027-01-02  
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
-**Active branch:** `main`  
-**Release state:** Development; album matching, artist-credit reconciliation, international storefront discovery, MP3 artwork verification and explicit-content reconciliation have passed automated validation and real-library acceptance tests. Portable/release acceptance remains in progress.
+**Active branch:** `feature/individual-track-and-release-support`  
+**Release state:** Development; established album matching, artist-credit reconciliation, international storefront discovery, MP3 artwork verification and explicit-content reconciliation have passed automated validation and real-library acceptance tests. Individual-track and broader release-type support is now in implementation on `feature/individual-track-and-release-support`; this new scope has not yet passed CI or real-library acceptance.
 
 ## 1. Identity refactor
 
@@ -219,3 +219,34 @@ The first CI run exposed one stale MP3 read-back test that still expected a back
 
 
 The validated portable artifact is `NovaTag-Windows-Portable` (artifact ID `18467721347`), produced by Windows portable build run `53302156953` from commit `df614381ce566aa909bd9cd53669d9b7830cca3f`. It expires 2027-01-09. Automated validation is complete; real-library acceptance of the single-cover enforcement remains to be performed with this build.
+
+
+
+## 15. Individual-track and release-type support (2027-01-02)
+
+**Scope:** Extend the existing Apple Music review/finalization workflow to support an individual MP3, M4A or FLAC file, while preserving strict album matching and recording identity. Soularr is not part of this work.
+
+**Implementation branch:** `feature/individual-track-and-release-support`
+
+Current changes on the branch:
+
+- The manual GUI accepts either an album folder or an individual supported audio file. The CLI `review` command accepts the same input types.
+- Local inspection can read one file directly and retains its track artist separately from the album artist, which is important for compilation tracks.
+- Individual-file discovery searches Apple's song catalogue across the configured storefront plus Brazil, Portugal, the US, UK, Spain and Saudi Arabia.
+- Recording candidates are scored using title, track artist, duration and recording-version evidence. The parent collection's full track count is not required to equal one local file.
+- A candidate is verified against its exact Apple track ID after retrieving the parent collection metadata. A matching disc/track position alone is not considered sufficient.
+- Remix, live, acoustic, instrumental, karaoke, demo, radio-edit, extended-mix and remastered labels are checked separately from core-title normalization. Clean/explicit labels remain governed by Nova Tag's existing content-rating logic; they are not treated as different recordings. Album matching also applies the recording-version check so a different version is not silently treated as the same recording.
+- The metadata parser and album candidate discovery accept Apple collection types Album, Single, EP, Compilation, Live and Remix when those values are returned by the catalogue.
+- Individual-file tagging reuses the established metadata writers, artist-credit checks, artwork retrieval, FLAC conversion, staging, read-back verification and publish path. It does not mark the entire parent collection as completed in the album processing-state database.
+
+**Regression tests added:** individual-file inspection, single-recording score and duration matching, remix/original rejection, album version mismatch rejection, single-track discovery routing and supported release-type parsing.
+
+**Current validation:** implementation and test cases are committed to the feature branch, but no CI result is recorded yet. Do not treat this feature as validated until the Python test matrix, Prek, Windows validation and portable build pass. A real-library individual-track test remains necessary after a fresh portable build.
+
+**Known boundaries to review during validation:**
+
+- Manual Apple Music song-URL entry is not yet supported in the individual-track selection dialog; candidates returned by automatic song search can be selected.
+- If Apple's song search does not return a safe title/artist/version match, Nova Tag stops without changing the file.
+- Single-track mode does not reuse album-level approval/completion state. This avoids marking a full album as processed after tagging only one file.
+
+**Milestone progress:** 1/5 complete — repository and processing architecture inspected. Milestone 2 (individual-track matching and processing) is in progress. Remaining milestones are release-type coverage, matching reliability/regression validation, and integration/documentation/portable delivery.

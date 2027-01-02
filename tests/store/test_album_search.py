@@ -6,7 +6,6 @@ from novatag.store.album_search import rank_album_candidates
 from novatag.store.album_search import score_album_candidate
 from novatag.store.album_search import select_confident_candidate
 
-
 def candidate(
     collection_id: int, track_count: int = 2, title: str | None = None
 ) -> AlbumCandidate:
@@ -20,7 +19,6 @@ def candidate(
         url=f"https://music.apple.com/us/album/example/{collection_id}",
         raw={},
     )
-
 
 def test_score_prefers_matching_track_count_titles_and_durations():
     local = [
@@ -55,7 +53,6 @@ def test_score_prefers_matching_track_count_titles_and_durations():
     assert result.track_count_match
     assert result.album_title_match is True
 
-
 def test_score_normalizes_case_accents_and_punctuation():
     local = [LocalTrack("Beyoncé - Déjà Vu", 1, 1)]
     apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Beyonce Deja Vu"}]
@@ -68,7 +65,6 @@ def test_score_normalizes_case_accents_and_punctuation():
     )
     assert result.matched_tracks == 1
     assert result.score == 90
-
 
 def test_score_ignores_optional_featured_artist_title_annotations():
     local = [
@@ -101,7 +97,6 @@ def test_score_ignores_optional_featured_artist_title_annotations():
     assert result.score == 95
     assert select_confident_candidate([result]) is result
 
-
 def test_score_accepts_matching_explicit_featured_artist_credits():
     local = [LocalTrack("Shut Up (feat. Suku)", 1, 1)]
     apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "Shut Up (feat. Suku)"}]
@@ -117,7 +112,6 @@ def test_score_accepts_matching_explicit_featured_artist_credits():
     assert result.matched_tracks == 1
     assert result.score == 95
     assert select_confident_candidate([result]) is result
-
 
 def test_score_ignores_different_explicit_featured_artist_annotations():
     local = [LocalTrack("Shut Up (feat. Suku)", 1, 1)]
@@ -135,7 +129,6 @@ def test_score_ignores_different_explicit_featured_artist_annotations():
     assert result.score == 90
     assert select_confident_candidate([result]) is result
 
-
 def test_track_title_normalization_ignores_descriptive_annotations():
     from novatag.store.album_search import _normalize_track_title
 
@@ -150,7 +143,6 @@ def test_track_title_normalization_ignores_descriptive_annotations():
         "Song - Remix by Artist",
     )
     assert all(_normalize_track_title(value) == core for value in variants)
-
 
 def test_album_title_normalization_ignores_edition_annotations():
     from novatag.store.album_search import _normalize_album_title
@@ -172,7 +164,6 @@ def test_album_title_normalization_ignores_edition_annotations():
     )
     assert all(_normalize_album_title(value) == core for value in variants)
 
-
 def test_album_title_normalization_preserves_meaningful_parenthetical_title_text():
     from novatag.store.album_search import _normalize_album_title
 
@@ -180,7 +171,6 @@ def test_album_title_normalization_preserves_meaningful_parenthetical_title_text
         "Everything (But the Girl)"
     ) != _normalize_album_title("Everything")
     assert _normalize_album_title("Album (Part Two)") != _normalize_album_title("Album")
-
 
 def test_album_edition_annotation_does_not_block_confident_core_match():
     local = [LocalTrack("Track One", 1, 1)]
@@ -197,7 +187,6 @@ def test_album_edition_annotation_does_not_block_confident_core_match():
     assert result.matched_tracks == 1
     assert result.score == 90
     assert select_confident_candidate([result]) is result
-
 
 def test_soundtrack_suffix_variants_allow_confident_album_match():
     local = [
@@ -237,7 +226,6 @@ def test_soundtrack_suffix_variants_allow_confident_album_match():
     assert result.score == 100
     assert select_confident_candidate([result]) is result
 
-
 def test_rank_keeps_candidates_ordered_by_evidence_without_selecting_one():
     local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
     candidates = [candidate(20), candidate(21, 3)]
@@ -261,7 +249,6 @@ def test_rank_keeps_candidates_ordered_by_evidence_without_selecting_one():
     assert [item.candidate.collection_id for item in ranked] == [21, 20]
     assert ranked[0].matched_tracks == 2
 
-
 def test_missing_duration_is_neutral():
     local = [LocalTrack("First Song", 1, 1)]
     apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "First Song"}]
@@ -274,7 +261,6 @@ def test_missing_duration_is_neutral():
     )
     assert result.score == 90
     assert result.duration_matches == 0
-
 
 def test_select_confident_candidate_requires_clear_margin_and_complete_evidence():
     local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
@@ -299,7 +285,6 @@ def test_select_confident_candidate_requires_clear_margin_and_complete_evidence(
     assert select_confident_candidate([best, close]) is None
     assert select_confident_candidate([best]) is best
 
-
 def test_select_confident_candidate_rejects_album_artist_mismatch():
     local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
     apple = [
@@ -314,7 +299,6 @@ def test_select_confident_candidate_rejects_album_artist_mismatch():
         local_album_title="Edition 42",
     )
     assert select_confident_candidate([result]) is None
-
 
 def test_release_year_is_corroborating_evidence_not_a_hard_rejection():
     local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
@@ -333,7 +317,6 @@ def test_release_year_is_corroborating_evidence_not_a_hard_rejection():
     assert result.year_match is False
     assert select_confident_candidate([result]) is result
 
-
 def test_duplicate_track_positions_prevent_automatic_selection():
     local = [
         LocalTrack("Same Track", 1, 1),
@@ -351,7 +334,6 @@ def test_duplicate_track_positions_prevent_automatic_selection():
     assert not result.positions_unambiguous
     assert select_confident_candidate([result]) is None
 
-
 def test_album_title_mismatch_prevents_automatic_selection():
     local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
     apple = [
@@ -368,7 +350,6 @@ def test_album_title_mismatch_prevents_automatic_selection():
     assert result.album_title_match is False
     assert select_confident_candidate([result]) is None
 
-
 def test_duplicate_apple_track_positions_prevent_automatic_selection():
     local = [LocalTrack("First Song", 1, 1), LocalTrack("Second Song", 1, 2)]
     apple = [
@@ -384,7 +365,6 @@ def test_duplicate_apple_track_positions_prevent_automatic_selection():
     )
     assert not result.positions_unambiguous
     assert select_confident_candidate([result]) is None
-
 
 def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
     from novatag.store import album_search
@@ -430,7 +410,6 @@ def test_discovery_searches_full_title_and_year_variants(monkeypatch, tmp_path):
         "sa",
     }
 
-
 def test_track_title_normalization_ignores_medley_and_pot_pourri_labels():
     from novatag.store.album_search import _normalize_track_title
 
@@ -442,12 +421,10 @@ def test_track_title_normalization_ignores_medley_and_pot_pourri_labels():
     assert _normalize_track_title("Samba de Janeiro (feat. Guest Artist)") == core
     assert _normalize_track_title("Medley of Samba Classics") != core
 
-
 def test_track_title_normalization_keeps_non_annotation_words():
     from novatag.store.album_search import _normalize_track_title
 
     assert _normalize_track_title("Medley of Samba Classics") == "medleyofsambaclassics"
-
 
 def test_lookup_apple_music_url_requires_official_album_url(tmp_path):
     from novatag.store.album_search import lookup_album_candidate_url
@@ -466,7 +443,6 @@ def test_lookup_apple_music_url_requires_official_album_url(tmp_path):
         assert "official" in str(error)
     else:
         raise AssertionError("A non-Apple URL must be rejected")
-
 
 def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
     from novatag.store import album_search
@@ -513,7 +489,6 @@ def test_lookup_apple_music_url_verifies_track_positions(monkeypatch, tmp_path):
     assert result.track_count_match
     assert "country=sa" in requested[0]
 
-
 def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tmp_path):
     from novatag.store import album_search
 
@@ -559,7 +534,6 @@ def test_lookup_apple_music_url_rejects_mismatched_track_listing(monkeypatch, tm
         assert "Apple='Different Song'" in str(error)
     else:
         raise AssertionError("A mismatched album URL must be rejected")
-
 
 def test_discovery_uses_exact_artist_catalogue_when_text_search_misses(
     monkeypatch, tmp_path
@@ -628,7 +602,6 @@ def test_discovery_uses_exact_artist_catalogue_when_text_search_misses(
     assert ranked[0].album_title_match is True
     assert ranked[0].album_artist_match is True
 
-
 def test_search_artist_ids_rejects_similar_but_not_exact_artist_names(monkeypatch):
     from novatag.store import album_search
 
@@ -653,7 +626,6 @@ def test_search_artist_ids_rejects_similar_but_not_exact_artist_names(monkeypatc
     )
 
     assert album_search.search_artist_ids("Chase & Status") == [(11, "Chase & Status")]
-
 
 def test_lookup_artist_albums_uses_id_lookup_and_filters_non_albums(monkeypatch):
     from novatag.store import album_search
@@ -691,7 +663,6 @@ def test_lookup_artist_albums_uses_id_lookup_and_filters_non_albums(monkeypatch)
     assert "entity=album" in requested[0]
     assert "country=fr" in requested[0]
     assert [item.collection_id for item in found] == [20]
-
 
 def test_track_search_recovers_album_by_collection_id(monkeypatch):
     from novatag.store import album_search
@@ -737,7 +708,6 @@ def test_track_search_recovers_album_by_collection_id(monkeypatch):
     assert len(found) == 1
     assert found[0].collection_id == 1460813009
     assert found[0].title == "RTRN II JUNGLE"
-
 
 def test_discovery_uses_song_index_when_artist_and_album_search_miss(
     monkeypatch, tmp_path
@@ -790,7 +760,6 @@ def test_discovery_uses_song_index_when_artist_and_album_search_miss(
     assert ranked[0].candidate.collection_id == 1460813009
     assert ranked[0].matched_tracks == 1
 
-
 def test_full_core_match_is_automatic_despite_different_album_artist_credit():
     local = [
         LocalTrack("First Song", 1, 1, 180000),
@@ -821,7 +790,6 @@ def test_full_core_match_is_automatic_despite_different_album_artist_credit():
     assert result.album_artist_match is False
     assert result.score == 100
     assert select_confident_candidate([result]) is result
-
 
 def test_low_scoring_second_candidate_does_not_block_full_core_match():
     local = [
@@ -861,7 +829,6 @@ def test_low_scoring_second_candidate_does_not_block_full_core_match():
     assert weak.score < 60
     assert select_confident_candidate([best, weak]) is best
 
-
 def test_track_title_normalization_ignores_leading_and_extended_medley_labels():
     from novatag.store.album_search import _normalize_track_title
 
@@ -876,14 +843,12 @@ def test_track_title_normalization_ignores_leading_and_extended_medley_labels():
     ):
         assert _normalize_track_title(annotated) == core
 
-
 def test_track_title_normalization_keeps_medley_as_part_of_core_title():
     from novatag.store.album_search import _normalize_track_title
 
     assert _normalize_track_title("Medley of Samba Classics") == (
         "medleyofsambaclassics"
     )
-
 
 def test_minor_spelling_difference_is_accepted_only_with_strong_album_evidence():
     local = [
@@ -912,7 +877,6 @@ def test_minor_spelling_difference_is_accepted_only_with_strong_album_evidence()
     assert result.duration_matches == 13
     assert select_confident_candidate([result]) is result
 
-
 def test_single_title_difference_is_not_accepted_without_strong_duration_evidence():
     local = [
         LocalTrack(f"Track {index}", 1, index, 180000 + index * 1000)
@@ -938,7 +902,6 @@ def test_single_title_difference_is_not_accepted_without_strong_duration_evidenc
     assert result.matched_tracks == 13
     assert result.duration_matches == 11
     assert select_confident_candidate([result]) is None
-
 
 def test_minor_spelling_difference_is_accepted_by_shared_review_gate():
     local = [
@@ -969,7 +932,6 @@ def test_minor_spelling_difference_is_accepted_by_shared_review_gate():
         "disc 1, track 14: local='Track 14' (core='track14'); "
         "Apple='Trak 14' (core='trak14')",
     )
-
 
 def test_golden_explicit_and_clean_versions_match_and_wrong_count_ranks_lower():
     titles = [
@@ -1037,7 +999,6 @@ def test_golden_explicit_and_clean_versions_match_and_wrong_count_ranks_lower():
     assert correct.score - expanded.score >= 8
     assert select_confident_candidate([correct, expanded]) is correct
 
-
 def test_dynamic_parenthetical_suffix_is_inferred_from_matching_core_and_album_evidence():
     local = [
         LocalTrack("First Song", 1, 1, 180000),
@@ -1068,7 +1029,6 @@ def test_dynamic_parenthetical_suffix_is_inferred_from_matching_core_and_album_e
     assert result.matched_tracks == 2
     assert result.track_title_similarities == (1.0,)
     assert candidate_track_match_is_acceptable(result)
-
 
 def test_multiple_minor_spelling_differences_are_accepted_with_full_corroboration():
     local_titles = [
@@ -1110,3 +1070,143 @@ def test_multiple_minor_spelling_differences_are_accepted_with_full_corroboratio
     assert all(value >= 0.90 for value in result.track_title_similarities)
     assert candidate_track_match_is_acceptable(result)
     assert select_confident_candidate([result]) is result
+
+def test_single_track_candidate_matches_recording_artist_and_duration():
+    from novatag.store.album_search import score_single_track_candidate
+
+    recording = AlbumCandidate(
+        collection_id=500,
+        title="Example Album",
+        artist="Example Artist",
+        track_count=12,
+        release_date="2024-01-01",
+        country="US",
+        url="https://music.apple.com/us/album/example/500",
+        raw={
+            "trackId": 9001,
+            "trackName": "Example Song (Extended Mix)",
+            "artistName": "Example Artist",
+            "trackNumber": 4,
+            "discNumber": 1,
+            "trackTimeMillis": 240000,
+        },
+        track_id=9001,
+    )
+    local = LocalTrack("Example Song (Extended Mix)", 1, 1, 240500, "Example Artist")
+
+    result = score_single_track_candidate(recording, local, "Example Artist")
+
+    assert result.single_track_match
+    assert result.matched_tracks == 1
+    assert result.score == 100
+    assert select_confident_candidate([result]) is result
+
+def test_single_track_candidate_rejects_remix_vs_original():
+    from novatag.store.album_search import score_single_track_candidate
+
+    recording = AlbumCandidate(
+        collection_id=501,
+        title="Example Album",
+        artist="Example Artist",
+        track_count=12,
+        release_date="2024-01-01",
+        country="US",
+        url="https://music.apple.com/us/album/example/501",
+        raw={
+            "trackId": 9002,
+            "trackName": "Example Song (Remix)",
+            "artistName": "Example Artist",
+            "trackNumber": 4,
+            "discNumber": 1,
+            "trackTimeMillis": 240000,
+        },
+        track_id=9002,
+    )
+    local = LocalTrack("Example Song", 1, 1, 240000, "Example Artist")
+
+    result = score_single_track_candidate(recording, local, "Example Artist")
+
+    assert result.matched_tracks == 0
+    assert "recording version differs" in " ".join(result.reasons)
+    assert select_confident_candidate([result]) is None
+
+def test_album_candidate_matching_rejects_remix_version_mismatch():
+    result = score_album_candidate(
+        candidate(502, track_count=1),
+        [LocalTrack("Example Song", 1, 1, 180000)],
+        [
+            {
+                "discNumber": 1,
+                "trackNumber": 1,
+                "trackName": "Example Song (Live)",
+                "trackTimeMillis": 180000,
+            }
+        ],
+        local_album_artist="Example Artist",
+        local_album_title="Edition 502",
+    )
+    assert result.matched_tracks == 0
+    assert "recording version differs" in result.track_mismatches[0]
+
+def test_search_track_candidates_keeps_apple_recording_and_collection_ids(monkeypatch):
+    from novatag.store import album_search
+
+    monkeypatch.setattr(
+        album_search,
+        "_request_json",
+        lambda url: {
+            "results": [
+                {
+                    "wrapperType": "track",
+                    "trackId": 901,
+                    "collectionId": 501,
+                    "collectionName": "Release",
+                    "collectionArtistName": "Album Artist",
+                    "artistName": "Track Artist",
+                    "trackCount": 8,
+                    "trackNumber": 3,
+                    "discNumber": 1,
+                    "trackTimeMillis": 180000,
+                    "collectionViewUrl": "https://music.apple.com/br/album/release/501",
+                    "releaseDate": "2024-01-01",
+                }
+            ]
+        },
+    )
+
+    results = album_search.search_track_candidates(
+        "Track", "Track Artist", country="br"
+    )
+
+    assert len(results) == 1
+    assert results[0].track_id == 901
+    assert results[0].collection_id == 501
+    assert results[0].raw["_novatag_storefront"] == "br"
+
+def test_single_track_auto_selection_requires_close_duration():
+    from novatag.store.album_search import score_single_track_candidate
+
+    recording = AlbumCandidate(
+        collection_id=503,
+        title="Example Album",
+        artist="Example Artist",
+        track_count=10,
+        release_date="2024-01-01",
+        country="US",
+        url="https://music.apple.com/us/album/example/503",
+        raw={
+            "trackId": 9003,
+            "trackName": "Example Song",
+            "artistName": "Example Artist",
+            "trackNumber": 2,
+            "discNumber": 1,
+            "trackTimeMillis": 190000,
+        },
+        track_id=9003,
+    )
+    local = LocalTrack("Example Song", 1, 1, 195000, "Example Artist")
+    result = score_single_track_candidate(recording, local, "Example Artist")
+
+    assert result.matched_tracks == 1
+    assert result.score == 90
+    assert select_confident_candidate([result]) is None

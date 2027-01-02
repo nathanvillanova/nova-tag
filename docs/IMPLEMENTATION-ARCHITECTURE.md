@@ -1,16 +1,16 @@
 # Nova Tag — Implementation architecture
 
 **Document type:** As-built source map  
-**Source revision reviewed:** `b68cb3327412742dead30e810d9350045d584eb9`  
+**Source revision reviewed:** `60487fe5b9f415e72fc06a91f5a870418d081fbc`  
 **Current project status:** [PROJECT-STATUS.md](../PROJECT-STATUS.md)
 
 This document describes the current repository structure. It is not a guarantee that every aspiration in the older transaction/design proposals has been implemented. For the remaining release gates, see [PORTABLE-RELEASE-CHECKLIST.md](PORTABLE-RELEASE-CHECKLIST.md).
 
 ## 1. Product shape
 
-Nova Tag is a Windows-first desktop application with a manual album-review workflow and an optional Lidarr post-import integration. The desktop GUI is implemented with Tkinter. The product-facing executable is `NovaTag.exe`; the Python source and import namespace remain `novatag` for compatibility with the inherited project structure.
+Nova Tag is a Windows-first desktop application with manual album-folder and individual-track review workflows, plus an optional Lidarr post-import integration. The desktop GUI is implemented with Tkinter. The product-facing executable is `NovaTag.exe`; the Python source and import namespace remain `novatag` for compatibility with the inherited project structure.
 
-The application handles MP3 and M4A metadata. FLAC inputs can be converted to M4A before tagging, with AAC 400 kbps or ALAC available in the GUI. Apple's legacy iTunes Search/Lookup API supplies collection-level album name/artist/count/date and track-level title/artist/collection/position/duration fields; the newer Apple Music API exposes album attributes and a tracks relationship. Nova Tag's current matcher uses the collection-level identity and track title/position/duration fields; it does not currently use every available per-track collection field as a cross-check. Apple Music supplies artwork; MusicBrainz provides structured artist-credit enrichment and Lidarr readiness evidence.
+The application handles MP3 and M4A metadata. FLAC inputs can be converted to M4A before tagging, with AAC 400 kbps or ALAC available in the GUI. Apple's legacy iTunes Search/Lookup API supplies collection-level release data and track-level title, artist, collection, position, duration and recording IDs. Album folders are matched against complete collection tracklists; an individual file is searched directly in Apple's song catalogue, scored independently, and then verified against the exact Apple track ID returned by the parent collection lookup. Recording-version checks keep remixes, live versions, acoustic/instrumental versions and other identified variants distinct. The parser accepts Album, Single, EP, Compilation, Live and Remix collection types when Apple returns those types. Apple Music supplies artwork; MusicBrainz provides structured artist-credit enrichment and Lidarr readiness evidence.
 
 The app does not automatically move accepted albums into the main Navidrome library and does not change Lidarr monitoring state.
 
@@ -19,7 +19,7 @@ The app does not automatically move accepted albums into the main Navidrome libr
 | Area | Main source files | Responsibility |
 |---|---|---|
 | Desktop UI and runtime | `gui.py`, `gui_runtime.py`, `gui_logging.py` | Tkinter workflow, background processing, user feedback and logs. |
-| Album review/orchestration | `commands/review.py`, `commands/review_command.py`, `action.py`, `process.py` | Album inspection, catalogue matching, review/approval and processing path. |
+| Album and track review/orchestration | `commands/review.py`, `commands/review_command.py`, `action.py`, `process.py` | Album-folder and individual-file inspection, catalogue matching, review/approval and shared processing path. |
 | Catalogue and enrichment | `store/album_search.py`, `store/apple_music_cache.py`, `store/musicbrainz.py`, `store/data_parser.py` | Apple Music search/cache, structured MusicBrainz data and catalogue parsing. |
 | Metadata model | `metadata/album.py`, `metadata/song.py`, `metadata/genre.py`, `metadata/artwork.py`, `tagged_value.py` | Album/track values, identity lists, genres, artwork and tagged-value handling. |
 | Audio tag adapters | `file_types/mp3/*`, `file_types/mp4/*`, `file_tags.py` | MP3/ID3 and MP4 atom read/write paths, including metadata inspection. |
@@ -34,18 +34,23 @@ Tests mirror these areas under `tests/`, including command, tagging, store, GUI,
 
 ## 3. Main processing path
 
-At a high level, the manual and Lidarr paths converge on the shared album-review/finalization code:
+Manual album and individual-track workflows share the finalization engine but use different discovery gates:
 
-1. Discover the album folder and supported audio files.
-2. Read local metadata and search Apple Music for candidate editions.
-3. Score candidates using collection-level album identity and track-level core-title, position and duration evidence; optional title annotations (including featured suffixes) are deliberately ignored for core-title matching. Ask the user to select an edition when automatic selection is not decisive.
-4. Enrich track artist identities from structured sources where available and apply the conditional artist-credit policy.
-5. Prepare metadata and artwork; convert FLAC inputs to M4A when selected/required.
-6. Apply tags and supported artwork to the target audio files.
-7. Reopen/read back metadata and report the processing outcome.
-8. Persist approval/completion information used to avoid unnecessary reprocessing.
+1. Album mode inspects a folder and searches Apple Music for candidate collections.
+2. Individual-track mode accepts one MP3, M4A or FLAC file and searches Apple's song index across the configured and additional storefronts.
+3. Album candidates are scored against the complete ordered tracklist. Individual recordings are scored against title, track artist, duration and recording-version evidence; the parent collection's full track count is not required to match one local file.
+4. Individual-track candidates must match the Apple track ID returned by the parent collection lookup. Matching only a disc/track position is not sufficient.
+5. When automatic selection is not decisive, the user selects from the candidates that pass the safety checks. A version mismatch is not offered as a valid alternative.
+6. Enrich artist identities from structured sources where available and apply the conditional artist-credit policy.
+7. Prepare metadata and artwork; convert FLAC inputs to M4A when selected/required.
+8. Apply tags and supported artwork to the target file or files, reopen/read back metadata and publish validated outputs.
+9. Album approval/completion state remains collection-scoped. Individual-file runs do not mark the entire parent album as completed.
 
-Local metadata coverage note: `inspect_local_album()` reads the ALBUM and ALBUMARTIST tags (and track ARTIST as a fallback), but currently aggregates only non-empty values. Missing values are therefore not retained as explicit incomplete-coverage evidence. If some files have ALBUMARTIST and others fall back to ARTIST, the latter values are not reconciled once any album-artist values exist. This is the remaining matching hardening item.\n\nFeatured-suffix normalization is intentional: `_normalize_track_title()` compares core titles so that optional annotations such as `(feat. Artist)` can differ between local tags and Apple's catalogue without lowering an otherwise valid match. Do not interpret that design choice alone as a defect.\n\nThis is a functional overview, not a claim that the entire multi-file operation is a fully atomic journaled transaction. The more ambitious rollback/crash-recovery contract remains documented separately as a proposal in [PROCESSING-TRANSACTION-DESIGN.md](PROCESSING-TRANSACTION-DESIGN.md).
+Local metadata coverage note: album-folder inspection prefers consistent ALBUMARTIST values and uses track ARTIST values when album-artist values are absent. Individual-file inspection retains the file's track ARTIST separately so compilations can be matched against the actual recording artist. The existing album-folder mixed-coverage limitation remains: incomplete ALBUMARTIST coverage is not yet reconciled across all files.
+
+Featured-artist annotations may differ between local and Apple titles. Recording-defining labels such as Remix, Live, Acoustic, Instrumental, Karaoke, Demo, Radio Edit, Extended Mix and Remastered are compared separately and must agree. Clean/explicit labels remain part of the existing content-rating logic, not recording identity. This prevents core-title normalization from treating a different recording as the same track.
+
+This is a functional overview, not a claim that the entire multi-file operation is a fully atomic journaled transaction. The more ambitious rollback/crash-recovery contract remains documented separately as a proposal in [PROCESSING-TRANSACTION-DESIGN.md](PROCESSING-TRANSACTION-DESIGN.md).
 
 ## 4. Metadata and artist credits
 
@@ -81,7 +86,7 @@ An animated-artwork retrieval or conversion failure must be reported as an optio
 
 ## 7. State and compatibility
 
-- Edition approval and completion snapshots are stored in SQLite by `ProcessingStateStore`.
+- Album edition approval and completion snapshots are stored in SQLite by `ProcessingStateStore`. Individual-track runs deliberately do not mark a parent collection as completed.
 - Lidarr monitor cursor and deferred queue data are persisted separately as JSON state.
 - The GUI conversion-quality preference is persisted separately.
 - The existing `novatag` import namespace, CLI entry point and package metadata are intentionally retained. Renaming them would be a separate compatibility and state-migration project, not a prerequisite for the Nova Tag portable build.

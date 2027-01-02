@@ -15,7 +15,6 @@ from tests.conftest import assert_dummy_test_album
 from tests.conftest import assert_dummy_test_song
 from tests.conftest import dummy_album
 
-
 def test_extract_songs(test_metadata):
     songs = extract_songs(test_metadata)
 
@@ -34,11 +33,9 @@ def test_extract_songs(test_metadata):
     assert song.track_number == 3
     assert song.title == "Synthetic Track 03"
 
-
 def test_extract_songs_using_invalid_metadata_with_format_error():
     with pytest.raises(novatagError, match="format error"):
         extract_songs("")
-
 
 @pytest.mark.parametrize(
     "json_str",
@@ -52,12 +49,10 @@ def test_extract_songs_using_invalid_metadata_with_empty_results(json_str: str):
     with pytest.raises(novatagError, match="results empty"):
         extract_songs(json_str)
 
-
 def test_find_album(album_metadata_as_json_obj):
     album = _find_album(album_metadata_as_json_obj)
 
     assert_dummy_test_album(album)
-
 
 def test_find_album_using_invalid_metadata():
     with pytest.raises(novatagError, match="No album found"):
@@ -65,17 +60,14 @@ def test_find_album_using_invalid_metadata():
     with pytest.raises(novatagError, match="No album found"):
         _find_album([{"collectionType": "Not Album"}])
 
-
 def test_to_album(album_metadata_as_json_obj):
     album = to_album(album_metadata_as_json_obj[0])
 
     assert_dummy_test_album(album)
 
-
 def test_to_album_using_invalid_metadata():
     with pytest.raises(novatagError):
         to_album({"invalid-key": "value"})
-
 
 def test_find_songs(song_metadata_as_json_obj, test_album):
     songs = _find_songs(song_metadata_as_json_obj, test_album)
@@ -85,7 +77,6 @@ def test_find_songs(song_metadata_as_json_obj, test_album):
     song = find_song(songs, disc=DiscNumber(2), track=TrackNumber(3))
     assert_dummy_test_song(song)
 
-
 def test_find_songs_using_invalid_metadata():
     test_album = dummy_album()
 
@@ -93,28 +84,23 @@ def test_find_songs_using_invalid_metadata():
     assert _find_songs([{"something": "not song"}], test_album) == []
     assert _find_songs([{"kind": "not song"}], test_album) == []
 
-
 def test_to_song(song_metadata_as_json_obj, test_album):
     song = to_song(test_album, song_metadata_as_json_obj[0])
 
     assert_dummy_test_song(song)
 
-
 def test_to_song_using_invalid_metadata(test_album):
     with pytest.raises(novatagError):
         to_song(test_album, {"invalid-key": "value"})
 
-
 def test_extract_by_key():
     assert extract_by_key(StoreKey.MEDIA_KIND, {"kind": "song"}) == "song"
-
 
 def test_extract_by_key_using_invalid_metadata():
     with pytest.raises(novatagError, match="Unknown metadata key"):
         extract_by_key("invalid-key", {"kind": "song"})  # type: ignore[ty:invalid-argument-type]
     with pytest.raises(novatagError, match="Metadata key not found"):
         extract_by_key(StoreKey.MEDIA_KIND, {"invalid-key": "song"})
-
 
 def test_to_song_reads_optional_composer_and_genre_names(test_album):
     song = to_song(
@@ -140,7 +126,6 @@ def test_to_song_reads_optional_composer_and_genre_names(test_album):
     assert song.composer_name == "Composer A"
     assert song.genres == ["R&B", "Hip-Hop"]
 
-
 def test_to_song_prefers_uncensored_apple_track_name(test_album):
     song = to_song(
         test_album,
@@ -164,7 +149,6 @@ def test_to_song_prefers_uncensored_apple_track_name(test_album):
 
     assert song.title == "Shut Up (feat. Suku)"
 
-
 def test_to_album_reads_release_date_from_album_lookup():
     album = to_album(
         {
@@ -176,7 +160,6 @@ def test_to_album_reads_release_date_from_album_lookup():
     )
 
     assert album.release_date == "2019-05-31T07:00:00Z"
-
 
 def test_to_song_prefers_featured_credit_from_censored_title_when_needed(test_album):
     song = to_song(
@@ -201,7 +184,6 @@ def test_to_song_prefers_featured_credit_from_censored_title_when_needed(test_al
 
     assert song.title == "Shut Up (feat. Suku)"
 
-
 def test_to_album_reads_collection_explicitness():
     album = to_album(
         {
@@ -212,7 +194,6 @@ def test_to_album_reads_collection_explicitness():
         }
     )
     assert album.content_rating == "explicit"
-
 
 def test_track_explicit_rating_overrides_clean_collection_and_logs_conflict(
     caplog, test_album
@@ -242,7 +223,6 @@ def test_track_explicit_rating_overrides_clean_collection_and_logs_conflict(
     assert song.rating == "explicit"
     assert "collection is clean but track is explicit" in caplog.text
 
-
 def test_missing_track_rating_falls_back_to_collection_rating(test_album):
     test_album.content_rating = "explicit"
     song = to_song(
@@ -264,7 +244,6 @@ def test_missing_track_rating_falls_back_to_collection_rating(test_album):
     )
     assert song.rating == "explicit"
 
-
 def test_collection_rating_is_resolved_from_track_lookup_rows():
     from novatag.store.data_parser import _collection_content_rating
 
@@ -278,7 +257,6 @@ def test_collection_rating_is_resolved_from_track_lookup_rows():
         )
         == "explicit"
     )
-
 
 def test_any_explicit_track_prevents_clean_album_classification(caplog):
     import json
@@ -317,3 +295,19 @@ def test_any_explicit_track_prevents_clean_album_classification(caplog):
     assert songs[0].rating == "explicit"
     assert songs[0].album.content_rating == "explicit"
     assert "collection is clean but track is explicit" in caplog.text
+
+@pytest.mark.parametrize(
+    "release_type", ["Album", "Single", "EP", "Compilation", "Live", "Remix"]
+)
+def test_find_album_accepts_supported_music_release_types(release_type):
+    album = _find_album(
+        [
+            {
+                "collectionType": release_type,
+                "artistName": "Artist",
+                "copyright": "Copyright",
+                "artworkUrl100": "cover",
+            }
+        ]
+    )
+    assert album.album_artist == "Artist"

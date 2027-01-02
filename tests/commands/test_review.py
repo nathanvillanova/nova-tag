@@ -2056,3 +2056,72 @@ def test_format_candidate_includes_specific_track_title_mismatches():
     assert "local='Local title'" in formatted
     assert "Apple='Apple title'" in formatted
     assert "core='localtitle'" in formatted
+
+
+
+def test_single_track_review_resolves_exact_apple_track_id(tmp_path, monkeypatch):
+    file = tmp_path / "unmatched-filename.m4a"
+    file.touch()
+    candidate = AlbumCandidate(
+        collection_id=123,
+        title="Example Album",
+        artist="Example Artist",
+        track_count=2,
+        release_date="2024-01-01",
+        country="US",
+        url="https://music.apple.com/us/album/example/123",
+        raw={
+            "trackId": 1002,
+            "trackName": "Two Updated",
+            "artistName": "Example Artist",
+            "trackNumber": 2,
+            "discNumber": 1,
+            "trackTimeMillis": 200000,
+        },
+        track_id=1002,
+    )
+    score = CandidateScore(
+        candidate=candidate,
+        score=100,
+        matched_tracks=1,
+        compared_tracks=1,
+        track_count_match=False,
+        duration_matches=1,
+        reasons=("track title matches", "recording version matches"),
+        total_local_tracks=1,
+        positions_unambiguous=True,
+        duration_compared=1,
+        single_track_match=True,
+    )
+    local = LocalAlbum(
+        tmp_path,
+        "Example Artist",
+        "Example Album",
+        (LocalTrack("Two Updated", 1, 1, 200000, "Example Artist"),),
+        (file,),
+        2024,
+    )
+    monkeypatch.setattr(
+        review, "discover_album_editions", lambda *args, **kwargs: (local, [score])
+    )
+    monkeypatch.setattr(review, "to_songs", lambda url: _sample_songs())
+    monkeypatch.setattr(review, "to_artwork", lambda songs, size: None)
+    monkeypatch.setattr(review, "_preserve_existing_artist_metadata", lambda *args: None)
+    monkeypatch.setattr(review, "enrich_songs_with_musicbrainz", lambda *args: None)
+    monkeypatch.setattr(review, "_reconcile_album_artist_credits", lambda *args: None)
+    monkeypatch.setattr(review, "_validate_artist_credits", lambda *args: None)
+    monkeypatch.setattr(review, "_apply_artist_tag_policy", lambda *args: None)
+    captured = {}
+
+    def plan(actions, output_fn):
+        captured["action"] = actions[0]
+        return [(actions[0], (file, tmp_path / "02 - Two Updated.m4a"))]
+
+    monkeypatch.setattr(review, "_plan_finalized_tracks", plan)
+
+    selected, result = review.review_album(file, preview_only=True, output_fn=lambda _: None)
+
+    assert result == CommandResult.SUCCESS
+    assert selected is score
+    assert captured["action"].song.content_id == 1002
+    assert captured["action"].track == 2
