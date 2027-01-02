@@ -86,6 +86,10 @@ def test_modify_mp4_file_writes_individual_artist_values_in_standard_artist_atom
 def test_modify_mp4_file_with_cover(test_song: Song):
     artwork = Artwork(b"artwork-value", MimeType.JPEG)
     mock_mp4_file = _mocked_mp4_file()
+    mock_mp4_file[Mp4Mapping.ARTWORK] = [
+        mutagen.mp4.MP4Cover(b"old-cover-1", imageformat=mutagen.mp4.MP4Cover.FORMAT_JPEG),
+        mutagen.mp4.MP4Cover(b"old-cover-2", imageformat=mutagen.mp4.MP4Cover.FORMAT_PNG),
+    ]
     updated_mock_mp4_file = _modify_mp4_file(mock_mp4_file, test_song, artwork)
 
     assert updated_mock_mp4_file[Mp4Mapping.ARTWORK] == [
