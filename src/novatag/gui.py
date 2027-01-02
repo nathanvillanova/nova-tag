@@ -405,7 +405,7 @@ def main(*, wake_on_start: bool = False) -> None:
         text="Lidarr integration",
         command=lambda: (show_view(lidarr_view), refresh_lidarr()),
     ).pack(side="left", padx=(8, 0))
-    ttk.Label(frame, text="Album folder").pack(anchor="w")
+    ttk.Label(frame, text="Album folder or individual audio file").pack(anchor="w")
     folder_row = ttk.Frame(frame)
     folder_row.pack(fill="x", pady=(4, 10))
     ttk.Entry(folder_row, textvariable=folder_value).pack(
@@ -417,8 +417,21 @@ def main(*, wake_on_start: bool = False) -> None:
         if chosen:
             folder_value.set(chosen)
 
-    browse_button = ttk.Button(folder_row, text="Browse…", command=browse)
+    browse_button = ttk.Button(folder_row, text="Browse folder…", command=browse)
     browse_button.pack(side="left", padx=(8, 0))
+
+    def browse_track() -> None:
+        chosen = filedialog.askopenfilename(
+            title="Select an individual audio track",
+            filetypes=(("Supported audio", "*.mp3 *.m4a *.flac"), ("All files", "*.*")),
+        )
+        if chosen:
+            folder_value.set(chosen)
+
+    track_browse_button = ttk.Button(
+        folder_row, text="Browse track…", command=browse_track
+    )
+    track_browse_button.pack(side="left", padx=(8, 0))
     quality_row = ttk.Frame(frame)
     quality_row.pack(fill="x", pady=(0, 8))
     ttk.Label(quality_row, text="Conversion Quality").pack(side="left")
@@ -543,9 +556,13 @@ def main(*, wake_on_start: bool = False) -> None:
             )
             return
         folder = Path(text)
-        if not folder.is_dir():
+        supported_track = folder.is_file() and folder.suffix.casefold() in {
+            ".mp3", ".m4a", ".flac"
+        }
+        if not folder.is_dir() and not supported_track:
             messagebox.showerror(
-                "Folder not found", f"The selected folder does not exist:\n{folder}"
+                "Invalid selection",
+                "Choose an existing album folder or an MP3, M4A or FLAC file.",
             )
             return
         if running or lidarr_import_worker["active"]:
@@ -560,8 +577,9 @@ def main(*, wake_on_start: bool = False) -> None:
         preview_button.configure(state="disabled")
         process_button.configure(state="disabled")
         browse_button.configure(state="disabled")
+        item_label = "track" if supported_track else "album"
         status_value.set(
-            "Preparing read-only preview…" if preview_only else "Processing album…"
+            "Preparing read-only preview…" if preview_only else f"Processing {item_label}…"
         )
         label = "Preview" if preview_only else "Processing"
         selected_conversion_quality = (
@@ -569,7 +587,7 @@ def main(*, wake_on_start: bool = False) -> None:
             if conversion_quality_value.get() == "AAC M4A 400 kbps"
             else "alac"
         )
-        append_log(f"\n--- {label} album: {folder} ---")
+        append_log(f"\n--- {label} {item_label}: {folder} ---")
 
         def worker() -> None:
             try:
@@ -644,7 +662,7 @@ def main(*, wake_on_start: bool = False) -> None:
     ).pack(fill="x", ipady=14)
     ttk.Label(
         home_frame,
-        text="Process individual albums yourself, or connect Lidarr for post-import automation.",
+        text="Tag an album folder or an individual track, or connect Lidarr for post-import automation.",
         wraplength=560,
     ).pack(anchor="w", pady=(18, 0))
 
