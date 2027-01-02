@@ -57,6 +57,7 @@ class CandidateScore:
     compared_tracks: int
     track_count_match: bool
     duration_matches: int
+    duration_compared: int
     reasons: tuple[str, ...]
     album_artist_match: bool | None = None
     year_match: bool | None = None
@@ -395,6 +396,7 @@ def score_album_candidate(
         compared_tracks=compared,
         track_count_match=count_match,
         duration_matches=duration_matches,
+        duration_compared=duration_compared,
         reasons=tuple(reasons),
         album_artist_match=artist_match,
         year_match=year_match,
@@ -428,6 +430,23 @@ def rank_album_candidates(
     return sorted(scores, key=lambda result: result.score, reverse=True)
 
 
+def _allows_single_track_title_difference(score: CandidateScore) -> bool:
+    """Allow one title discrepancy only with overwhelming independent evidence."""
+    total = score.total_local_tracks
+    return (
+        total >= 10
+        and score.track_count_match
+        and score.compared_tracks == total
+        and score.matched_tracks == total - 1
+        and score.positions_unambiguous
+        and score.album_title_match is True
+        and score.album_artist_match is True
+        and score.year_match is True
+        and score.duration_compared >= total * 0.9
+        and score.duration_matches >= score.duration_compared * 0.9
+    )
+
+
 def select_confident_candidate(
     ranked: Sequence[CandidateScore],
     *,
@@ -438,13 +457,15 @@ def select_confident_candidate(
     if not ranked:
         return None
     best = ranked[0]
+    complete_titles = best.matched_tracks == best.total_local_tracks
+    near_complete_titles = _allows_single_track_title_difference(best)
     if (
         best.score < minimum_score
         or best.album_title_match is not True
         or not best.track_count_match
         or best.total_local_tracks == 0
         or best.compared_tracks != best.total_local_tracks
-        or best.matched_tracks != best.total_local_tracks
+        or not (complete_titles or near_complete_titles)
         or not best.positions_unambiguous
     ):
         return None
@@ -886,7 +907,10 @@ def lookup_album_candidate_url(
         not score.positions_unambiguous
         or not score.track_count_match
         or score.compared_tracks != len(local_album.tracks)
-        or score.matched_tracks != len(local_album.tracks)
+        or not (
+            score.matched_tracks == len(local_album.tracks)
+            or _allows_single_track_title_difference(score)
+        )
     ):
         mismatches: list[str] = []
         remote_by_position: dict[tuple[int, int], Mapping[str, Any]] = {}
@@ -913,7 +937,7 @@ def lookup_album_candidate_url(
             "track count or duplicate positions differ"
         )
         raise ValueError(
-            "That Apple Music album does not match every local track after "
+            "That Apple Music album does not meet the track-list verification rules after "
             "ignoring recognized title annotations. "
             f"{len(mismatches)} track mismatch(es): {detail}. No files were changed."
         )
