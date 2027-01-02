@@ -230,7 +230,7 @@ def search_track_album_candidates(
                 release_date=str(item.get("releaseDate", "")),
                 country=str(item.get("country", country)).upper(),
                 url=str(item.get("collectionViewUrl", "")),
-                raw=item,
+                raw={**item, "_novatag_storefront": country.lower()},
             )
         )
     return candidates
