@@ -1917,3 +1917,105 @@ def test_artist_policy_preserves_complete_display_with_individual_tags():
     assert review._apply_artist_tag_policy(songs, lambda _: None) == 0
     assert songs[0].artist_values == ["Wanda Sá & Roberto Menescal"]
     assert songs[0].album_artist_values == ["Wanda Sá & Roberto Menescal"]
+
+
+
+def test_mp3_artwork_verification_accepts_jpeg_mime_alias_and_preserves_other_pictures(
+    monkeypatch, tmp_path
+):
+    from types import SimpleNamespace
+
+    from novatag.metadata import Artwork
+    from novatag.mime_type import MimeType
+
+    song = _sample_songs()[0]
+    artwork = Artwork(content=b"expected-cover", mimetype=MimeType.JPEG)
+    action = TagAction(
+        file=tmp_path / "01 - Track.mp3",
+        song=song,
+        should_backup=False,
+        artwork=artwork,
+    )
+
+    class FakeTags(dict):
+        def getall(self, frame_id):
+            return (
+                [
+                    SimpleNamespace(
+                        type=4, mime="image/png", data=b"back-cover"
+                    ),
+                    SimpleNamespace(
+                        type=3, mime="image/jpg", data=b"expected-cover"
+                    ),
+                ]
+                if frame_id == "APIC"
+                else []
+            )
+
+    monkeypatch.setattr(review, "MP3", lambda path: SimpleNamespace(tags=FakeTags()))
+    monkeypatch.setattr(
+        review,
+        "_id3_text_values",
+        lambda tags, frame_id: {
+            "TPE1": [song.artist],
+            "TIT2": [song.title],
+            "TALB": [song.album_name],
+            "TPE2": [song.album_artist],
+            "TDRC": [song.release_year],
+            "TCOP": [song.copyright],
+            "TCON": [song.genre],
+            "TRCK": [f"{song.track_number}/{song.track_total}"],
+            "TPOS": [f"{song.disc_number}/{song.disc_total}"],
+        }.get(frame_id, []),
+    )
+    monkeypatch.setattr(review, "_id3_txxx_values", lambda tags, desc: [])
+
+    verified = review._verify_mp3_metadata(action)
+
+    assert verified["title"] == [song.title]
+
+
+def test_mp3_artwork_verification_still_rejects_wrong_front_cover(
+    monkeypatch, tmp_path
+):
+    from types import SimpleNamespace
+
+    from novatag.metadata import Artwork
+    from novatag.mime_type import MimeType
+
+    song = _sample_songs()[0]
+    action = TagAction(
+        file=tmp_path / "01 - Track.mp3",
+        song=song,
+        should_backup=False,
+        artwork=Artwork(content=b"expected-cover", mimetype=MimeType.JPEG),
+    )
+
+    class FakeTags(dict):
+        def getall(self, frame_id):
+            return (
+                [SimpleNamespace(type=3, mime="image/jpeg", data=b"wrong-cover")]
+                if frame_id == "APIC"
+                else []
+            )
+
+    monkeypatch.setattr(review, "MP3", lambda path: SimpleNamespace(tags=FakeTags()))
+    monkeypatch.setattr(
+        review,
+        "_id3_text_values",
+        lambda tags, frame_id: {
+            "TPE1": [song.artist],
+            "TIT2": [song.title],
+            "TALB": [song.album_name],
+            "TPE2": [song.album_artist],
+            "TDRC": [song.release_year],
+            "TCOP": [song.copyright],
+            "TCON": [song.genre],
+            "TRCK": [f"{song.track_number}/{song.track_total}"],
+            "TPOS": [f"{song.disc_number}/{song.disc_total}"],
+        }.get(frame_id, []),
+    )
+    monkeypatch.setattr(review, "_id3_txxx_values", lambda tags, desc: [])
+
+    with pytest.raises(ValueError, match="front-cover verification failed"):
+        review._verify_mp3_metadata(action)
