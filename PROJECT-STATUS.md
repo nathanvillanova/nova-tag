@@ -1,6 +1,6 @@
 # Nova Tag — Project Status
 
-**Last updated:** 2027-01-01  
+**Last updated:** 2027-01-02  
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
@@ -27,7 +27,7 @@ Nova Tag's core tagging, artwork, review and Lidarr source workflows are impleme
 
 - Apple Music catalogue search, edition selection and track matching.
 - MP3 and M4A tagging, artist-credit policy, genres, release dates and explicit-content metadata. Artist credits are reconciled album-wide: combined credits are expanded only when they uniquely match known whole artist names, and an album artist is added to a track only when independently corroborated as a track artist on at least half the album (minimum two tracks). Standard ARTIST and structured ARTISTS are completed without splitting genuine compound names.
-- Album matching compares core titles and ignores recognized trailing release descriptors such as Single, EP, Deluxe Edition, Remastered, Original Soundtrack and Soundtrack from the Motion Picture, regardless of whether Apple/Lidarr present them in parentheses, brackets or after a separator. Meaningful title text remains significant. Automatic selection still requires the correct artist, complete track count, unique disc/track positions and every core track title to match; duration and year provide additional confidence.
+- Album matching compares core titles and ignores recognized trailing release descriptors such as Single, EP, Deluxe Edition, Remastered, Original Soundtrack and Soundtrack from the Motion Picture, regardless of whether Apple/Lidarr present them in parentheses, brackets or after a separator. Meaningful title text remains significant. A differing album-artist display no longer blocks automatic selection when the core album title, complete track count, unique positions, every track title and all comparable durations match. A weak alternative candidate does not override that complete match.
 - M4A read-back verification accepts the 8-byte signed integer representation Mutagen uses for large Apple catalogue IDs, as well as the usual 4-byte form.
 - FLAC conversion to AAC M4A 400 kbps or ALAC.
 - Static cover-art embedding and optional Apple Music animated artwork retrieval/conversion.

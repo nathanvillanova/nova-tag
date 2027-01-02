@@ -756,3 +756,52 @@ def test_discovery_uses_song_index_when_artist_and_album_search_miss(
     assert len(ranked) == 1
     assert ranked[0].candidate.collection_id == 1460813009
     assert ranked[0].matched_tracks == 1
+
+
+
+def test_full_core_match_is_automatic_despite_different_album_artist_credit():
+    local = [
+        LocalTrack("First Song", 1, 1, 180000),
+        LocalTrack("Second Song", 1, 2, 200000),
+    ]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song", "trackTimeMillis": 180000},
+        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song", "trackTimeMillis": 200000},
+    ]
+    result = score_album_candidate(
+        candidate(900, 2, title="Swingueira"),
+        local,
+        apple,
+        local_album_artist="Wanda Sá & Roberto Menescal",
+        local_album_title="Swingueira",
+        local_year=2006,
+    )
+    assert result.album_artist_match is False
+    assert result.score == 100
+    assert select_confident_candidate([result]) is result
+
+
+def test_low_scoring_second_candidate_does_not_block_full_core_match():
+    local = [
+        LocalTrack("First Song", 1, 1, 180000),
+        LocalTrack("Second Song", 1, 2, 200000),
+    ]
+    apple = [
+        {"discNumber": 1, "trackNumber": 1, "trackName": "First Song", "trackTimeMillis": 180000},
+        {"discNumber": 1, "trackNumber": 2, "trackName": "Second Song", "trackTimeMillis": 200000},
+    ]
+    best = score_album_candidate(
+        candidate(901, 2, title="Swingueira"), local, apple,
+        local_album_artist="Wanda Sá & Roberto Menescal",
+        local_album_title="Swingueira", local_year=2006,
+    )
+    weak = score_album_candidate(
+        candidate(902, 1, title="Unrelated Album"),
+        local,
+        [{"discNumber": 1, "trackNumber": 1, "trackName": "Unrelated Track"}],
+        local_album_artist="Wanda Sá",
+        local_album_title="Swingueira",
+        local_year=2002,
+    )
+    assert weak.score < 60
+    assert select_confident_candidate([best, weak]) is best

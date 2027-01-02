@@ -354,6 +354,22 @@ def score_album_candidate(
         if artist_match:
             score += 20
             reasons.append("album artist matches")
+        elif (
+            count_match
+            and local_tracks
+            and matched == len(local_tracks)
+            and positions_unambiguous
+            and title_match is True
+            and duration_compared > 0
+            and duration_matches == duration_compared
+        ):
+            # A shorter/different artist display must not downgrade an edition
+            # when every independent core album and track detail agrees.
+            score += 20
+            reasons.append(
+                "album artist credit differs; complete title, track-position, "
+                "track-title and duration evidence confirms the edition"
+            )
         else:
             reasons.append("album artist differs")
 
@@ -424,7 +440,6 @@ def select_confident_candidate(
     best = ranked[0]
     if (
         best.score < minimum_score
-        or best.album_artist_match is not True
         or best.album_title_match is not True
         or not best.track_count_match
         or best.total_local_tracks == 0
