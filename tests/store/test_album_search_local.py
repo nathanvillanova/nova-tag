@@ -213,7 +213,9 @@ def test_inspect_local_album_ignores_conflicting_track_years(tmp_path, monkeypat
     assert result.year is None
 
 
-def test_inspect_local_album_preserves_track_artist_for_song_discovery(tmp_path, monkeypatch):
+def test_inspect_local_album_preserves_track_artist_for_song_discovery(
+    tmp_path, monkeypatch
+):
     (tmp_path / "01 - Remix.mp3").touch()
     monkeypatch.setattr(
         album_search,
