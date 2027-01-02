@@ -174,3 +174,24 @@ def test_song_link_resolves_to_collection_before_track_validation(monkeypatch):
     assert candidate is not None
     assert candidate.collection_id == 1694391509
     assert candidate.track_count == 1
+
+
+
+def test_release_search_terms_strip_single_and_remix_annotations():
+    from novatag.store.album_search import _release_title_search_terms
+
+    assert _release_title_search_terms(
+        "I Remember (John Summit Remix) - Single"
+    ) == ("I Remember (John Summit Remix) - Single", "I Remember")
+    assert _release_title_search_terms("Example Album - EP") == (
+        "Example Album - EP",
+        "Example Album",
+    )
+
+
+def test_release_search_terms_preserve_meaningful_parenthetical_title():
+    from novatag.store.album_search import _release_title_search_terms
+
+    assert _release_title_search_terms("Everything (But the Girl)") == (
+        "Everything (But the Girl)",
+    )
