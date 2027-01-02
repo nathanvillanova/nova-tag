@@ -235,21 +235,29 @@ def _preserve_existing_artist_metadata(
         if existing_artists:
             song.artists = _unique_artist_names(existing_artists + catalogue_names)
         elif len(existing_display_artist) > 1:
-            song.artists = _unique_artist_names(existing_display_artist + catalogue_names)
+            song.artists = _unique_artist_names(
+                existing_display_artist + catalogue_names
+            )
         if existing_artist_ids:
-            song.artist_ids = existing_artist_ids if song.artists == existing_artists else []
+            song.artist_ids = (
+                existing_artist_ids if song.artists == existing_artists else []
+            )
 
         if existing_display_artist:
             display = existing_display_artist[0]
             candidates = (
-                song.artists + list(getattr(song, "catalogue_artists", []))
+                song.artists
+                + list(getattr(song, "catalogue_artists", []))
                 + list(getattr(song, "catalogue_album_artists", []))
-                + list(song.album.album_artists) + [song.album.album_artist]
+                + list(song.album.album_artists)
+                + [song.album.album_artist]
             )
             resolved_display = _resolve_composite_artist_credit(display, candidates)
             if resolved_display:
                 song.artists = _unique_artist_names(song.artists + resolved_display)
-            if len(_compact_artist_credit(display)) > len(_compact_artist_credit(song.artist)):
+            if len(_compact_artist_credit(display)) > len(
+                _compact_artist_credit(song.artist)
+            ):
                 song.artist = display
 
         if suffix == ".m4a":
@@ -269,7 +277,8 @@ def _preserve_existing_artist_metadata(
         if existing_album_artist_ids:
             song.album.album_artist_ids = (
                 existing_album_artist_ids
-                if song.album.album_artists == existing_album_artists else []
+                if song.album.album_artists == existing_album_artists
+                else []
             )
         if existing_album_artist:
             display = existing_album_artist[0]
@@ -426,7 +435,7 @@ def _reconcile_album_artist_credits(songs: list[Song]) -> int:
     album = songs[0].album
     original_album_names = list(album.album_artists)
     resolved_album_names = resolve_names(
-        original_album_names + [album.album_artist] + album_artist_names
+        [*original_album_names, album.album_artist, *album_artist_names]
     )
     if resolved_album_names:
         album.album_artists = resolved_album_names
@@ -441,14 +450,24 @@ def _reconcile_album_artist_credits(songs: list[Song]) -> int:
             catalogue_names = list(getattr(songs[0], "catalogue_album_artists", []))
             catalogue_ids = list(getattr(songs[0], "catalogue_album_artist_ids", []))
             if len(catalogue_names) == len(catalogue_ids):
-                id_by_name.update({
-                    _normalize_artist_credit(name): artist_id
-                    for name, artist_id in zip(catalogue_names, catalogue_ids, strict=True)
-                    if artist_id
-                })
+                id_by_name.update(
+                    {
+                        _normalize_artist_credit(name): artist_id
+                        for name, artist_id in zip(
+                            catalogue_names, catalogue_ids, strict=True
+                        )
+                        if artist_id
+                    }
+                )
             album.album_artist_ids = (
-                [id_by_name[_normalize_artist_credit(name)] for name in resolved_album_names]
-                if all(_normalize_artist_credit(name) in id_by_name for name in resolved_album_names)
+                [
+                    id_by_name[_normalize_artist_credit(name)]
+                    for name in resolved_album_names
+                ]
+                if all(
+                    _normalize_artist_credit(name) in id_by_name
+                    for name in resolved_album_names
+                )
                 else []
             )
 
@@ -740,7 +759,9 @@ def _apply_artist_tag_policy(
         elif _composite_artist_credit_matches_subset(song.artist, artists):
             song.artist_values = list(artists)
             updated_tracks += 1
-        elif len(artists) == 1 and _normalize_artist_credit(song.artist) == _normalize_artist_credit(artists[0]):
+        elif len(artists) == 1 and _normalize_artist_credit(
+            song.artist
+        ) == _normalize_artist_credit(artists[0]):
             song.artist_values = [song.artist]
         elif len(artists) > 1:
             # Structured credits are richer; do not throw away any contributor.
@@ -763,7 +784,9 @@ def _apply_artist_tag_policy(
         album.album_artists = album_names
         album.album_artist_ids = album_ids if len(album_ids) == len(album_names) else []
         if not album_names:
-            album.album_artist_values = [album.album_artist] if album.album_artist else []
+            album.album_artist_values = (
+                [album.album_artist] if album.album_artist else []
+            )
         elif _composite_artist_credit_matches_all(album.album_artist, album_names):
             album.album_artist_values = [album.album_artist]
         elif _composite_artist_credit_matches_subset(album.album_artist, album_names):
