@@ -48,6 +48,7 @@ class AlbumCandidate:
     country: str
     url: str
     raw: Mapping[str, Any]
+    track_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,7 @@ class CandidateScore:
     duration_compared: int = 0
     track_mismatches: tuple[str, ...] = ()
     track_title_similarities: tuple[float, ...] = ()
+    single_track_match: bool = False
 
 
 def _album_candidates_from_results(
@@ -238,6 +240,185 @@ def search_track_album_candidates(
             )
         )
     return candidates
+
+
+def search_track_candidates(
+    track_title: str,
+    track_artist: str,
+    country: str = "us",
+    limit: int = 50,
+) -> list[AlbumCandidate]:
+    """Search Apple's song index for individual recording candidates."""
+    if not track_title.strip():
+        return []
+    query = urlencode(
+        {
+            "term": track_title,
+            "media": "music",
+            "entity": "song",
+            "attribute": "songTerm",
+            "limit": max(1, min(int(limit), 200)),
+            "country": country.lower(),
+        }
+    )
+    payload = _request_json(f"{ITUNES_SEARCH_URL}?{query}")
+    results = payload.get("results", [])
+    if not isinstance(results, list):
+        return []
+    candidates: list[AlbumCandidate] = []
+    seen: set[int] = set()
+    for item in results:
+        if not isinstance(item, Mapping) or item.get("wrapperType") != "track":
+            continue
+        try:
+            track_id = int(item["trackId"])
+            collection_id = int(item["collectionId"])
+            track_count = int(item.get("trackCount", 0))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if track_id in seen or not str(item.get("collectionName", "")).strip():
+            continue
+        seen.add(track_id)
+        candidates.append(
+            AlbumCandidate(
+                collection_id=collection_id,
+                title=str(item.get("collectionName", "")),
+                artist=str(item.get("collectionArtistName") or item.get("artistName") or ""),
+                track_count=track_count,
+                release_date=str(item.get("releaseDate", "")),
+                country=str(item.get("country", country)).upper(),
+                url=str(item.get("collectionViewUrl", "")),
+                raw={**item, "_novatag_storefront": country.lower()},
+                track_id=track_id,
+            )
+        )
+    return candidates
+
+
+def _recording_version_signature(value: str) -> tuple[str, ...]:
+    """Keep recording-defining versions distinct while ignoring guest credits."""
+    checks = (
+        ("remix", r"\bremix(?:ed)?\b"),
+        ("live", r"\blive\b|\bao vivo\b"),
+        ("acoustic", r"\bacoustic\b"),
+        ("instrumental", r"\binstrumental\b"),
+        ("karaoke", r"\bkaraoke\b"),
+        ("demo", r"\bdemo\b"),
+        ("radio-edit", r"\bradio\s+edit\b"),
+        ("extended", r"\bextended\s+(?:mix|version|edit)\b"),
+        ("remaster", r"\bremaster(?:ed)?\b"),
+        ("clean", r"\bclean\s+(?:ver(?:sion)?|edit)\b"),
+        ("explicit", r"\bexplicit\s+(?:ver(?:sion)?|edit)\b"),
+    )
+    folded = value.casefold()
+    return tuple(label for label, pattern in checks if re.search(pattern, folded))
+
+
+def score_single_track_candidate(
+    candidate: AlbumCandidate, local_track: LocalTrack, local_artist: str
+) -> CandidateScore:
+    """Score one Apple recording without requiring its parent collection tracklist."""
+    remote_title = str(candidate.raw.get("trackName", "")).strip()
+    remote_artist = str(candidate.raw.get("artistName", "")).strip()
+    title_match = bool(remote_title) and (
+        _normalize_track_title(local_track.title) == _normalize_track_title(remote_title)
+    )
+    version_match = _recording_version_signature(local_track.title) == (
+        _recording_version_signature(remote_title)
+    )
+    artist_match = bool(local_artist.strip()) and (
+        _normalize_title(local_artist) == _normalize_title(remote_artist)
+    )
+    remote_duration = candidate.raw.get("trackTimeMillis")
+    duration_compared = bool(
+        local_track.duration_ms
+        and isinstance(remote_duration, (int, float))
+        and remote_duration > 0
+    )
+    duration_matches = int(
+        duration_compared and abs(local_track.duration_ms - int(remote_duration)) <= 3000
+    )
+    duration_close = bool(
+        duration_compared and abs(local_track.duration_ms - int(remote_duration)) <= 10000
+    )
+    reasons: list[str] = []
+    score = 0.0
+    if title_match:
+        score += 40
+        reasons.append("track title matches")
+    else:
+        reasons.append(f"track title differs (local={local_track.title!r}; Apple={remote_title!r})")
+    if version_match:
+        score += 10
+        reasons.append("recording version matches")
+    else:
+        reasons.append("recording version differs (for example, remix/live/original)")
+    if artist_match:
+        score += 30
+        reasons.append("track artist matches")
+    else:
+        reasons.append(f"track artist differs (local={local_artist!r}; Apple={remote_artist!r})")
+    if duration_matches:
+        score += 20
+        reasons.append("track duration matches within 3 seconds")
+    elif duration_close:
+        score += 10
+        reasons.append("track duration is within 10 seconds")
+    elif duration_compared:
+        reasons.append("track duration differs by more than 10 seconds")
+    else:
+        reasons.append("no comparable track duration")
+    local_year = None
+    if candidate.raw.get("releaseDate"):
+        local_year = _parse_year(str(candidate.raw.get("releaseDate")))
+    # Album year is corroborating evidence only; it cannot replace recording identity.
+    if title_match and version_match and artist_match and (not duration_compared or duration_close):
+        matched = 1
+    else:
+        matched = 0
+    track_number = candidate.raw.get("trackNumber")
+    disc_number = candidate.raw.get("discNumber", 1)
+    positions_unambiguous = bool(track_number and int(track_number) > 0 and int(disc_number) > 0)
+    return CandidateScore(
+        candidate=candidate,
+        score=round(score, 2),
+        matched_tracks=matched,
+        compared_tracks=1,
+        track_count_match=True,
+        duration_matches=duration_matches,
+        reasons=tuple(reasons),
+        total_local_tracks=1,
+        positions_unambiguous=positions_unambiguous,
+        album_title_match=None,
+        duration_compared=int(duration_compared),
+        track_mismatches=() if matched else (f"local={local_track.title!r}; Apple={remote_title!r}",),
+        single_track_match=True,
+    )
+
+
+def discover_single_track_editions(
+    local_album: LocalAlbum, country: str = "us", limit: int = 50
+) -> list[CandidateScore]:
+    """Discover and rank individual recordings across supported storefronts."""
+    if len(local_album.tracks) != 1:
+        raise ValueError("Individual-track discovery requires exactly one audio file.")
+    local_track = local_album.tracks[0]
+    artist = local_album.artist
+    storefronts = tuple(dict.fromkeys((country.lower(), "br", "pt", "us", "gb", "es", "sa")))
+    by_track_id: dict[int, AlbumCandidate] = {}
+    for storefront in storefronts:
+        for candidate in search_track_candidates(
+            local_track.title, artist, country=storefront, limit=limit
+        ):
+            if candidate.track_id is not None:
+                by_track_id.setdefault(candidate.track_id, candidate)
+    ranked = [
+        score_single_track_candidate(candidate, local_track, artist)
+        for candidate in by_track_id.values()
+    ]
+    # A different recording/version is never offered as a selectable alternative.
+    ranked = [score for score in ranked if score.matched_tracks == 1]
+    return sorted(ranked, key=lambda score: score.score, reverse=True)[: max(1, limit)]
 
 
 def lookup_album_tracks(
@@ -499,6 +680,16 @@ def select_confident_candidate(
     if not ranked:
         return None
     best = ranked[0]
+    if best.single_track_match:
+        if (
+            best.score < minimum_score
+            or best.matched_tracks != 1
+            or best.compared_tracks != 1
+            or not best.positions_unambiguous
+        ):
+            return None
+        margin = best.score - ranked[1].score if len(ranked) > 1 else best.score
+        return best if margin >= minimum_margin else None
     if (
         best.score < minimum_score
         or best.album_title_match is not True
@@ -691,12 +882,13 @@ class LocalAlbum:
 
 def inspect_local_album(folder: Path) -> LocalAlbum:
     """Read basic tags and durations from MP3/M4A files without modifying them."""
-    if not folder.is_dir():
-        raise ValueError(f"Album path is not a directory: {folder}")
-
-    root = folder.resolve()
+    single_file = folder.is_file()
+    if not single_file and not folder.is_dir():
+        raise ValueError(f"Album path is not a directory or supported audio file: {folder}")
+    root = folder.parent.resolve() if single_file else folder.resolve()
     audio_files: list[Path] = []
-    for path in folder.iterdir():
+    entries = (folder,) if single_file else tuple(folder.iterdir())
+    for path in entries:
         if path.suffix.casefold() not in {".mp3", ".m4a", ".flac"}:
             continue
         try:
@@ -764,6 +956,9 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
             if match:
                 disc = int(match.group(1) or disc)
                 track = int(match.group(2))
+        if track is None and single_file:
+            # The Apple recording lookup supplies the authoritative collection position.
+            track = 1
         if track is None:
             raise ValueError(f"Missing track number in tags and filename: {path.name}")
         duration_ms = None
@@ -781,7 +976,7 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
     album = _consistent_value(albums, "album title")
     year = _consistent_year(years)
     return LocalAlbum(
-        folder, artist, album, tuple(local_tracks), tuple(audio_files), year
+        root, artist, album, tuple(local_tracks), tuple(audio_files), year
     )
 
 
@@ -792,6 +987,8 @@ def discover_album_editions(
 ) -> tuple[LocalAlbum, list[CandidateScore]]:
     """Search Apple's artist catalogue first, then broaden text discovery."""
     local_album = inspect_local_album(folder)
+    if folder.is_file():
+        return local_album, discover_single_track_editions(local_album, country, limit)
     candidates_by_id: dict[int, AlbumCandidate] = {}
 
     # A text album search can omit an otherwise available release. Resolve the
