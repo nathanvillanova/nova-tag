@@ -725,6 +725,7 @@ def select_confident_candidate(
             or best.matched_tracks != 1
             or best.compared_tracks != 1
             or not best.positions_unambiguous
+            or (best.duration_compared > 0 and best.duration_matches != 1)
         ):
             return None
         margin = best.score - ranked[1].score if len(ranked) > 1 else best.score
