@@ -4,7 +4,7 @@ from novatag.store.duckduckgo import extract_apple_music_links
 def test_extracts_apple_music_album_url_from_duckduckgo_redirect():
     html = (
         '<a class="result__a" href="//duckduckgo.com/l/?uddg='
-        'https%3A%2F%2Fmusic.apple.com%2Fus%2Falbum%2Fexample%2F1694391509'
+        "https%3A%2F%2Fmusic.apple.com%2Fus%2Falbum%2Fexample%2F1694391509"
         '&amp;rut=abc">Apple Music</a>'
     )
     links = extract_apple_music_links(html, "Apple Music Example")
@@ -39,11 +39,10 @@ def test_rejects_non_apple_hosts_and_invalid_paths():
 def test_extracts_links_embedded_in_snippets():
     html = (
         '<div class="result__snippet">Listen at '
-        'https://music.apple.com/us/album/example/1694391509</div>'
+        "https://music.apple.com/us/album/example/1694391509</div>"
     )
     links = extract_apple_music_links(html)
     assert [link.item_id for link in links] == [1694391509]
-
 
 
 def test_discovery_uses_duckduckgo_only_when_apple_has_no_credible_candidate(
@@ -68,7 +67,9 @@ def test_discovery_uses_duckduckgo_only_when_apple_has_no_credible_candidate(
     monkeypatch.setattr(album_search, "search_artist_ids", lambda *a, **k: [])
     monkeypatch.setattr(album_search, "lookup_artist_albums", lambda *a, **k: [])
     monkeypatch.setattr(album_search, "search_album_candidates", lambda *a, **k: [])
-    monkeypatch.setattr(album_search, "search_track_album_candidates", lambda *a, **k: [])
+    monkeypatch.setattr(
+        album_search, "search_track_album_candidates", lambda *a, **k: []
+    )
     queries = []
 
     def search_links(values):
@@ -126,7 +127,6 @@ def test_discovery_uses_duckduckgo_only_when_apple_has_no_credible_candidate(
     assert ranked[0].matched_tracks == 1
     assert ranked[0].track_count_match
     assert ranked[0].album_title_match is True
-
 
 
 def test_song_link_resolves_to_collection_before_track_validation(monkeypatch):
