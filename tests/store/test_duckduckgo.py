@@ -180,9 +180,10 @@ def test_song_link_resolves_to_collection_before_track_validation(monkeypatch):
 def test_release_search_terms_strip_single_and_remix_annotations():
     from novatag.store.album_search import _release_title_search_terms
 
-    assert _release_title_search_terms(
-        "I Remember (John Summit Remix) - Single"
-    ) == ("I Remember (John Summit Remix) - Single", "I Remember")
+    assert _release_title_search_terms("I Remember (John Summit Remix) - Single") == (
+        "I Remember (John Summit Remix) - Single",
+        "I Remember",
+    )
     assert _release_title_search_terms("Example Album - EP") == (
         "Example Album - EP",
         "Example Album",
