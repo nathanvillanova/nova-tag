@@ -28,9 +28,14 @@ def extract_songs(metadata_json: str) -> list[Song]:
         raise novatagError("Apple Music/iTunes Store metadata results empty")
 
     album = _find_album(itunes_data["results"])
-    album.content_rating = _collection_content_rating(itunes_data["results"], album.content_rating)
+    collection_rating = _collection_content_rating(
+        itunes_data["results"], album.content_rating
+    )
+    album.content_rating = collection_rating
     songs = _find_songs(itunes_data["results"], album)
-    _log_content_rating_conflicts(songs, album.content_rating)
+    _log_content_rating_conflicts(songs, collection_rating)
+    if any(song.rating == "explicit" for song in songs):
+        album.content_rating = "explicit"
     return songs
 
 

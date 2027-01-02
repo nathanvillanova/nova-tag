@@ -276,3 +276,43 @@ def test_collection_rating_is_resolved_from_track_lookup_rows():
             {"collectionExplicitness": "notExplicit"},
         ]
     ) == "explicit"
+
+
+
+def test_any_explicit_track_prevents_clean_album_classification(caplog):
+    import json
+
+    from novatag.store.data_parser import extract_songs
+
+    payload = {
+        "results": [
+            {
+                "collectionType": "Album",
+                "artistName": "Artist",
+                "copyright": "Copyright",
+                "artworkUrl100": "cover",
+                "collectionExplicitness": "cleaned",
+            },
+            {
+                "kind": "song",
+                "trackNumber": 1,
+                "trackCount": 1,
+                "discNumber": 1,
+                "discCount": 1,
+                "trackCensoredName": "Explicit Track",
+                "artistName": "Artist",
+                "releaseDate": "2025-01-01T00:00:00Z",
+                "primaryGenreName": "Rock",
+                "collectionCensoredName": "Album",
+                "trackId": 10,
+                "collectionId": 20,
+                "trackExplicitness": "explicit",
+            },
+        ]
+    }
+
+    songs = extract_songs(json.dumps(payload))
+
+    assert songs[0].rating == "explicit"
+    assert songs[0].album.content_rating == "explicit"
+    assert "collection is clean but track is explicit" in caplog.text

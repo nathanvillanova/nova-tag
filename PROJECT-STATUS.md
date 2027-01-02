@@ -126,7 +126,7 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 
 Apple exposes collection-level explicitness separately from each track's explicitness. Nova Tag now reads both values instead of relying exclusively on `trackExplicitness`.
 
-- Collection-level values are collected from the album result and track lookup rows. An explicit collection signal takes precedence over a clean collection signal when the catalogue responses disagree.
+- Collection-level values are collected from the album result and track lookup rows. Any explicitly rated track makes the aggregate album rating explicit, even when the collection itself is marked clean.
 - Track-level explicit ratings always take precedence over a clean collection rating.
 - Track-specific ratings remain authoritative when present. The collection rating is used only when an individual track has no usable rating.
 - Conflicts are logged with disc, track, title, collection rating and track rating so incorrect catalogue data is visible during diagnosis.
