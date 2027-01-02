@@ -9,6 +9,7 @@ from .constants import COLLECTION_TYPE_KEY
 from .constants import KIND_KEY
 from .constants import StoreKey
 from .constants import VALID_COLLECTION_TYPE_FOR_ALBUM
+from .constants import VALID_COLLECTION_TYPES_FOR_MUSIC_RELEASE
 from .constants import VALID_KIND_VALUES_FOR_SONG
 from novatag.errors import novatagError
 from novatag.metadata import Album
@@ -43,7 +44,7 @@ def _find_album(music_data: Iterable[Mapping[str, Any]]) -> Album:
     for item in music_data:
         if (
             COLLECTION_TYPE_KEY in item
-            and item[COLLECTION_TYPE_KEY] == VALID_COLLECTION_TYPE_FOR_ALBUM
+            and item[COLLECTION_TYPE_KEY] in VALID_COLLECTION_TYPES_FOR_MUSIC_RELEASE
         ):
             return to_album(item)
     raise novatagError("No album found in metadata")
