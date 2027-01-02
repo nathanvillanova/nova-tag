@@ -235,7 +235,7 @@ Current changes on the branch:
 - Individual-file discovery searches Apple's song catalogue across the configured storefront plus Brazil, Portugal, the US, UK, Spain and Saudi Arabia.
 - Recording candidates are scored using title, track artist, duration and recording-version evidence. The parent collection's full track count is not required to equal one local file.
 - A candidate is verified against its exact Apple track ID after retrieving the parent collection metadata. A matching disc/track position alone is not considered sufficient.
-- Remix, live, acoustic, instrumental, karaoke, demo, radio-edit, extended-mix, remastered and clean/explicit labels are checked separately from core-title normalization. Album matching also applies the recording-version check so a different version is not silently treated as the same recording.
+- Remix, live, acoustic, instrumental, karaoke, demo, radio-edit, extended-mix and remastered labels are checked separately from core-title normalization. Clean/explicit labels remain governed by Nova Tag's existing content-rating logic; they are not treated as different recordings. Album matching also applies the recording-version check so a different version is not silently treated as the same recording.
 - The metadata parser and album candidate discovery accept Apple collection types Album, Single, EP, Compilation, Live and Remix when those values are returned by the catalogue.
 - Individual-file tagging reuses the established metadata writers, artist-credit checks, artwork retrieval, FLAC conversion, staging, read-back verification and publish path. It does not mark the entire parent collection as completed in the album processing-state database.
 
