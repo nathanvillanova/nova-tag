@@ -103,7 +103,6 @@ def test_review_candidate_limit_defaults_to_fifty(tmp_path):
 
 
 def test_review_command_accepts_individual_audio_file(tmp_path, monkeypatch):
-    from novatag import commands
     from novatag.commands import review_command
 
     track = tmp_path / "track.m4a"
