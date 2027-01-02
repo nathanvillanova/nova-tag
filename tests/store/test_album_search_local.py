@@ -6,12 +6,10 @@ import pytest
 
 from novatag.store import album_search
 
-
 class FakeAudio:
     def __init__(self, tags, length=180.0):
         self.tags = tags
         self.info = SimpleNamespace(length=length)
-
 
 def test_inspect_local_album_reads_tags_and_duration(tmp_path, monkeypatch):
     (tmp_path / "01 - First.mp3").touch()
@@ -51,7 +49,6 @@ def test_inspect_local_album_reads_tags_and_duration(tmp_path, monkeypatch):
         (t.title, t.disc_number, t.track_number, t.duration_ms) for t in result.tracks
     ] == [("First", 1, 1, 181250), ("Second", 1, 2, 182000)]
 
-
 def test_inspect_local_album_rejects_reparse_entries(tmp_path, monkeypatch):
     linked = tmp_path / "01 - Linked Track.mp3"
     linked.touch()
@@ -70,7 +67,6 @@ def test_inspect_local_album_rejects_reparse_entries(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="symbolic link or Windows reparse point"):
         album_search.inspect_local_album(tmp_path)
 
-
 def test_inspect_local_album_falls_back_to_disc_track_filename(tmp_path, monkeypatch):
     file = tmp_path / "2-03 - Track.mp3"
     file.touch()
@@ -84,7 +80,6 @@ def test_inspect_local_album_falls_back_to_disc_track_filename(tmp_path, monkeyp
     result = album_search.inspect_local_album(tmp_path)
     assert result.tracks[0].disc_number == 2
     assert result.tracks[0].track_number == 3
-
 
 def test_inspect_local_album_rejects_conflicting_album_metadata(tmp_path, monkeypatch):
     (tmp_path / "01 - A.mp3").touch()
@@ -104,7 +99,6 @@ def test_inspect_local_album_rejects_conflicting_album_metadata(tmp_path, monkey
     )
     with pytest.raises(ValueError, match="conflicting album artist"):
         album_search.inspect_local_album(tmp_path)
-
 
 def test_discover_album_editions_searches_and_ranks(tmp_path, monkeypatch):
     (tmp_path / "01 - First.mp3").touch()
@@ -150,7 +144,6 @@ def test_discover_album_editions_searches_and_ranks(tmp_path, monkeypatch):
     assert ranked[0].candidate.collection_id == 123
     assert ranked[0].matched_tracks == 1
 
-
 def test_inspect_local_album_allows_compilations_without_albumartist(
     tmp_path, monkeypatch
 ):
@@ -182,7 +175,6 @@ def test_inspect_local_album_allows_compilations_without_albumartist(
     assert result.artist == ""
     assert result.search_term == "Compilation"
 
-
 def test_inspect_local_album_ignores_conflicting_track_years(tmp_path, monkeypatch):
     (tmp_path / "01 - First.mp3").touch()
     (tmp_path / "02 - Second.mp3").touch()
@@ -212,8 +204,6 @@ def test_inspect_local_album_ignores_conflicting_track_years(tmp_path, monkeypat
     result = album_search.inspect_local_album(tmp_path)
     assert result.year is None
 
-
-
 def test_inspect_local_album_accepts_individual_audio_file(tmp_path, monkeypatch):
     file = tmp_path / "un-numbered-track.m4a"
     file.touch()
@@ -241,7 +231,6 @@ def test_inspect_local_album_accepts_individual_audio_file(tmp_path, monkeypatch
     assert result.tracks[0].artist == "Track Artist"
     assert result.tracks[0].track_number == 1
     assert result.tracks[0].duration_ms == 201500
-
 
 def test_discover_album_editions_uses_song_search_for_individual_file(
     tmp_path, monkeypatch
@@ -277,8 +266,9 @@ def test_discover_album_editions_uses_song_search_for_individual_file(
     monkeypatch.setattr(
         album_search,
         "search_track_candidates",
-        lambda title, artist, country, limit: calls.append((title, artist, country))
-        or [candidate],
+        lambda title, artist, country, limit: (
+            calls.append((title, artist, country)) or [candidate]
+        ),
     )
 
     local, ranked = album_search.discover_album_editions(file)
