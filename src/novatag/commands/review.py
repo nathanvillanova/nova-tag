@@ -1807,16 +1807,6 @@ def review_album(
         output_fn("The selected edition did not resolve every local track. No files were changed.")
         return None, CommandResult.FAIL
 
-    if False:
-        song = songs_by_position.get((track.disc_number, track.track_number))
-        if song is None:
-            output_fn(
-                f"No Apple/iTunes metadata exists for disc {track.disc_number}, "
-                f"track {track.track_number}. No files were changed."
-            )
-            return None, CommandResult.FAIL
-        matched_songs.append(song)
-
     _raise_if_cancelled(cancel_event)
     output_fn("Retrieving square artwork from the Apple/iTunes catalogue...")
     try:
