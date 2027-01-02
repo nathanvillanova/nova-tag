@@ -162,3 +162,15 @@ The user's 2027-01-02 portable retest of Mauro Diniz — *Apoteose ao Samba* (Ap
 Real-library acceptance also passed for Wanda Sá — *Swingueira*: all 13 MP3 tracks were verified and published, including embedded artwork. Dune: Part Three previously passed its 16-track M4A retest, including artist-credit reconciliation. These are user-confirmed runtime results, distinct from automated test coverage.
 
 The Malibu explicit-rating change is included in the same portable build but still requires a real-library retest. The Python 3.12 and 3.13 matrix jobs were still pending at the last recorded CI check; Python 3.14/3.15 and Windows validation passed. Do not mark the entire matrix green until the remaining jobs are confirmed.
+
+
+## 12. January 2 real-library acceptance — Malibu content rating
+
+The user's 2027-01-02 Malibu test completed successfully as a tagging operation, but Apple Music's supplied content rating did not match the album's commonly understood explicit status.
+
+- The 16-track US edition (catalogue ID 1074098515) scored 95.6/100. A 17-track edition scored 95.0/100 and matched all 16 local durations, but had one extra catalogue track. Nova Tag correctly left the close candidates for manual selection rather than silently choosing between them.
+- After the user removed the existing ITUNESADVISORY values, Nova Tag wrote value 2. The repository mapping defines 0 as notExplicit, 1 as explicit and 2 as cleaned (clean). This confirms the value was actively written, not merely retained from the old files.
+- The selected catalogue result supplied a clean classification; the log did not show an explicit track rating for this edition. The user also reports that Apple Music's public album page does not mark these tracks explicit.
+- All 16 M4A tracks passed the final metadata, explicitness and artwork verification, and album finalization completed. The per-track verification log currently does not print the actual ITUNESADVISORY value, so the user's independent tag check was needed to identify the written value.
+- The user considers this a one-off catalogue-data limitation and does not want a second explicitness-detection method implemented at this stage. Revisit only if another concrete case demonstrates the same problem. Do not add a Malibu-specific exception or infer explicitness solely from an album's reputation.
+- This is a successful processing test, not confirmation that the catalogue's clean rating is factually correct.
