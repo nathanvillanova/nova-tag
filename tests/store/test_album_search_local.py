@@ -276,9 +276,10 @@ def test_song_discovery_matches_track_artist_inside_combined_apple_credit(monkey
 
 
 def test_track_title_search_terms_include_core_for_remix_annotations():
-    assert album_search._track_title_search_terms(
-        "I Remember (John Summit Remix)"
-    ) == ("I Remember (John Summit Remix)", "I Remember")
+    assert album_search._track_title_search_terms("I Remember (John Summit Remix)") == (
+        "I Remember (John Summit Remix)",
+        "I Remember",
+    )
 
 
 def test_song_discovery_uses_core_query_but_keeps_exact_track_filter(monkeypatch):
@@ -341,8 +342,12 @@ def test_discovery_searches_song_index_across_storefronts_and_core_titles(
         ),
     )
     monkeypatch.setattr(album_search, "search_artist_ids", lambda *args, **kwargs: [])
-    monkeypatch.setattr(album_search, "lookup_artist_albums", lambda *args, **kwargs: [])
-    monkeypatch.setattr(album_search, "search_album_candidates", lambda *args, **kwargs: [])
+    monkeypatch.setattr(
+        album_search, "lookup_artist_albums", lambda *args, **kwargs: []
+    )
+    monkeypatch.setattr(
+        album_search, "search_album_candidates", lambda *args, **kwargs: []
+    )
     calls = []
 
     def capture_search(title, artist, country="us", limit=50, **kwargs):
@@ -355,6 +360,4 @@ def test_discovery_searches_song_index_across_storefronts_and_core_titles(
     assert ranked == []
     assert ("I Remember (John Summit Remix)", "I Remember", "gb") in calls
     assert ("I Remember (John Summit Remix)", "I Remember", "us") in calls
-    assert {country for _, _, country in calls} >= {
-        "us", "br", "pt", "gb", "es", "sa"
-    }
+    assert {country for _, _, country in calls} >= {"us", "br", "pt", "gb", "es", "sa"}
