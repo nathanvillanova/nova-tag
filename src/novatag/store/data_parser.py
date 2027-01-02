@@ -90,8 +90,7 @@ def _collection_content_rating(
     ratings = [album_rating]
     ratings.extend(
         _normalise_content_rating(
-            item.get("collectionExplicitness")
-            or item.get("collectionContentRating")
+            item.get("collectionExplicitness") or item.get("collectionContentRating")
         )
         for item in items
     )
