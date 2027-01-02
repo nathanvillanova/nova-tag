@@ -1966,9 +1966,9 @@ def test_mp3_artwork_verification_accepts_jpeg_mime_alias_and_preserves_other_pi
     monkeypatch.setattr(
         review,
         "_id3_txxx_values",
-        lambda tags, desc: ["Example Artist"]
-        if desc in {"ARTISTS", "ALBUMARTISTS"}
-        else [],
+        lambda tags, desc: (
+            ["Example Artist"] if desc in {"ARTISTS", "ALBUMARTISTS"} else []
+        ),
     )
 
     verified = review._verify_mp3_metadata(action)
