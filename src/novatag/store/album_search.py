@@ -36,6 +36,7 @@ class LocalTrack:
     disc_number: int = 1
     track_number: int = 0
     duration_ms: int | None = None
+    artist: str = ""
 
 
 @dataclass(frozen=True)
@@ -378,7 +379,12 @@ def score_single_track_candidate(
         matched = 0
     track_number = candidate.raw.get("trackNumber")
     disc_number = candidate.raw.get("discNumber", 1)
-    positions_unambiguous = bool(track_number and int(track_number) > 0 and int(disc_number) > 0)
+    try:
+        positions_unambiguous = bool(
+            track_number and int(track_number) > 0 and int(disc_number) > 0
+        )
+    except (TypeError, ValueError):
+        positions_unambiguous = False
     return CandidateScore(
         candidate=candidate,
         score=round(score, 2),
@@ -403,7 +409,7 @@ def discover_single_track_editions(
     if len(local_album.tracks) != 1:
         raise ValueError("Individual-track discovery requires exactly one audio file.")
     local_track = local_album.tracks[0]
-    artist = local_album.artist
+    artist = local_track.artist or local_album.artist
     storefronts = tuple(dict.fromkeys((country.lower(), "br", "pt", "us", "gb", "es", "sa")))
     by_track_id: dict[int, AlbumCandidate] = {}
     for storefront in storefronts:
@@ -491,7 +497,10 @@ def score_album_candidate(
         core_titles_match = _normalize_track_title(
             local.title
         ) == _normalize_track_title(remote_title)
-        if core_titles_match:
+        version_matches = _recording_version_signature(local.title) == (
+            _recording_version_signature(remote_title)
+        )
+        if core_titles_match and version_matches:
             # Parenthetical/bracketed title annotations are presentation details;
             # edition identity is established by the normalized core title and
             # the exact disc/track position.
@@ -943,7 +952,7 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
             years.append(year)
         if album_artist:
             album_artists.append(album_artist)
-        elif track_artist:
+        if track_artist:
             track_artists.append(track_artist)
         if album:
             albums.append(album)
@@ -966,7 +975,7 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
         length = getattr(info, "length", None)
         if isinstance(length, (int, float)) and length > 0:
             duration_ms = round(length * 1000)
-        local_tracks.append(LocalTrack(title, disc, track, duration_ms))
+        local_tracks.append(LocalTrack(title, disc, track, duration_ms, track_artist))
 
     artist = (
         _consistent_value(album_artists, "album artist")
