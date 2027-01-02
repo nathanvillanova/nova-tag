@@ -1,3 +1,9 @@
+from novatag.store.album_search import AlbumCandidate
+from novatag.store.album_search import LocalTrack
+from novatag.store.album_search import score_album_candidate
+from novatag.store.album_search import select_confident_candidate
+
+
 def test_album_artist_matches_local_identity_inside_combined_apple_credit():
     local = [LocalTrack("First Song", 1, 1)]
     apple = [{"discNumber": 1, "trackNumber": 1, "trackName": "First Song"}]
