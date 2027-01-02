@@ -757,6 +757,7 @@ def test_discovery_uses_song_index_when_artist_and_album_search_miss(
     assert ranked[0].candidate.collection_id == 1460813009
     assert ranked[0].matched_tracks == 1
 
+
 def test_full_core_match_is_automatic_despite_different_album_artist_credit():
     local = [
         LocalTrack("First Song", 1, 1, 180000),

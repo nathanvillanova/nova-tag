@@ -658,15 +658,14 @@ def test_prune_musicbrainz_cache_removes_only_expired_json(monkeypatch, tmp_path
     assert fresh.exists()
     assert unrelated.exists()
 
+
 def test_enrichment_merges_existing_and_musicbrainz_album_artist_credits(
     monkeypatch, tmp_path
 ):
     from novatag.metadata import Album, Song
     from novatag.store import musicbrainz
 
-    album = Album(
-        "Wanda Sá", "", "", album_artists=["Wanda Sá", "Roberto Menescal"]
-    )
+    album = Album("Wanda Sá", "", "", album_artists=["Wanda Sá", "Roberto Menescal"])
     song = Song(
         album=album,
         track_number=TrackNumber(1),
