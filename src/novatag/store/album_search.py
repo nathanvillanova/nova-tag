@@ -24,7 +24,7 @@ from mutagen import File as MutagenFile
 
 from novatag.errors import novatagStoreConnectionError
 from novatag.store.apple_music_cache import get_json
-from novatag.store.duckduckgo import search_apple_music_links
+from novatag.store.duckduckgo import AppleMusicLink, search_apple_music_links
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
 ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup"
@@ -864,11 +864,11 @@ def inspect_local_album(folder: Path) -> LocalAlbum:
     )
 
 
-def _lookup_discovered_apple_candidate(link: object) -> AlbumCandidate | None:
+def _lookup_discovered_apple_candidate(link: AppleMusicLink) -> AlbumCandidate | None:
     """Resolve a DuckDuckGo Apple Music link through Apple's catalogue API."""
-    storefront = str(getattr(link, "storefront", "") or "us").lower()
-    item_id = int(getattr(link, "item_id"))
-    item_type = str(getattr(link, "item_type", "album"))
+    storefront = link.storefront.lower()
+    item_id = int(link.item_id)
+    item_type = link.item_type
     if item_type == "song":
         query = urlencode({"id": item_id, "entity": "song", "country": storefront})
         payload = _request_json(f"{ITUNES_LOOKUP_URL}?{query}")
@@ -920,7 +920,7 @@ def _lookup_discovered_apple_candidate(link: object) -> AlbumCandidate | None:
         track_count=track_count,
         release_date=str(collection.get("releaseDate", "")),
         country=storefront.upper(),
-        url=str(collection.get("collectionViewUrl") or getattr(link, "url", "")),
+        url=str(collection.get("collectionViewUrl") or link.url),
         raw={**collection, "_novatag_storefront": storefront, "_novatag_discovery": "duckduckgo"},
     )
 
