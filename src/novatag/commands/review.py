@@ -941,12 +941,34 @@ def _verify_mp3_metadata(action: TagAction) -> dict[str, list[str]]:
 
     if action.artwork is not None:
         covers = tags.getall("APIC")
-        if (
-            len(covers) != 1
-            or covers[0].data != action.artwork.content
-            or covers[0].mime != action.artwork.mimetype.value
-        ):
-            failures.append("Embedded MP3 artwork is missing or incorrect.")
+        expected_mime = action.artwork.mimetype.value.casefold()
+        if expected_mime == "image/jpg":
+            expected_mime = "image/jpeg"
+        matching_front_covers = [
+            cover
+            for cover in covers
+            if getattr(cover, "type", None) == 3
+            and cover.data == action.artwork.content
+            and (
+                "image/jpeg" if str(cover.mime).casefold() == "image/jpg"
+                else str(cover.mime).casefold()
+            ) == expected_mime
+        ]
+        if len(matching_front_covers) != 1:
+            cover_summary = [
+                {
+                    "type": getattr(cover, "type", None),
+                    "mime": getattr(cover, "mime", None),
+                    "bytes": len(getattr(cover, "data", b"")),
+                }
+                for cover in covers
+            ]
+            failures.append(
+                "Embedded MP3 front-cover verification failed: expected exactly "
+                "one matching front-cover image "
+                f"({expected_mime}, {len(action.artwork.content)} bytes); "
+                f"found {len(covers)} APIC frame(s): {cover_summary!r}."
+            )
 
     if failures:
         raise ValueError("; ".join(failures))
