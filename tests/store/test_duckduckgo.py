@@ -43,3 +43,86 @@ def test_extracts_links_embedded_in_snippets():
     )
     links = extract_apple_music_links(html)
     assert [link.item_id for link in links] == [1694391509]
+
+
+
+def test_discovery_uses_duckduckgo_only_when_apple_has_no_credible_candidate(
+    monkeypatch, tmp_path
+):
+    from novatag.store import album_search
+    from novatag.store.duckduckgo import AppleMusicLink
+
+    local = album_search.LocalAlbum(
+        path=tmp_path,
+        artist="deadmau5",
+        album="I Remember (John Summit Remix)",
+        tracks=(
+            album_search.LocalTrack(
+                "I Remember (John Summit Remix)", 1, 1, 240000, "deadmau5"
+            ),
+        ),
+        audio_files=(),
+        year=2023,
+    )
+    monkeypatch.setattr(album_search, "inspect_local_album", lambda folder: local)
+    monkeypatch.setattr(album_search, "search_artist_ids", lambda *a, **k: [])
+    monkeypatch.setattr(album_search, "lookup_artist_albums", lambda *a, **k: [])
+    monkeypatch.setattr(album_search, "search_album_candidates", lambda *a, **k: [])
+    monkeypatch.setattr(album_search, "search_track_album_candidates", lambda *a, **k: [])
+    queries = []
+
+    def search_links(values):
+        queries.extend(values)
+        return [
+            AppleMusicLink(
+                1694391509,
+                "album",
+                "us",
+                "https://music.apple.com/us/album/i-remember-john-summit-remix-single/1694391509",
+                values[0],
+            )
+        ]
+
+    monkeypatch.setattr(album_search, "search_apple_music_links", search_links)
+    monkeypatch.setattr(
+        album_search,
+        "_request_json",
+        lambda url: {
+            "results": [
+                {
+                    "wrapperType": "collection",
+                    "collectionType": "Album",
+                    "collectionId": 1694391509,
+                    "collectionName": "I Remember (John Summit Remix) - Single",
+                    "artistName": "deadmau5 & Kaskade",
+                    "trackCount": 1,
+                    "releaseDate": "2023-07-07T00:00:00Z",
+                    "collectionViewUrl": "https://music.apple.com/us/album/i-remember-john-summit-remix-single/1694391509",
+                }
+            ]
+        },
+    )
+    monkeypatch.setattr(
+        album_search,
+        "lookup_album_tracks",
+        lambda collection_id, country="us": [
+            {
+                "wrapperType": "track",
+                "discNumber": 1,
+                "trackNumber": 1,
+                "trackName": "I Remember (John Summit Remix)",
+                "trackTimeMillis": 240000,
+            }
+        ],
+    )
+
+    _, ranked = album_search.discover_album_editions(tmp_path)
+
+    assert queries == [
+        "Apple Music deadmau5 I Remember (John Summit Remix)",
+        "Apple Music deadmau5 I Remember",
+    ]
+    assert ranked[0].candidate.collection_id == 1694391509
+    assert ranked[0].matched_tracks == 1
+    assert ranked[0].track_count_match
+    assert ranked[0].album_title_match is True
