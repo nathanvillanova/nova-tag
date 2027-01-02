@@ -1896,6 +1896,7 @@ def test_composite_credit_is_not_split_without_unique_known_artist_names():
     candidates = ["Unknown One & Unknown Two", "Unrelated Album Artist"]
     assert review._resolve_composite_artist_credit(songs[0].artist, candidates) is None
 
+
 def test_album_artist_policy_expands_partial_display_and_keeps_track_display():
     songs = _sample_songs()
     songs[0].artist = "Wanda Sá"
