@@ -893,7 +893,7 @@ def lookup_album_candidate_url(
             "track count or duplicate positions differ"
         )
         raise ValueError(
-             "That Apple Music album does not match every local track after "
+                        "That Apple Music album does not match every local track after "
             "ignoring recognized title annotations. "
             f"{len(mismatches)} track mismatch(es): {detail}. No files were changed."
         )
