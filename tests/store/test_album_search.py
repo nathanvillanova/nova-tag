@@ -767,14 +767,23 @@ def test_track_search_merges_title_and_artist_queries_even_when_first_has_result
         if len(requested) == 1:
             return {
                 "results": [
-                    result(111, "deadmau5", "I Remember (John Summit Remix) - Other Release")
+                    result(
+                        111,
+                        "deadmau5",
+                        "I Remember (John Summit Remix) - Other Release",
+                    )
                 ]
             }
         return {
             "results": [
-                result(1694391509, "deadmau5 & Kaskade",
-                       "I Remember (John Summit Remix) - Single"),
-                result(111, "deadmau5", "I Remember (John Summit Remix) - Other Release"),
+                result(
+                    1694391509,
+                    "deadmau5 & Kaskade",
+                    "I Remember (John Summit Remix) - Single",
+                ),
+                result(
+                    111, "deadmau5", "I Remember (John Summit Remix) - Other Release"
+                ),
             ]
         }
 
@@ -787,9 +796,7 @@ def test_track_search_merges_title_and_artist_queries_even_when_first_has_result
 
     assert len(requested) == 2
     assert requested[0]["attribute"] == ["songTerm"]
-    assert requested[1]["term"] == [
-        "I Remember (John Summit Remix) deadmau5"
-    ]
+    assert requested[1]["term"] == ["I Remember (John Summit Remix) deadmau5"]
     assert "attribute" not in requested[1]
     assert {candidate.collection_id for candidate in found} == {111, 1694391509}
     assert next(c for c in found if c.collection_id == 1694391509).artist == (
@@ -809,9 +816,7 @@ def test_track_search_deduplicates_same_collection_across_both_queries(monkeypat
         "collectionName": "I Remember (John Summit Remix) - Single",
         "trackCount": 1,
     }
-    monkeypatch.setattr(
-        album_search, "_request_json", lambda url: {"results": [item]}
-    )
+    monkeypatch.setattr(album_search, "_request_json", lambda url: {"results": [item]})
     found = album_search.search_track_album_candidates(
         "I Remember (John Summit Remix)", "deadmau5"
     )

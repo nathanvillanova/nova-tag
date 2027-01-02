@@ -298,9 +298,10 @@ def search_track_album_candidates(
                 track_count = int(item.get("trackCount", 0))
             except (KeyError, TypeError, ValueError):
                 continue
-            if collection_id in candidates_by_id or not str(
-                item.get("collectionName", "")
-            ).strip():
+            if (
+                collection_id in candidates_by_id
+                or not str(item.get("collectionName", "")).strip()
+            ):
                 continue
             candidates_by_id[collection_id] = AlbumCandidate(
                 collection_id=collection_id,
