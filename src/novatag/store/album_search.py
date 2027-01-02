@@ -318,8 +318,6 @@ def _recording_version_signature(value: str) -> tuple[str, ...]:
         ("extended", r"\bextended\s+(?:mix|version|edit)\b"),
         ("original", r"\boriginal\s+(?:mix|version|recording)\b"),
         ("remaster", r"\bremaster(?:ed)?\b"),
-        ("clean", r"\bclean\s+(?:ver(?:sion)?|edit)\b"),
-        ("explicit", r"\bexplicit\s+(?:ver(?:sion)?|edit)\b"),
     )
     return tuple(label for label, pattern in checks if re.search(pattern, folded))
 
