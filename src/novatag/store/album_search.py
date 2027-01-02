@@ -458,9 +458,7 @@ def score_album_candidate(
 
     artist_match: bool | None = None
     if local_album_artist:
-        artist_match = _artist_credit_matches(
-            local_album_artist, [candidate.artist]
-        )
+        artist_match = _artist_credit_matches(local_album_artist, [candidate.artist])
         if artist_match:
             score += 20
             reasons.append("album artist matches")
