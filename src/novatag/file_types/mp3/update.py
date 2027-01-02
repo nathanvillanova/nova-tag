@@ -165,7 +165,7 @@ def _modify_mp3_file(
         _unset_tag(mp3_file.tags, Mp3Mapping.COMPILATION)
 
     if artwork:
-        _update_artwork_tag(mp3_file.tags, Mp3Mapping.ARTWORK, artwork)
+        _update_artwork_tag(mp3_file.tags, artwork)
 
     return mp3_file
 
@@ -196,7 +196,7 @@ def _update_multi_value_tag(tags, description: str | TagId, values: list[str]) -
         tags.add(mutagen.id3.TXXX(encoding=3, desc=str(description), text=clean_values))
 
 
-def _update_artwork_tag(tags, tag_id: TagId, artwork: Artwork):
+def _update_artwork_tag(tags, artwork: Artwork):
     # Remove every APIC frame, including back covers and frames with descriptions.
     tags.delall("APIC")
     tags.add(_to_artwork(artwork))
