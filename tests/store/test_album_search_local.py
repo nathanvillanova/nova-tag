@@ -301,7 +301,7 @@ def test_song_discovery_uses_core_query_but_keeps_exact_track_filter(monkeypatch
                 },
                 {
                     "wrapperType": "track",
-                    "trackName": "I Remember",
+                    "trackName": "I Remember Nothing",
                     "artistName": "deadmau5",
                     "collectionArtistName": "deadmau5",
                     "collectionId": 998,
