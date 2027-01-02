@@ -416,7 +416,7 @@ def score_single_track_candidate(
         score=round(score, 2),
         matched_tracks=matched,
         compared_tracks=1,
-        track_count_match=True,
+        track_count_match=candidate.track_count == 1,
         duration_matches=duration_matches,
         reasons=tuple(reasons),
         total_local_tracks=1,
