@@ -475,10 +475,17 @@ def _is_track_title_annotation(value: str) -> bool:
 
 
 def _normalize_track_title(value: str) -> str:
-    """Normalize core track titles, ignoring trailing descriptive annotations."""
+    """Normalize core track titles, ignoring trailing or leading track labels.
+
+    Medley and pot-pourri labels are descriptive metadata. Some catalogues put
+    them in brackets or after a separator; others prefix the title (for example
+    "Pot-pourri: Song A / Song B"). Featured-artist and version annotations are
+    handled the same way. Words that are part of the actual title are retained.
+    """
     previous = None
     while value != previous:
-        previous = value
+        previous = value.strip()
+        value = previous
         bracketed = re.search(r"\s*[\(\[]([^()\[\]]+)[\)\]]\s*$", value)
         if bracketed and _is_track_title_annotation(bracketed.group(1)):
             value = value[: bracketed.start()]
@@ -487,8 +494,20 @@ def _normalize_track_title(value: str) -> str:
         if separated and _is_track_title_annotation(separated.group(1)):
             value = value[: separated.start()]
             continue
+        # A leading Medley/Pot-pourri label is not part of the core title.
+        prefix = re.match(
+            r"^(?:medley|pot[\\s-]?pourri|potpourri)\\b\\s*(?:[:\\-\\u2013\\u2014]\\s*)?",
+            value,
+            flags=re.IGNORECASE,
+        )
+        if prefix:
+            value = value[prefix.end():]
+            continue
+        # Labels may include explanatory text, e.g. " - Medley of ...".
         suffix = re.search(
-            r"\s+(medley|pot[\s-]?pourri|potpourri)$", value, re.IGNORECASE
+            r"\\s+(medley|pot[\\s-]?pourri|potpourri)\\b.*$",
+            value,
+            re.IGNORECASE,
         )
         if suffix:
             value = value[: suffix.start()]
