@@ -464,7 +464,9 @@ def _is_track_title_annotation(value: str) -> bool:
     patterns = (
         r"(?:feat(?:uring)?|ft)\.?\s+.+",
         r"medley|pot[\s-]?pourri|potpourri",
-        r"live|ao vivo|remix(?:es)?|remaster(?:ed)?|radio edit|extended mix",
+        r"(?:live|ao vivo)(?:\\s+version)?(?:\\s+.*)?",
+        r"(?:.+\\s+)?remix(?:es)?(?:\\s+.*)?",
+        r"remaster(?:ed)?(?:\\s+.*)?|radio edit|extended mix",
         r"instrumental|acoustic|karaoke|demo|bonus track|version|mix",
     )
     return any(
@@ -891,7 +893,7 @@ def lookup_album_candidate_url(
             "track count or duplicate positions differ"
         )
         raise ValueError(
-            "That Apple Music album does not match the local track list after "
+             "That Apple Music album does not match every local track after "
             "ignoring recognized title annotations. "
             f"{len(mismatches)} track mismatch(es): {detail}. No files were changed."
         )
