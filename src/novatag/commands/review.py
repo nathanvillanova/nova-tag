@@ -758,9 +758,11 @@ def _apply_artist_tag_policy(
                 identity_count = sum(
                     _compact_artist_credit(other) == compact_name for other in artists
                 )
-                if identity_count > 1 and _compact_artist_credit(song.artist).count(
-                    compact_name
-                ) < identity_count:
+                if (
+                    identity_count > 1
+                    and _compact_artist_credit(song.artist).count(compact_name)
+                    < identity_count
+                ):
                     raise ValueError(
                         f"{track_label} has multiple distinct artist identities sharing "
                         f"the same credited name {name!r}, but its ARTIST display "
@@ -825,8 +827,6 @@ def _apply_artist_tag_policy(
             "individual album-artist identities."
         )
     return updated_tracks
-
-
 
 def _decode_mp4_text(value) -> str:
     if isinstance(value, bytes):

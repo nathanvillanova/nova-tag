@@ -148,7 +148,9 @@ def _modify_mp4_file(
     mp4_file[Mp4Mapping.MEDIA_TYPE.value] = [
         ITEM_KIND_MAPPING[to_item_kind(song.media_kind)]
     ]
-    mp4_file[Mp4Mapping.ALBUM_ARTIST.value] = song.album_artist_values or song.album_artist
+    mp4_file[Mp4Mapping.ALBUM_ARTIST.value] = (
+        song.album_artist_values or song.album_artist
+    )
     mp4_file[Mp4Mapping.COPYRIGHT.value] = song.copyright
     mp4_file[Mp4Mapping.COMPILATION.value] = song.compilation
     mp4_file[Mp4Mapping.CONTENT_ID.value] = [song.content_id]
