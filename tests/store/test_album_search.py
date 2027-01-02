@@ -856,3 +856,33 @@ def test_low_scoring_second_candidate_does_not_block_full_core_match():
     )
     assert weak.score < 60
     assert select_confident_candidate([best, weak]) is best
+
+
+
+@pytest.mark.parametrize(
+    "annotated",
+    (
+        "Pot-pourri: Samba de Janeiro",
+        "Pot Pourri - Samba de Janeiro",
+        "Medley: Samba de Janeiro",
+        "Samba de Janeiro (Medley of classics)",
+        "Samba de Janeiro - Pot-pourri de samba",
+        "Samba de Janeiro / Medley",
+    ),
+)
+def test_track_title_normalization_ignores_leading_and_extended_medley_labels(
+    annotated,
+):
+    from novatag.store.album_search import _normalize_track_title
+
+    assert _normalize_track_title(annotated) == _normalize_track_title(
+        "Samba de Janeiro"
+    )
+
+
+def test_track_title_normalization_keeps_medley_as_part_of_core_title():
+    from novatag.store.album_search import _normalize_track_title
+
+    assert _normalize_track_title("Medley of Samba Classics") == (
+        "medleyofsambaclassics"
+    )
