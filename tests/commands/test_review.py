@@ -1895,3 +1895,26 @@ def test_composite_credit_is_not_split_without_unique_known_artist_names():
     songs[0].artists = ["Unknown One & Unknown Two"]
     candidates = ["Unknown One & Unknown Two", "Unrelated Album Artist"]
     assert review._resolve_composite_artist_credit(songs[0].artist, candidates) is None
+
+
+
+def test_album_artist_policy_expands_partial_display_and_keeps_track_display():
+    songs = _sample_songs()
+    songs[0].artist = "Wanda Sá"
+    songs[0].artists = ["Wanda Sá"]
+    songs[0].album.album_artist = "Wanda Sá"
+    songs[0].album.album_artists = ["Wanda Sá", "Roberto Menescal"]
+    review._apply_artist_tag_policy(songs, lambda _: None)
+    assert songs[0].artist_values == ["Wanda Sá"]
+    assert songs[0].album_artist_values == ["Wanda Sá", "Roberto Menescal"]
+
+
+def test_artist_policy_preserves_complete_display_with_individual_tags():
+    songs = _sample_songs()
+    songs[0].artist = "Wanda Sá & Roberto Menescal"
+    songs[0].artists = ["Wanda Sá", "Roberto Menescal"]
+    songs[0].album.album_artist = "Wanda Sá & Roberto Menescal"
+    songs[0].album.album_artists = ["Wanda Sá", "Roberto Menescal"]
+    assert review._apply_artist_tag_policy(songs, lambda _: None) == 0
+    assert songs[0].artist_values == ["Wanda Sá & Roberto Menescal"]
+    assert songs[0].album_artist_values == ["Wanda Sá & Roberto Menescal"]

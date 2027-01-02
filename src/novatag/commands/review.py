@@ -249,9 +249,7 @@ def _preserve_existing_artist_metadata(
             resolved_display = _resolve_composite_artist_credit(display, candidates)
             if resolved_display:
                 song.artists = _unique_artist_names(song.artists + resolved_display)
-                if len(resolved_display) > len(catalogue_names):
-                    song.artist = display
-            elif not song.artists:
+            if len(_compact_artist_credit(display)) > len(_compact_artist_credit(song.artist)):
                 song.artist = display
 
         if suffix == ".m4a":
@@ -286,9 +284,9 @@ def _preserve_existing_artist_metadata(
                 song.album.album_artists = _unique_artist_names(
                     song.album.album_artists + resolved_display
                 )
-                if len(resolved_display) > len(catalogue_album_names):
-                    song.album.album_artist = display
-            elif not song.album.album_artists:
+            if len(_compact_artist_credit(display)) > len(
+                _compact_artist_credit(song.album.album_artist)
+            ):
                 song.album.album_artist = display
 
     if len(original_dates) > 1:

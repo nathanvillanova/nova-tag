@@ -603,8 +603,12 @@ def enrich_songs_with_musicbrainz(songs, files) -> None:
 
     if credits.album_artists and songs:
         album = songs[0].album
+        existing_names = list(album.album_artists)
+        existing_ids = list(album.album_artist_ids)
+        if len(existing_names) == 1 and _normalize_credit(existing_names[0]) == _normalize_credit(album.album_artist):
+            existing_names, existing_ids = [], []
         album.album_artists, album.album_artist_ids = _merge_artist_names_and_ids(
-            album.album_artists, album.album_artist_ids,
+            existing_names, existing_ids,
             list(credits.album_artists), list(credits.album_artist_ids),
         )
         if _normalize_credit(songs[0].album.album_artist) != _normalize_credit(
@@ -640,14 +644,18 @@ def enrich_songs_with_musicbrainz(songs, files) -> None:
                     (int(song.disc_number), int(song.track_number)), []
                 )
             )
-            if len(artists) < len(song.artists):
+            existing_names = list(song.artists)
+            existing_ids = list(song.artist_ids)
+            if len(existing_names) == 1 and _normalize_credit(existing_names[0]) == _normalize_credit(song.artist):
+                existing_names, existing_ids = [], []
+            if len(artists) < len(existing_names):
                 logging.warning(
                     "MusicBrainz returned fewer individual artists for disc %s "
                     "track %s (%d) than existing metadata (%d); merging both sources.",
-                    song.disc_number, song.track_number, len(artists), len(song.artists),
+                    song.disc_number, song.track_number, len(artists), len(existing_names),
                 )
             song.artists, song.artist_ids = _merge_artist_names_and_ids(
-                song.artists, song.artist_ids, list(artists), mb_artist_ids
+                existing_names, existing_ids, list(artists), mb_artist_ids
             )
             enriched_tracks += 1
 

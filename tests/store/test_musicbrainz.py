@@ -657,3 +657,36 @@ def test_prune_musicbrainz_cache_removes_only_expired_json(monkeypatch, tmp_path
     assert not expired.exists()
     assert fresh.exists()
     assert unrelated.exists()
+
+
+
+def test_enrichment_merges_existing_and_musicbrainz_album_artist_credits(monkeypatch, tmp_path):
+    from novatag.metadata import Album, Song
+    from novatag.store import musicbrainz
+
+    album = Album("Wanda Sá", "", "", album_artists=["Wanda Sá", "Roberto Menescal"])
+    song = Song(
+        album=album, track_number=TrackNumber(1), track_total=1,
+        disc_number=DiscNumber(1), disc_total=1, title="Track",
+        artist="Wanda Sá", release_date="2006-01-01", genre="MPB",
+        album_name="Swingueira", content_id=1, collection_id=2,
+        rating="notExplicit", media_kind="song", compilation=False,
+        artists=["Wanda Sá", "Guest Artist"], artist_ids=["wanda-id", "guest-id"],
+    )
+    audio_file = tmp_path / "01 - Track.m4a"
+    audio_file.touch()
+    payload = {
+        "artist-credit": [{"name": "Wanda Sá", "artist": {"id": "wanda-id"}}],
+        "media": [{"position": 1, "tracks": [{
+            "position": 1,
+            "recording": {"artist-credit": [
+                {"name": "Wanda Sá", "artist": {"id": "wanda-id"}}
+            ]},
+        }]}],
+    }
+    monkeypatch.setattr(musicbrainz, "read_release_id", lambda _: "release-id")
+    monkeypatch.setattr(musicbrainz, "download_release", lambda _: payload)
+    musicbrainz.enrich_songs_with_musicbrainz([song], [audio_file])
+    assert song.artists == ["Wanda Sá", "Guest Artist"]
+    assert song.artist_ids == ["wanda-id", "guest-id"]
+    assert song.album_artists == ["Wanda Sá", "Roberto Menescal"]
