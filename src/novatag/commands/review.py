@@ -962,7 +962,7 @@ def _verify_mp3_metadata(action: TagAction) -> dict[str, list[str]]:
             )
             == expected_mime
         ]
-        if len(matching_front_covers) != 1:
+        if len(covers) != 1 or len(matching_front_covers) != 1:
             cover_summary = [
                 {
                     "type": getattr(cover, "type", None),
