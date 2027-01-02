@@ -464,9 +464,9 @@ def _is_track_title_annotation(value: str) -> bool:
     patterns = (
         r"(?:feat(?:uring)?|ft)\.?\s+.+",
         r"medley|pot[\s-]?pourri|potpourri",
-        r"(?:live|ao vivo)(?:\\s+version)?(?:\\s+.*)?",
-        r"(?:.+\\s+)?remix(?:es)?(?:\\s+.*)?",
-        r"remaster(?:ed)?(?:\\s+.*)?|radio edit|extended mix",
+        r"(?:live|ao vivo)(?:\s+version)?(?:\s+.*)?",
+        r"(?:.+\s+)?remix(?:es)?(?:\s+.*)?",
+        r"remaster(?:ed)?(?:\s+.*)?|radio edit|extended mix",
         r"instrumental|acoustic|karaoke|demo|bonus track|version|mix",
     )
     return any(
