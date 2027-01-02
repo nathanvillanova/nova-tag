@@ -7,6 +7,7 @@ never silently chooses an edition when the evidence is ambiguous.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from difflib import SequenceMatcher
 import stat
@@ -27,6 +28,7 @@ from novatag.store.duckduckgo import search_apple_music_links
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
 ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup"
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -1064,13 +1066,37 @@ def discover_album_editions(
                 f"Apple Music {local_album.artist} {release_titles[1]}".strip()
             )
         for link in search_apple_music_links(queries):
+            _LOG.info(
+                "DuckDuckGo discovered Apple Music %s ID %s (%s)",
+                link.item_type,
+                link.item_id,
+                link.url,
+            )
             try:
                 candidate = _lookup_discovered_apple_candidate(link)
             except (novatagStoreConnectionError, TypeError, ValueError, KeyError) as error:
                 # A flaky search/lookup fallback must not break normal Apple discovery.
+                _LOG.warning(
+                    "Apple lookup rejected DuckDuckGo %s ID %s: %s",
+                    link.item_type,
+                    link.item_id,
+                    error,
+                )
                 continue
             if candidate is not None:
+                _LOG.info(
+                    "Apple lookup resolved DuckDuckGo ID %s to collection %s: %s",
+                    link.item_id,
+                    candidate.collection_id,
+                    candidate.title,
+                )
                 candidates_by_id.setdefault(candidate.collection_id, candidate)
+            else:
+                _LOG.warning(
+                    "Apple lookup returned no collection for DuckDuckGo %s ID %s",
+                    link.item_type,
+                    link.item_id,
+                )
         ranked = rank_current_candidates()
 
     return local_album, ranked
