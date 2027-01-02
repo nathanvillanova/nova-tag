@@ -949,9 +949,7 @@ def test_minor_spelling_difference_is_accepted_by_shared_review_gate():
         {
             "discNumber": 1,
             "trackNumber": index,
-            "trackName": "Trak 14"
-            if index == 14
-            else f"Track {index}",
+            "trackName": "Trak 14" if index == 14 else f"Track {index}",
             "trackTimeMillis": 180000 + index * 1000 if index < 14 else 240000,
         }
         for index in range(1, 15)
