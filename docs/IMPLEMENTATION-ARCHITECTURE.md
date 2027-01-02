@@ -1,7 +1,7 @@
 # Nova Tag — Implementation architecture
 
 **Document type:** As-built source map  
-**Source revision reviewed:** `f9e58ac141bcb6e58f51d780a584c127d85a2bfe`  
+**Source revision reviewed:** `60487fe5b9f415e72fc06a91f5a870418d081fbc`  
 **Current project status:** [PROJECT-STATUS.md](../PROJECT-STATUS.md)
 
 This document describes the current repository structure. It is not a guarantee that every aspiration in the older transaction/design proposals has been implemented. For the remaining release gates, see [PORTABLE-RELEASE-CHECKLIST.md](PORTABLE-RELEASE-CHECKLIST.md).
@@ -48,7 +48,9 @@ Manual album and individual-track workflows share the finalization engine but us
 
 Local metadata coverage note: album-folder inspection prefers consistent ALBUMARTIST values and uses track ARTIST values when album-artist values are absent. Individual-file inspection retains the file's track ARTIST separately so compilations can be matched against the actual recording artist. The existing album-folder mixed-coverage limitation remains: incomplete ALBUMARTIST coverage is not yet reconciled across all files.
 
-Featured-artist annotations may differ between local and Apple titles. Recording-defining labels such as Remix, Live, Acoustic, Instrumental, Karaoke, Demo, Radio Edit, Extended Mix and Remastered are compared separately and must agree. This prevents core-title normalization from treating a different recording as the same track.\n\nThis is a functional overview, not a claim that the entire multi-file operation is a fully atomic journaled transaction. The more ambitious rollback/crash-recovery contract remains documented separately as a proposal in [PROCESSING-TRANSACTION-DESIGN.md](PROCESSING-TRANSACTION-DESIGN.md).
+Featured-artist annotations may differ between local and Apple titles. Recording-defining labels such as Remix, Live, Acoustic, Instrumental, Karaoke, Demo, Radio Edit, Extended Mix and Remastered are compared separately and must agree. This prevents core-title normalization from treating a different recording as the same track.
+
+This is a functional overview, not a claim that the entire multi-file operation is a fully atomic journaled transaction. The more ambitious rollback/crash-recovery contract remains documented separately as a proposal in [PROCESSING-TRANSACTION-DESIGN.md](PROCESSING-TRANSACTION-DESIGN.md).
 
 ## 4. Metadata and artist credits
 
