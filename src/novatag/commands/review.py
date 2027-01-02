@@ -74,7 +74,7 @@ def format_candidate(score: CandidateScore, index: int) -> str:
             f"{index}. {track_title} — {track_artist}\n"
             f"   Release: {candidate.title} — {candidate.artist}\n"
             f"   {candidate.country} | {candidate.release_date[:10] or 'date unknown'} | "
-            f"track {position} of {candidate.track_count} | score {score.score:.1f}/100\\n"
+            f"track {position} of {candidate.track_count} | score {score.score:.1f}/100\n"
             f"   {reasons}\n   {candidate.url or 'No storefront URL supplied'}"
         )
     reasons = "; ".join(score.reasons) or "no comparable track evidence"
@@ -1769,13 +1769,13 @@ def review_album(
     songs_by_position: dict[tuple[int, int], Song] = {}
     for song in songs:
         position = (int(song.disc_number), int(song.track_number))
-        if position in songs_by_position:
+        if position in songs_by_position and not selected.single_track_match:
             output_fn(
                 f"Apple/iTunes metadata contains duplicate position {position[0]}-{position[1]}. "
                 "No files were changed."
             )
             return None, CommandResult.FAIL
-        songs_by_position[position] = song
+        songs_by_position.setdefault(position, song)
 
     matched_songs: list[Song] = []
     if selected.single_track_match:
