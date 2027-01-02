@@ -66,7 +66,9 @@ def format_candidate(score: CandidateScore, index: int) -> str:
     reasons = "; ".join(score.reasons) or "no comparable track evidence"
     mismatch_details = ""
     if score.track_mismatches:
-        mismatch_details = "\n   Unmatched track details:\n   " + "\n   ".join(score.track_mismatches)
+        mismatch_details = "\n   Unmatched track details:\n   " + "\n   ".join(
+            score.track_mismatches
+        )
     return (
         f"{index}. {candidate.title} — {candidate.artist}\n"
         f"   {candidate.country} | {candidate.release_date[:10] or 'date unknown'} | "
@@ -1691,7 +1693,10 @@ def review_album(
     if selected.compared_tracks != len(
         local_album.tracks
     ) or not candidate_track_match_is_acceptable(selected):
-        mismatch_details = " | ".join(selected.track_mismatches) or "No comparable track titles were available."
+        mismatch_details = (
+            " | ".join(selected.track_mismatches)
+            or "No comparable track titles were available."
+        )
         output_fn(
             "The selected edition failed track-title verification. "
             f"Unmatched tracks: {mismatch_details}. No files were changed."
