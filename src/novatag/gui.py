@@ -500,7 +500,7 @@ def main(*, wake_on_start: bool = False) -> None:
     controls.pack(fill="x", pady=(10, 0))
     preview_button = ttk.Button(controls, text="Preview only")
     preview_button.pack(side="left")
-    process_button = ttk.Button(controls, text="Process album")
+    process_button = ttk.Button(controls, text="Process selection")
     process_button.pack(side="left", padx=(8, 0))
 
     def request_processing_cancel() -> None:
@@ -552,7 +552,7 @@ def main(*, wake_on_start: bool = False) -> None:
         text = folder_value.get().strip()
         if not text:
             messagebox.showwarning(
-                "Album folder required", "Choose an album folder first."
+                "Selection required", "Choose an album folder or individual audio file first."
             )
             return
         folder = Path(text)
@@ -652,7 +652,7 @@ def main(*, wake_on_start: bool = False) -> None:
     ).pack(anchor="w", pady=(4, 24))
     ttk.Button(
         home_frame,
-        text="Manual album tagging",
+        text="Manual tagging",
         command=lambda: show_view(frame),
     ).pack(fill="x", ipady=14, pady=(0, 12))
     ttk.Button(
