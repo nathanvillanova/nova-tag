@@ -198,6 +198,7 @@ def _artist_credit_matches(local_artist: str, apple_credits: Sequence[str]) -> b
             return True
     return False
 
+
 def search_track_album_candidates(
     track_title: str,
     local_album_artist: str,

@@ -216,7 +216,8 @@ def test_inspect_local_album_ignores_conflicting_track_years(tmp_path, monkeypat
 def test_inspect_local_album_preserves_track_artist_for_song_discovery(tmp_path, monkeypatch):
     (tmp_path / "01 - Remix.mp3").touch()
     monkeypatch.setattr(
-        album_search, "MutagenFile",
+        album_search,
+        "MutagenFile",
         lambda path, easy: FakeAudio(
             {
                 "artist": ["deadmau5"],
@@ -233,7 +234,8 @@ def test_inspect_local_album_preserves_track_artist_for_song_discovery(tmp_path,
 
 def test_song_discovery_matches_track_artist_inside_combined_apple_credit(monkeypatch):
     monkeypatch.setattr(
-        album_search, "_request_json",
+        album_search,
+        "_request_json",
         lambda url: {
             "results": [
                 {
