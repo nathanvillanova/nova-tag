@@ -67,7 +67,10 @@ class _QueueLogHandler(logging.Handler):
 def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
     """Show a scrollable edition picker with permanently visible action buttons."""
     dialog = tk.Toplevel(root)
-    dialog.title("Choose Apple Music edition")
+    single_track_mode = bool(candidates and candidates[0].single_track_match)
+    dialog.title(
+        "Choose Apple Music recording" if single_track_mode else "Choose Apple Music edition"
+    )
     dialog.configure(background="#202124")
     dialog.transient(root)
     screen_height = dialog.winfo_screenheight()
@@ -81,7 +84,11 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
 
     ttk.Label(
         dialog,
-        text="Select the matching Apple Music edition, or paste its official URL.",
+        text=(
+            "Select the matching Apple Music recording."
+            if single_track_mode
+            else "Select the matching Apple Music edition, or paste its official URL."
+        ),
         wraplength=width - 40,
     ).grid(row=0, column=0, sticky="ew", padx=12, pady=(12, 8))
 
@@ -106,11 +113,20 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
 
     for index, item in enumerate(candidates, start=1):
         candidate = item.candidate
-        listing.insert(
-            "end",
-            f"{index}. {candidate.title} — {candidate.artist} "
-            f"({candidate.track_count} tracks, {item.score:.1f}/100)",
-        )
+        if single_track_mode:
+            title = str(candidate.raw.get("trackName", candidate.title))
+            artist = str(candidate.raw.get("artistName", candidate.artist))
+            listing.insert(
+                "end",
+                f"{index}. {title} — {artist} | {candidate.title} "
+                f"({candidate.country}, {item.score:.1f}/100)",
+            )
+        else:
+            listing.insert(
+                "end",
+                f"{index}. {candidate.title} — {candidate.artist} "
+                f"({candidate.track_count} tracks, {item.score:.1f}/100)",
+            )
     if candidates:
         listing.selection_set(0)
         listing.activate(0)
@@ -148,6 +164,8 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
     ttk.Entry(url_row, textvariable=url_value).pack(
         side="left", fill="x", expand=True, padx=(8, 0)
     )
+    if single_track_mode:
+        url_row.grid_remove()
 
     result = {"choice": None}
 
@@ -167,14 +185,23 @@ def choose_edition_dialog(root, tk, ttk, candidates, format_candidate):
         dialog.destroy()
 
     buttons = ttk.Frame(dialog)
-    buttons.grid(row=4, column=0, sticky="ew", padx=12, pady=(0, 12))
+    buttons.grid(
+        row=3 if single_track_mode else 4,
+        column=0,
+        sticky="ew",
+        padx=12,
+        pady=(0, 12),
+    )
     ttk.Button(buttons, text="Cancel", command=cancel).pack(side="right")
-    ttk.Button(buttons, text="Use Apple Music URL", command=choose_url).pack(
-        side="right", padx=(0, 8)
-    )
-    ttk.Button(buttons, text="Select edition", command=choose_selected).pack(
-        side="right", padx=(0, 8)
-    )
+    if not single_track_mode:
+        ttk.Button(buttons, text="Use Apple Music URL", command=choose_url).pack(
+            side="right", padx=(0, 8)
+        )
+    ttk.Button(
+        buttons,
+        text="Select recording" if single_track_mode else "Select edition",
+        command=choose_selected,
+    ).pack(side="right", padx=(0, 8))
     listing.bind("<Double-Button-1>", choose_selected)
     dialog.protocol("WM_DELETE_WINDOW", cancel)
     dialog.grab_set()
