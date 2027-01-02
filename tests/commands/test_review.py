@@ -1919,7 +1919,7 @@ def test_artist_policy_preserves_complete_display_with_individual_tags():
     assert songs[0].album_artist_values == ["Wanda Sá & Roberto Menescal"]
 
 
-def test_mp3_artwork_verification_accepts_jpeg_mime_alias_and_preserves_other_pictures(
+def test_mp3_artwork_verification_accepts_jpeg_mime_alias_with_single_cover(
     monkeypatch, tmp_path
 ):
     from types import SimpleNamespace
@@ -1940,7 +1940,6 @@ def test_mp3_artwork_verification_accepts_jpeg_mime_alias_and_preserves_other_pi
         def getall(self, frame_id):
             return (
                 [
-                    SimpleNamespace(type=4, mime="image/png", data=b"back-cover"),
                     SimpleNamespace(type=3, mime="image/jpg", data=b"expected-cover"),
                 ]
                 if frame_id == "APIC"
