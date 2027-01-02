@@ -50,9 +50,7 @@ def _unwrap_result_url(value: str) -> str:
     return unquote(value)
 
 
-def extract_apple_music_links(
-    html: str, query: str = ""
-) -> list[AppleMusicLink]:
+def extract_apple_music_links(html: str, query: str = "") -> list[AppleMusicLink]:
     """Extract unique official Apple Music album/song IDs from result markup."""
     parser = _ResultParser()
     parser.feed(html)
@@ -77,7 +75,11 @@ def extract_apple_music_links(
         ):
             continue
         parts = [part for part in parsed.path.split("/") if part]
-        if len(parts) < 4 or parts[1] not in {"album", "song"} or not parts[-1].isdigit():
+        if (
+            len(parts) < 4
+            or parts[1] not in {"album", "song"}
+            or not parts[-1].isdigit()
+        ):
             continue
         storefront = parts[0].lower()
         if len(storefront) != 2 or not storefront.isalpha():
@@ -93,7 +95,7 @@ def extract_apple_music_links(
 
 
 def _search_one(query: str) -> list[AppleMusicLink]:
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - fixed HTTPS search endpoint.
         _SEARCH_URL + quote_plus(query),
         headers={
             "User-Agent": "Mozilla/5.0 (compatible; NovaTag/0.1; Apple Music discovery)",
@@ -101,7 +103,9 @@ def _search_one(query: str) -> list[AppleMusicLink]:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(  # noqa: S310 - fixed HTTPS search endpoint.
+            request, timeout=_TIMEOUT_SECONDS
+        ) as response:
             html = response.read().decode("utf-8", errors="replace")
     except (urllib.error.URLError, TimeoutError, OSError) as error:
         _LOG.warning("DuckDuckGo fallback search failed for %r: %s", query, error)
