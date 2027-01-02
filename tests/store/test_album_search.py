@@ -1065,6 +1065,8 @@ def test_dynamic_parenthetical_suffix_is_inferred_from_matching_core_and_album_e
     )
 
     assert result.matched_tracks == 2
+    from novatag.store.album_search import candidate_track_match_is_acceptable
+
     assert result.track_title_similarities == (1.0,)
     assert candidate_track_match_is_acceptable(result)
 
