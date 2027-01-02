@@ -254,3 +254,18 @@ The artist-assisted song query now always runs alongside the original title-only
 - Added explicit deduplication coverage for the same collection appearing in both query responses.
 - Exact track-title and local artist-credit filtering remains in place. Edition scoring, track-count/position checks, duration checks, ambiguity handling and manual URL validation are unchanged.
 - Validation completed successfully on January 2, 2027: the Python test matrix passed on 3.12, 3.13, 3.14 and 3.15; Prek checks passed; Windows validation, one-file portable build and smoke test passed. Portable artifact: `NovaTag-Windows-Portable`, artifact ID `18488922743`, SHA-256 `58427e69f3496d5e3d99df5cf6a4595092b4ec297cdf8fd7bfb7878ca4072eef` (expires January 9, 2027).
+
+
+
+## 18. January 2 DuckDuckGo Apple Music fallback
+
+The second real-folder failure showed that the Apple artist-catalogue enumeration could fill the 50-candidate shortlist with unrelated releases before full track validation. The new fallback addresses both discovery and shortlist quality.
+
+- Added an isolated DuckDuckGo HTML search provider. It runs the user's two queries in order: `Apple Music {main artist} {full release title}`, then `Apple Music {main artist} {core release title}`.
+- The provider extracts only official HTTPS `music.apple.com` album/song links, unwraps DuckDuckGo redirect URLs, and deduplicates IDs. Search result snippets are not treated as metadata evidence.
+- Every discovered ID is resolved through Apple's iTunes lookup API. Song IDs are first resolved to their collection ID; the collection and full track listing are then retrieved from Apple.
+- DuckDuckGo runs only when Apple's initial candidates contain no credible edition (strong score, matching core album title, exact track count, unambiguous positions and acceptable track-title evidence). A search-provider or lookup failure does not interrupt normal Apple discovery.
+- Broad artist-catalogue candidates are now ordered by normalized core release-title match before the shortlist limit, preventing unrelated catalogue entries from displacing a likely edition.
+- All discovered candidates still pass the existing album/track scoring and confidence rules. DuckDuckGo does not select or approve a release.
+- Regression tests cover redirect unwrapping, album/song ID extraction, URL host/path validation, duplicate results, snippet URLs, the exact full/core query sequence and recovery of the known collaborative Single through Apple's lookup response.
+- Implementation is on `fix/single-track-apple-discovery`. Automated validation and a fresh portable build are pending. Real-library acceptance is also pending; do not merge PR #2 until the user confirms the new portable finds the correct release.
