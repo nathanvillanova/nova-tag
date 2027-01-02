@@ -190,3 +190,24 @@ The GOLDEN failure review identified that the correct 11-track edition was ranke
 Implementation commits: `1637890d` (corroborated variation gate and count penalty), `fc8e3eec` and `51e66891` (pairwise suffix inference), `9ad3ba0e` (weighted title scoring), and `a44b9162` / `2c0dc51e` / `b95faa19` / `4fa33b92` / `025ba75f` / `4ba9ec0b` / `c9e7432b` (regression tests and formatting).
 
 **Validation status:** Python 3.12, 3.13, 3.14 and 3.15 test matrix passed on commit `c9e7432b`. Prek passed. Windows validation passed the identity check, complete test suite, repository quality checks and one-file executable smoke test. The dedicated portable build/smoke-test workflow also passed. Windows validation artifact: `NovaTag-Windows-Portable`, ID `18466219364`, run `53300219676`; dedicated portable artifact: ID `18465419564`, run `53300219684`. Both expire 2027-01-09. No real-library GOLDEN retest has been performed yet.
+
+
+## 14. January 2 real-library acceptance — GOLDEN and single-cover enforcement
+
+The user's 2027-01-02 GOLDEN retest succeeded with the portable build.
+
+- Nova Tag automatically selected the correct US 11-track edition (Apple catalogue ID 1709554767), scoring 100/100. All 11 titles and positions, all 11 comparable durations, album title, album artist and release year matched.
+- The Apple catalogue's `Seven (Explicit Ver.)` and `Seven (Clean Ver.)` titles were applied to tracks 3 and 11. The 11 M4A files passed saved-tag and embedded-artwork verification and were published successfully.
+- Apple artwork retrieval first received HTTP 400 for the 100000px request, then succeeded using the 10000px request. This confirms the existing size fallback worked. Animated artwork was also downloaded and saved separately as `cover-animated.webp`; this sidecar is separate from the single static cover embedded in each audio file.
+- The log reported successful processing and finalization. It did not enumerate the number of embedded covers per file, which prompted a stricter writer-side and read-back invariant.
+
+Single embedded cover enforcement:
+- MP3 writing now deletes every ID3 APIC frame (front, back, other and described frames) before adding the one Apple Music front cover.
+- MP3 read-back verification now fails unless the file contains exactly one APIC frame and that frame matches the downloaded Apple image.
+- M4A writing explicitly removes the existing `covr` atom before assigning a one-item Apple Music cover list. Existing MP4 verification already checks for exactly one raw `covr` entry containing exactly one image matching the downloaded bytes.
+- Regression tests seed files with multiple existing pictures/covers and verify replacement leaves only the Apple image.
+- If Apple artwork retrieval fails, tagging is aborted before files are changed; existing embedded covers remain untouched.
+
+Implementation commits: `aa83c496` (MP3 writer), `71c8de5c` (MP4 writer), `71727bb1` / `06fde82e` (writer regression tests), and `e1fee46e` / `bc55e60d` (test fixture and strict MP3 read-back verification).
+
+Automated validation for this single-cover change is pending. The GOLDEN real-library run predates this latest enforcement change; a fresh portable build and a representative multi-cover retest are still required before marking the new invariant user-verified.
