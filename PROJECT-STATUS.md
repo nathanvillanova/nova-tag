@@ -4,7 +4,7 @@
 **Project identity:** NovaTag (Python package, CLI, runtime identity and executable)  
 **Desktop application title:** Nova Tag | Enhanced Apple Music Tagging  
 **Active branch:** `main`  
-**Release state:** Development; album matching, artist-credit reconciliation and international storefront discovery passed the Python test matrix, Prek and Windows portable validation. The refreshed portable build is ready for real-library retesting.
+**Release state:** Development; album matching, artist-credit reconciliation, international storefront discovery, MP3 artwork verification and explicit-content reconciliation have passed automated validation and real-library acceptance tests. Portable/release acceptance remains in progress.
 
 ## 1. Identity refactor
 
@@ -75,7 +75,7 @@ The 2027-01-02 *Apoteose ao Samba* test exposed two catalogue matching gaps:
 - Apple Music discovery is no longer US-only. It searches the supplied storefront first and also checks Brazil, Portugal, the US, UK, Spain and Saudi Arabia; artist catalogue discovery prioritizes the supplied storefront, Brazil and Portugal. Candidate track listings are retrieved from the storefront where each candidate was found.
 - Direct Apple Music URLs continue to use the storefront in the URL (for example, `/sa/`) and validate the full track list after annotation normalization. A rejection now reports the local and Apple title at each mismatching disc/track position rather than only a generic failure.
 
-Regression tests cover Medley/Pot-Pourri annotations in prefixes, suffixes and extended labels, meaningful title words, multi-storefront discovery and Saudi-storefront URL validation. Manual Apple Music URL validation uses the same normalizer as automatic edition scoring, so it cannot reintroduce a stricter title check. Python 3.12–3.15 tests, Prek, Windows full validation and the one-file portable smoke test passed at commit `c759e73a`. The dedicated portable artifact is `NovaTag-Windows-Portable`, artifact ID `18459297917`, from run `53283223715`; it expires 2027-01-09. The *Apoteose ao Samba* real-library retest remains pending.
+Regression tests cover Medley/Pot-Pourri annotations in prefixes, suffixes and extended labels, meaningful title words, multi-storefront discovery and Saudi-storefront URL validation. Manual Apple Music URL validation uses the same normalizer as automatic edition scoring, so it cannot reintroduce a stricter title check. Python 3.12–3.15 tests, Prek, Windows full validation and the one-file portable smoke test passed at commit `c759e73a`. The dedicated portable artifact is `NovaTag-Windows-Portable`, artifact ID `18459297917`, from run `53283223715`; it expires 2027-01-09. The *Apoteose ao Samba* real-library retest subsequently passed on 2027-01-02; see section 11.
 
 ## 7. Validation and packaging
 
@@ -105,12 +105,11 @@ The intended distribution is one actual application executable: `dist/NovaTag.ex
 
 ## 9. Remaining acceptance work
 
-1. User retest the latest portable build against the Dune: Part Three album, which already exists as converted M4A files and needs manual reprocessing because the failed Lidarr event is terminal.
-2. Confirm clean-folder launch and moving the portable folder to another location.
-3. Validate representative album processing, conversion, static artwork and animated artwork in the latest portable build.
-4. Validate the packaged Lidarr hand-off, Task Scheduler wake-up, permissions and actual configured Windows process identity under the latest build.
-5. Inspect the final `NovaTag.exe` and record its SHA-256.
-6. Publish release notes and the executable checksum only after acceptance.
+1. Confirm clean-folder launch and moving the portable folder to another location.
+2. Validate representative album processing, conversion, static artwork and animated artwork in the latest portable build.
+3. Validate the packaged Lidarr hand-off, Task Scheduler wake-up, permissions and actual configured Windows process identity under the latest build.
+4. Inspect the final `NovaTag.exe` and record its SHA-256.
+5. Publish release notes and the executable checksum only after acceptance.
 
 ## 10. Project rules
 
@@ -147,3 +146,19 @@ Commit `4475ef5de648df9c78c19b837ce62315a400970e` includes the Apple Music colle
 - Python 3.14 and 3.15 matrix jobs passed. Python 3.12 and 3.13 were still at the FFmpeg installation step when this status was recorded; do not mark the full matrix green until those jobs complete.
 
 Real-library acceptance remains pending for *Apoteose ao Samba* and *Malibu* using this portable. The Swingueira MP3 artwork fix already passed the user's real-library retest (13/13 tracks verified and published).
+
+
+## 11. January 2 real-library acceptance — Apoteose ao Samba
+
+The user's 2027-01-02 portable retest of Mauro Diniz — *Apoteose ao Samba* (Apple Music catalogue ID 1443361282, Brazil storefront) completed successfully.
+
+- Nova Tag automatically selected the correct 14-track Brazilian edition with a score of 97.1/100.
+- The diagnostic identified the sole title difference precisely: disc 1, track 11 — local `Lua do Meus Sonhos`; Apple Music `Lua Dos Meus Sonhos`. This minor wording variation did not prevent the strong edition match.
+- The candidate had 13/14 track-title matches at the correct positions and 13/14 comparable duration matches. The unified automatic/manual acceptance gate allowed the candidate and metadata retrieval proceeded.
+- Apple Music artist credits and MusicBrainz enrichment were reconciled with existing metadata. Album-wide evidence completed missing artist credits on seven tracks.
+- All 14 MP3 files were staged, their saved tags verified, and the validated files published. Metadata, artist tags, year, genres and embedded artwork passed verification; album finalization completed successfully.
+- The new mismatch diagnostics proved useful in the real run by naming the exact disc/track position and showing both raw and normalized title values. No further source change was needed for this test.
+
+Real-library acceptance also passed for Wanda Sá — *Swingueira*: all 13 MP3 tracks were verified and published, including embedded artwork. Dune: Part Three previously passed its 16-track M4A retest, including artist-credit reconciliation. These are user-confirmed runtime results, distinct from automated test coverage.
+
+The Malibu explicit-rating change is included in the same portable build but still requires a real-library retest. The Python 3.12 and 3.13 matrix jobs were still pending at the last recorded CI check; Python 3.14/3.15 and Windows validation passed. Do not mark the entire matrix green until the remaining jobs are confirmed.
