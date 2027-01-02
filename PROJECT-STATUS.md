@@ -211,3 +211,8 @@ Single embedded cover enforcement:
 Implementation commits: `aa83c496` (MP3 writer), `71c8de5c` (MP4 writer), `71727bb1` / `06fde82e` (writer regression tests), and `e1fee46e` / `bc55e60d` (test fixture and strict MP3 read-back verification).
 
 Automated validation for this single-cover change is pending. The GOLDEN real-library run predates this latest enforcement change; a fresh portable build and a representative multi-cover retest are still required before marking the new invariant user-verified.
+
+
+### Single-cover validation follow-up (2027-01-02)
+
+The first CI run exposed one stale MP3 read-back test that still expected a back-cover APIC frame to remain. That expectation contradicted the agreed single-cover invariant. The fixture now contains only the Apple Music image while retaining JPEG MIME-alias coverage. Prek also identified a formatting-only issue in the new MP3 writer test; that whitespace has been corrected. The portable build itself passed, but the test suite and Windows validation remain pending a fresh CI run.
